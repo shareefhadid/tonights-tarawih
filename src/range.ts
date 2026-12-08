@@ -12,8 +12,10 @@ export function parseRef(v: string | null | undefined): Ref | null {
 
 export type Range = { from: Ref; to: Ref; count: number };
 
-export function makeRange(from: Ref | null, to: Ref | null): Range | string {
+/** `to` undefined means a single ayah; null means it was given but invalid. */
+export function makeRange(from: Ref | null, to?: Ref | null): Range | string {
   if (!from) return "Start ayah is not valid.";
+  if (to === null) return "End ayah is not valid.";
   to ??= from;
   const n = idx(to) - idx(from) + 1;
   if (n < 1) return "End must come after start.";

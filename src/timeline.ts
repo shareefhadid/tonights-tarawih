@@ -3,7 +3,7 @@ import type { Range } from "./range";
 
 export type Span = { from: Ref; to: Ref };
 export type Item = { span: Span; theme?: string }; // no theme = gap
-export type Group = { span: Span; items: Item[] };
+export type Group = { span: Span; n: number; items: Item[] };
 
 const span = (a: number, b: number): Span => ({ from: fromIdx(a), to: fromIdx(b) });
 
@@ -23,7 +23,7 @@ export function buildTimeline(r: Range): Group[] {
     // ayahs at the top of this ruku' already covered by a theme listed in an earlier ruku'
     const carried = themes.filter((t) => Math.max(t.from, lo) < gLo && t.to >= gLo);
     const start = Math.max(gLo, ...carried.map((t) => Math.min(t.to, hi) + 1));
-    groups.push({ span: span(gLo, gHi), items: withGaps(mine, start, gHi, lo, hi) });
+    groups.push({ span: span(gLo, gHi), n: k.n, items: withGaps(mine, start, gHi, lo, hi) });
   }
   return groups;
 }

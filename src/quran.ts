@@ -16,8 +16,9 @@ export const fromIdx = (i: number): Ref => {
   return { s, a: i - offsets[s - 1] + 1 };
 };
 
-export type Ruku = { from: number; to: number }; // inclusive idx
-export const RUKU: Ruku[] = (rukuData as number[][]).map(([s1, a1, s2, a2]) => ({
+export type Ruku = { from: number; to: number; n: number }; // inclusive idx; n = ruku' number within its surah
+export const RUKU: Ruku[] = (rukuData as number[][]).map(([s1, a1, s2, a2, n]) => ({
+  n,
   from: idx({ s: s1, a: a1 }),
   to: idx({ s: s2, a: a2 }),
 }));

@@ -30,7 +30,7 @@ footer{margin-top:2rem;font-size:.85rem;color:var(--mut)}</style>
 
 export function nightPage(r: Range): string {
   const groups = buildTimeline(r)
-    .map((g, i) => `<li class="g"><b>Ruku' ${i + 1}</b> <span class="mut">${spanText(g.span)}</span><ul>${g.items
+    .map((g) => `<li class="g"><b>${nm(g.span.from.s)}, ruku' ${g.n}</b> <span class="mut">${spanText(g.span)}</span><ul>${g.items
       .map((it) => `<li><a href="${link(it.span)}">${it.theme ? esc(it.theme) : `<span class="mut">${spanText(it.span)}</span>`}</a></li>`)
       .join("")}</ul></li>`)
     .join("");
@@ -41,7 +41,8 @@ export default {
   async fetch(req: Request, _env: Env): Promise<Response> {
     const u = new URL(req.url);
     if (u.pathname === "/n") {
-      const r = makeRange(parseRef(u.searchParams.get("from")), parseRef(u.searchParams.get("to")));
+      const to = u.searchParams.get("to");
+      const r = makeRange(parseRef(u.searchParams.get("from")), to ? parseRef(to) : undefined);
       if (typeof r === "string") return page("Not a valid night", `<h1>Not a valid night</h1><p>${esc(r)}</p>`, 400);
       return page(`Tonight: ${ref(r.from)} to ${ref(r.to)}`, nightPage(r), 200, "public, max-age=3600");
     }

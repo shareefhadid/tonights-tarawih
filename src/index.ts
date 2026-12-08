@@ -30,7 +30,7 @@ footer{margin-top:2rem;font-size:.85rem;color:var(--mut)}</style>
 
 export function nightPage(r: Range): string {
   const groups = buildTimeline(r)
-    .map((g) => `<li class="g"><b>${nm(g.span.from.s)}, ruku' ${g.n}</b> <span class="mut">${spanText(g.span)}</span><ul>${g.items
+    .map((g) => `<li class="g"><b>${nm(g.span.from.s)}, ruku' ${g.n}</b> <span class="mut">${g.span.from.s === g.span.to.s ? `ayahs ${g.span.from.a}–${g.span.to.a}`.replace(/ayahs (\d+)–\1$/, "ayah $1") : spanText(g.span)}</span><ul>${g.items
       .map((it) => `<li><a href="${link(it.span)}">${it.theme ? esc(it.theme) : `<span class="mut">${spanText(it.span)}</span>`}</a></li>`)
       .join("")}</ul></li>`)
     .join("");
@@ -44,7 +44,7 @@ export default {
       const to = u.searchParams.get("to");
       const r = makeRange(parseRef(u.searchParams.get("from")), to ? parseRef(to) : undefined);
       if (typeof r === "string") return page("Not a valid night", `<h1>Not a valid night</h1><p>${esc(r)}</p>`, 400);
-      return page(`Tonight: ${ref(r.from)} to ${ref(r.to)}`, nightPage(r), 200, "public, max-age=3600");
+      return page(`Tonight: ${nm(r.from.s)} ${r.from.a} to ${nm(r.to.s)} ${r.to.a}`, nightPage(r), 200, "public, max-age=3600");
     }
     return page("Tonight's Tarawih", `<h1>Tonight's Tarawih</h1><p>Demo nights:</p><ul>
 <li><a href="/n?from=1:1&to=2:141">Night 1 (juz 1)</a></li><li><a href="/n?from=2:142&to=2:252">Night 2 (juz 2)</a></li><li><a href="/n?from=2:253&to=3:92">Night 3 (juz 3)</a></li></ul>`);

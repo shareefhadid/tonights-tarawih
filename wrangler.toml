@@ -2,5 +2,11 @@ name = "tonights-tarawih"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
 
+[assets]
+directory = "public"
+
 [vars]
-PUBLIC_ORIGIN = "" # set from the URL the first deploy prints
+PUBLIC_ORIGIN = "https://tonights-tarawih.shareefhadid.workers.dev"
+QF_AUTH_BASE = "https://oauth2.quran.foundation"
+QF_API_BASE = "https://apis.quran.foundation"
+QF_TRANSLATION_ID = "20" # Sahih International (guess; the qf-probe workflow job confirms it)

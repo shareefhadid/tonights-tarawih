@@ -10,8 +10,9 @@ export type Ayah = { key: string; arabic: string; translation: string };
 
 let token: { value: Promise<string>; exp: number } | null = null; // per isolate; a shared promise avoids parallel token calls
 
-function getToken(env: QfEnv, force = false): Promise<string> {
-  if (!force && token && token.exp > Date.now()) return token.value;
+/** `stale` is the token a request just got a 401 with; only that one is replaced, so parallel 401s share one refresh. */
+function getToken(env: QfEnv, stale?: Promise<string>): Promise<string> {
+  if (token && token.value !== stale && token.exp > Date.now()) return token.value;
   const t = { value: fetchToken(env), exp: Date.now() + 50 * 60 * 1000 }; // tokens last 1h
   token = t;
   t.value.catch(() => { if (token === t) token = null; });
@@ -26,6 +27,7 @@ async function fetchToken(env: QfEnv): Promise<string> {
       "content-type": "application/x-www-form-urlencoded",
     },
     body: "grant_type=client_credentials&scope=content.quran.read",
+    signal: AbortSignal.timeout(4000),
   });
   if (!res.ok) throw new Error(`QF token ${res.status}`);
   return ((await res.json()) as { access_token: string }).access_token;
@@ -43,12 +45,14 @@ export function plainTranslation(html: string): string {
 
 export async function getAyah(env: QfEnv, key: string): Promise<Ayah> {
   const url = `${env.QF_API_BASE}/content/api/v4/verses/by_key/${key}?fields=text_uthmani&translations=${env.QF_TRANSLATION_ID}&words=false`;
-  for (const force of [false, true]) {
+  let stale: Promise<string> | undefined;
+  for (const retry of [false, true]) {
+    const tok = getToken(env, stale);
     const res = await fetch(url, {
-      headers: { "x-auth-token": await getToken(env, force), "x-client-id": env.QF_CLIENT_ID },
+      headers: { "x-auth-token": await tok, "x-client-id": env.QF_CLIENT_ID },
       signal: AbortSignal.timeout(4000),
     });
-    if (res.status === 401 && !force) continue; // token expired early: refetch once
+    if (res.status === 401 && !retry) { stale = tok; continue; } // token rejected early: refresh once
     if (!res.ok) throw new Error(`QF verse ${res.status}`);
     const { verse } = (await res.json()) as { verse: { text_uthmani: string; translations?: { text: string }[] } };
     return { key, arabic: verse.text_uthmani, translation: plainTranslation(verse.translations?.[0]?.text ?? "") };

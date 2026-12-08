@@ -37,7 +37,7 @@ h1{font-size:1.35rem;line-height:1.3;margin:.5rem 0}h2{font-size:1rem;margin:1.5
 ol{list-style:none;padding:0;margin:0}li.g{border-top:1px solid var(--line);padding:.6rem 0}li.g ul{padding-left:1.1rem;margin:.3rem 0}
 li.g li{margin:.15rem 0}li.g a{text-decoration-color:var(--line);text-underline-offset:.2em}
 footer{margin-top:2rem;padding-top:1rem;border-top:1px solid var(--line);font-size:.85rem;color:var(--mut)}</style>
-<body>${body}<footer>Quran text and translation: <a href="https://quran.foundation">Quran Foundation</a>. Ayah themes and ruku' divisions: <a href="https://qul.tarteel.ai">Quranic Universal Library (QUL)</a> by Tarteel. Arabic font: KFGQPC Uthmanic Script Hafs. Surah names: Quran Foundation.</footer>`;
+<body>${body}<footer>Quran text and translation: <a href="https://quran.foundation">Quran Foundation</a>. Ayah themes and ruku' divisions: <a href="https://qul.tarteel.ai">Quranic Universal Library (QUL)</a> by Tarteel. Arabic font: <a href="https://qurancomplex.gov.sa/en/techquran/dev/">KFGQPC Uthmanic Script Hafs</a>. Surah names: Quran Foundation.</footer>`;
   return new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": cache } });
 }
 

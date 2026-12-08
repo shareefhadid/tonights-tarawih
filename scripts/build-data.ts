@@ -18,12 +18,12 @@ const db = new Database("data-src/ayah-themes.db", { readonly: true });
 const rows = db
   .prepare("SELECT DISTINCT theme, surah_number s, ayah_from f, ayah_to t FROM themes ORDER BY s, f")
   .all() as { theme: string; s: number; f: number; t: number }[];
-// Typo fixes for QUL headings; each must match exactly once so a source update can't silently skip one.
+// Typo fixes for QUL headings, applied everywhere; each must match at least once so a source update can't silently skip one.
 const fixes: Record<string, string> = JSON.parse(readFileSync("scripts/theme-fixes.json", "utf8"));
 const used = new Set<string>();
 const clean = (t: string) => {
   t = t.replace(/\s+/g, " ").trim();
-  for (const [from, to] of Object.entries(fixes)) if (t.includes(from)) { t = t.replace(from, to); used.add(from); }
+  for (const [from, to] of Object.entries(fixes)) if (t.includes(from)) { t = t.replaceAll(from, to); used.add(from); }
   return t;
 };
 const themes = rows.map((r) => [r.s, r.f, r.t, clean(r.theme)]);

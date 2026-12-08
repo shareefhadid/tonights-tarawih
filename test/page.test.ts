@@ -54,6 +54,19 @@ describe("night page", () => {
     expect(await res.text()).toContain("نص 1:1");
     expect(calls.filter((c) => c.includes("token"))).toHaveLength(2);
   });
+  it("parallel 401s on a two-ayah night share one token refresh", async () => {
+    let rejected = 0;
+    const calls = mockFetch((u) => (u.includes("by_key") && rejected < 2 ? (rejected++, new Response("", { status: 401 })) : ok(u)));
+    const html = await (await get("from=2:253&to=3:92")).text();
+    expect(html).toContain("نص 3:92");
+    expect(calls.filter((c) => c.includes("token"))).toHaveLength(2);
+  });
+  it("a hanging token call times out to the notice", async () => {
+    vi.stubGlobal("fetch", vi.fn((_u: string, init?: RequestInit) =>
+      new Promise<Response>((_, rej) => init?.signal?.addEventListener("abort", () => rej(init.signal!.reason)))));
+    const html = await (await get("from=1:1")).text();
+    expect(html).toContain("couldn't be loaded");
+  }, 10000);
   it("QF down: page still renders, with a notice and no long cache", async () => {
     mockFetch((u) => (u.includes("token") ? ok(u) : new Response("", { status: 503 })));
     const res = await get("from=2:253&to=3:92");

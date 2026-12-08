@@ -9,10 +9,12 @@ jobs:
           ID: ${{ secrets.QF_CLIENT_ID }}
           SECRET: ${{ secrets.QF_CLIENT_SECRET }}
         run: |
-          T=$(curl -sf -u "$ID:$SECRET" -d 'grant_type=client_credentials&scope=content.quran.read' https://oauth2.quran.foundation/oauth2/token | jq -r .access_token)
+          set -o pipefail
+          [ -n "$ID" ] || { echo "::error::QF_CLIENT_ID secret is not set"; exit 1; }
+          T=$(curl -sSf -u "$ID:$SECRET" -d 'grant_type=client_credentials&scope=content.quran.read' https://oauth2.quran.foundation/oauth2/token | jq -r .access_token)
           H=(-H "x-auth-token: $T" -H "x-client-id: $ID")
-          echo "== Sahih translations"; curl -sf "${H[@]}" https://apis.quran.foundation/content/api/v4/resources/translations | jq -c '.translations[] | select(.name|test("sahih|saheeh";"i")) | {id,name,author_name}'
-          echo "== 2:255 by_key"; curl -sf "${H[@]}" "https://apis.quran.foundation/content/api/v4/verses/by_key/2:255?fields=text_uthmani&translations=20&words=false" | jq -c '{key:.verse.verse_key, ar:.verse.text_uthmani[0:40], tr:.verse.translations[0].text[0:120], rid:.verse.translations[0].resource_id}'
-          echo "== chapters"; curl -sf "${H[@]}" https://apis.quran.foundation/content/api/v4/chapters | jq -c '[.chapters[] | [.id, .name_simple, .name_arabic, .verses_count]]' > chapters.json; wc -c chapters.json
+          echo "== Sahih translations"; curl -sSf "${H[@]}" https://apis.quran.foundation/content/api/v4/resources/translations | jq -c '.translations[] | select(.name|test("sahih|saheeh";"i")) | {id,name,author_name}'
+          echo "== 2:255 by_key"; curl -sSf "${H[@]}" "https://apis.quran.foundation/content/api/v4/verses/by_key/2:255?fields=text_uthmani&translations=20&words=false" | jq -c '{key:.verse.verse_key, ar:.verse.text_uthmani[0:40], tr:.verse.translations[0].text[0:120], rid:.verse.translations[0].resource_id}'
+          echo "== chapters"; curl -sSf "${H[@]}" https://apis.quran.foundation/content/api/v4/chapters | jq -c '[.chapters[] | [.id, .name_simple, .name_arabic, .verses_count]]' > chapters.json; wc -c chapters.json
       - uses: actions/upload-artifact@v4
         with: { name: chapters, path: chapters.json }

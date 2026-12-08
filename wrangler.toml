@@ -1,0 +1,6 @@
+name = "tonights-tarawih"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+[vars]
+PUBLIC_ORIGIN = "" # set from the URL the first deploy prints

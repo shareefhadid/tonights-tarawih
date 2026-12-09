@@ -33,21 +33,27 @@ export const PAGES = (pagesData as string[]).map((k) => idx(parseRef(k)!));
 export const TOTAL = AYAH_COUNTS.reduce((a, b) => a + b, 0);
 export const pageOf = (i: number) => PAGES.filter((p) => p <= i).length;
 
-/** Last ayah (idx) of `k` pages counted from the page holding `start`. Snaps to a juz boundary on or just after the end page, so "1 juz" from a juz start ends where that juz ends even when a juz starts mid-page. */
+/** Last ayah (idx) of `k` pages counted from the page holding `start`. If a juz starts on the end page or the next one, end just before it, so page counts line up with juz even where a juz starts mid-page. */
 export function pagesEnd(start: number, k: number): number {
-  const p = pageOf(start);
-  let end = p + k - 1 < PAGES.length ? PAGES[p + k - 1] - 1 : TOTAL - 1;
-  const pe = pageOf(end);
+  const p = pageOf(start), end = p + k - 1 < PAGES.length ? PAGES[p + k - 1] - 1 : TOTAL - 1, pe = pageOf(end);
   const j = JUZ.find((j) => j > start && (pageOf(j) === pe || pageOf(j) === pe + 1));
-  if (j !== undefined && j - 1 >= start && j - 1 <= end + 30) end = Math.max(start, j - 1);
-  return end;
+  return j === undefined ? end : j - 1;
 }
 
-export const AMOUNTS: [string, string][] = [["p5", "5 pages"], ["p10", "½ juz (10 pages)"], ["p20", "1 juz (20 pages)"], ["p30", "1½ juz (30 pages)"], ["p40", "2 juz (40 pages)"], ["end", "Up to a specific ayah"]];
+/** Form amounts: value, pages (0 = explicit end ayah), label. */
+export const AMOUNTS: [string, number, string][] = [["p5", 5, "5 pages"], ["p10", 10, "½ juz (10 pages)"], ["p20", 20, "1 juz (20 pages)"], ["p30", 30, "1½ juz (30 pages)"], ["p40", 40, "2 juz (40 pages)"], ["end", 0, "Up to a specific ayah"]];
+
+/** Start mode and amount; a request with only the old fs/fa/ts/ta fields means "this ayah to that ayah". */
+export const formModes = (q: URLSearchParams) => {
+  const legacy = !q.has("sm") && !q.has("amt") && q.has("fs");
+  return { sm: q.get("sm") ?? (legacy ? "ayah" : "juz"), amt: q.get("amt") ?? (legacy ? "end" : "p20") };
+};
 
 /** Turn the start/amount form fields into from/to refs ("s:a"); to is null for a single ayah. */
 export function resolveForm(q: URLSearchParams): { from: string; to: string | null } | string {
-  const sm = q.get("sm") ?? "ayah", amt = q.get("amt") ?? "end";
+  const { sm, amt } = formModes(q), amount = AMOUNTS.find(([v]) => v === amt);
+  if (!amount) return "Choose how much will be recited.";
+  const k = amount[1], to = q.get("ta") ? `${q.get("ts") ?? ""}:${q.get("ta")}` : null;
   let start: number;
   if (sm === "juz") {
     const n = Number(q.get("sj"));
@@ -59,16 +65,13 @@ export function resolveForm(q: URLSearchParams): { from: string; to: string | nu
     start = PAGES[n - 1];
   } else {
     const raw = `${q.get("fs") ?? ""}:${q.get("fa") ?? ""}`, r = parseRef(raw);
-    const to = q.get("ta") ? `${q.get("ts") ?? ""}:${q.get("ta")}` : null;
-    if (!r) return amt === "end" ? { from: raw, to } : "Start ayah is not valid."; // validate() explains which ayah doesn't exist
+    if (!r) return k ? "Start ayah is not valid." : { from: raw, to }; // validate() then says which ayah doesn't exist
     start = idx(r);
   }
-  const from = fromIdx(start), key = (r: Ref) => `${r.s}:${r.a}`;
-  if (amt === "end") return { from: key(from), to: q.get("ta") ? `${q.get("ts") ?? ""}:${q.get("ta")}` : null };
-  const m = /^p(\d+)$/.exec(amt);
-  if (!m || !AMOUNTS.some(([v]) => v === amt)) return "Choose how much will be recited.";
-  const k = +m[1], j = JUZ.indexOf(start);
+  const key = (i: number) => { const r = fromIdx(i); return `${r.s}:${r.a}`; };
+  if (!k) return { from: key(start), to };
   // From a juz start, whole juz end on the juz boundary: juz 1 is 21 pages and juz 30 is 23.
-  const end = j >= 0 && k % 20 === 0 ? (j + k / 20 < JUZ.length ? JUZ[j + k / 20] - 1 : TOTAL - 1) : pagesEnd(start, k);
-  return { from: key(from), to: key(fromIdx(end)) };
+  const j = JUZ.indexOf(start), n = k / 20;
+  const end = j >= 0 && Number.isInteger(n) ? (j + n < JUZ.length ? JUZ[j + n] - 1 : TOTAL - 1) : pagesEnd(start, k);
+  return { from: key(start), to: key(end) };
 }

@@ -93,10 +93,92 @@ describe("night page", () => {
 
 describe("validate limits", () => {
   const q = (o: Record<string, string>) => new URLSearchParams({ from: "1:1", ...o });
-  it("allows 60-char name and 140-char Arabic note", () =>
-    expect(typeof validate(q({ m: "م".repeat(60), note: "ن".repeat(140) }))).toBe("object"));
+  it("allows 60 Latin + 140 Latin characters", () =>
+    expect(typeof validate(q({ m: "a".repeat(60), note: "b".repeat(140) }))).toBe("object"));
+  it("allows about 70 Arabic characters across name and note", () =>
+    expect(typeof validate(q({ m: "م".repeat(30), note: "ن".repeat(40) }))).toBe("object"));
+  it("rejects Arabic that would make the QR too dense, saying by how much", () =>
+    expect(validate(q({ m: "م".repeat(60), note: "ن".repeat(140) }))).toMatch(/\d+ bytes too long/));
   it("rejects over-long name and note", () => {
     expect(validate(q({ m: "a".repeat(61) }))).toMatch(/Masjid/);
     expect(validate(q({ note: "a".repeat(141) }))).toMatch(/note/);
+  });
+});
+
+import { encode } from "uqr";
+import { canonicalPath } from "../src/index";
+
+describe("form, link and QR", () => {
+  const go = (q: string) => worker.fetch(new Request(`https://x.test/go?${q}`), env);
+  it("form submit redirects to the canonical link, dropping empty fields", async () => {
+    const res = await go("fs=2&fa=253&ts=3&ta=92&m=&note=");
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toBe("https://x.test/n?from=2:253&to=3:92");
+  });
+  it("blank end ayah means a single ayah", async () =>
+    expect((await go("fs=40&fa=61&ts=1&ta=")).headers.get("location")).toBe("https://x.test/n?from=40:61"));
+  it("a rejected form keeps every typed value, escaped", async () => {
+    const res = await go(`fs=2&fa=999&ts=3&ta=5&m=${encodeURIComponent('A"<b>')}&note=keep%20me`);
+    const html = await res.text();
+    expect(res.status).toBe(400);
+    expect(html).toContain('value="999"');
+    expect(html).toContain('value="A&quot;&lt;b&gt;"');
+    expect(html).toContain(">keep me</textarea>");
+    expect(html).toMatch(/<option value="2" selected>/);
+    expect(html).toContain("Start ayah 999 doesn&#39;t exist: Al-Baqarah has 286 ayahs.");
+  });
+  it("over-long Arabic is rejected with values refilled", async () => {
+    const html = await (await go(`fs=1&fa=1&m=${encodeURIComponent("م".repeat(60))}&note=${encodeURIComponent("ن".repeat(100))}`)).text();
+    expect(html).toMatch(/bytes too long/);
+    expect(html).toContain("ن".repeat(100));
+  });
+  it("the QR and link field use the rebuilt canonical URL, ignoring stray params and the request host", async () => {
+    mockFetch(ok);
+    const html = await (await worker.fetch(new Request("https://preview.test/n?utm=x&to=3:92&from=2:253"), env)).text();
+    expect(html).toContain('value="https://x.test/n?from=2:253&amp;to=3:92"');
+    expect(html).toContain("<svg");
+    expect(html).not.toContain("preview.test");
+  });
+  it("worst-case allowed link stays at QR version 15 or lower", () => {
+    const night = validate(new URLSearchParams({ from: "2:253", to: "3:92", m: "م".repeat(30), note: "ن".repeat(40) }));
+    if (typeof night === "string") throw new Error(night);
+    const path = canonicalPath(night);
+    expect(new TextEncoder().encode(path).length).toBeGreaterThan(400); // near the 450 cap, so this is a real worst case
+    const url = "https://tonights-tarawih.shareefhadid.workers.dev" + path;
+    expect(new TextEncoder().encode(url).length).toBeLessThanOrEqual(500);
+    expect(encode(url, { ecc: "L" }).version).toBeLessThanOrEqual(15);
+  });
+  it("/n also says which ayah doesn't exist; start is reported first", async () => {
+    expect(await (await get("from=2:999")).text()).toContain("Start ayah 999 doesn&#39;t exist: Al-Baqarah has 286 ayahs.");
+    expect(await (await go("fs=2&fa=999&ts=3&ta=999")).text()).toContain("Start ayah 999");
+    expect(await (await go("fs=2&fa=abc")).text()).toContain("Start ayah is not valid.");
+  });
+  it("a 140-character note with CRLF line breaks is accepted and stored as LF", async () => {
+    const note = "a".repeat(69) + "\r\n" + "b".repeat(69);
+    const res = await go(`fs=1&fa=1&note=${encodeURIComponent(note)}`);
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toContain("%0A");
+    expect(res.headers.get("location")).not.toContain("%0D");
+  });
+  it("worst-case 486-ayah night: small QR, page under 60 KB raw, link field matches the go Location", async () => {
+    mockFetch(ok);
+    const res = await go(`fs=2&fa=1&ts=3&ta=200&m=${encodeURIComponent("م".repeat(30))}&note=${encodeURIComponent("ن".repeat(40))}`);
+    const loc = res.headers.get("location")!;
+    const html = await (await worker.fetch(new Request(loc), env)).text();
+    // 486 ayahs plus a version-15 QR: the QR stays small, and the page is well under budget once compressed
+    const svg = html.slice(html.indexOf("<svg"), html.indexOf("</svg>"));
+    expect(svg.length).toBeLessThan(25_000);
+    expect(new TextEncoder().encode(html).length).toBeLessThan(60_000);
+    expect(html).toContain(`value="${loc.replace(/&/g, "&amp;")}"`);
+  });
+  it("a typical one-juz night with a full Arabic note is under 50 KB", async () => {
+    mockFetch(ok);
+    const loc = (await go(`fs=2&fa=253&ts=3&ta=92&m=${encodeURIComponent("م".repeat(30))}&note=${encodeURIComponent("ن".repeat(40))}`)).headers.get("location")!;
+    expect(new TextEncoder().encode(await (await worker.fetch(new Request(loc), env)).text()).length).toBeLessThan(50_000);
+  });
+  it("home page renders the form and demo links", async () => {
+    const html = await (await worker.fetch(new Request("https://x.test/"), env)).text();
+    expect(html).toContain('action="/go"');
+    expect(html).toContain("Night 3 (juz 3)");
   });
 });

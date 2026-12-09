@@ -201,7 +201,7 @@ const description = (r: Range) => {
 const nightTitle = (v: Night) => (v.masjid ? `${v.masjid} · ` : "") + title(v.r);
 function renderNight(env: Env, v: Night, url: string, ayahs: [Ayah, Ayah] | null) {
   return page(nightTitle(v), nightPage(v.r, { masjid: v.masjid, note: v.note, questions: v.questions, ayahs, url }), 200,
-    ayahs ? "public, max-age=3600" : "no-store", { description: description(v.r), url, image: `${env.PUBLIC_ORIGIN}/og.png` });
+    ayahs ? "public, max-age=3600" : "no-store", { description: description(v.r), url, image: `${env.PUBLIC_ORIGIN}/og.jpg` });
 }
 const notFound = (msg: string, status = 404) => page("Not found", `<h1>${esc(msg)}</h1><p><a href="/">Make a night's page</a></p>`, status);
 
@@ -232,7 +232,7 @@ export default {
     }
     if (u.pathname === "/go") {
       const post = req.method === "POST";
-      const q = post ? new URLSearchParams((await req.formData()) as unknown as Record<string, string>) : u.searchParams;
+      const q = post ? new URLSearchParams((await req.formData().catch(() => new FormData())) as unknown as Record<string, string>) : u.searchParams;
       const f = new URLSearchParams();
       f.set("from", `${q.get("fs") ?? ""}:${q.get("fa") ?? ""}`);
       if (q.get("ta")) f.set("to", `${q.get("ts") ?? ""}:${q.get("ta")}`);
@@ -254,6 +254,7 @@ export default {
       }
       return new Response(null, { status: 302, headers: { location: canonicalUrl(env.PUBLIC_ORIGIN, v) } });
     }
+    if (u.pathname !== "/") return notFound("Page not found");
     return page("Tonight's Tarawih", home(new URLSearchParams()));
   },
 };

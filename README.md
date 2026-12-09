@@ -1,6 +1,8 @@
 # Tonight's Tarawih
 
-A per-night link and QR code that summarise what a masjid will recite in Tarawih. It's a stateless Cloudflare Worker, and the app uses no AI.
+A per-night page and QR code that summarise what a masjid will recite in Tarawih. It is a Cloudflare Worker with a D1 database for short links (`/t/<id>`); the app uses no AI.
+
+Local D1: run `npx wrangler d1 migrations apply tonights-tarawih --local` once before `npm run dev`. The remote database was created and migrated through the Cloudflare connector, because the deploy token has no D1 permission.
 
 - `npm run dev` starts it locally at http://localhost:8787. Try `/n?from=2:253&to=3:92`.
 - `npm test` runs the tests.

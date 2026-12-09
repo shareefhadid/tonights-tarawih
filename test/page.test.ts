@@ -247,7 +247,7 @@ describe("shortlinks", () => {
     expect(html).toContain("Questions to reflect on");
     expect(html).toContain("<li>Second?</li>");
     expect(html).toContain(`class="link" href="${loc}"`);
-    expect(html).toContain('<meta property="og:image" content="https://x.test/og.png">');
+    expect(html).toContain('<meta property="og:image" content="https://x.test/og.jpg">');
     expect(html).toMatch(/<meta property="og:description" content="1 ayah: [^"]+">/);
   });
   it("retries when an id is taken", async () => {
@@ -286,5 +286,13 @@ describe("form selects", () => {
     expect(html).toContain('const C=[7,286,200,');
     expect(html).toContain('<select name="ta"><option value="">Just this ayah</option>');
     expect(html).toContain('method="post"');
+  });
+});
+
+describe("edges", () => {
+  it("POST without a form body is a 400 with the form, and unknown paths 404", async () => {
+    const r = await worker.fetch(new Request("https://x.test/go", { method: "POST" }), env);
+    expect(r.status).toBe(400);
+    expect((await worker.fetch(new Request("https://x.test/og.png"), env)).status).toBe(404);
   });
 });

@@ -284,7 +284,7 @@ describe("form selects", () => {
     const html = await (await worker.fetch(new Request("https://x.test/"), env)).text();
     expect(html).toMatch(/<select name="fa">(<option>\d+<\/option>){286}<\/select>/);
     expect(html).toContain('const C=[7,286,200,');
-    expect(html).toContain('<select name="ta"><option value="">Just this ayah</option>');
+    expect(html).toContain('<select name="ta"><option value="">—</option>');
     expect(html).toContain('method="post"');
   });
 });

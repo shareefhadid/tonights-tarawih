@@ -32,13 +32,17 @@ async function fetchToken(env: QfEnv): Promise<string> {
   return ((await res.json()) as { access_token: string }).access_token;
 }
 
+/** Bound this request's wait on a shared token, which another (possibly cancelled) request may own. */
+const withTimeout = <T>(p: Promise<T>) =>
+  Promise.race([p, new Promise<never>((_, rej) => setTimeout(() => rej(new Error("QF token wait timed out")), 4500))]);
+
 /** GET a Content API path with the cached token; one refresh on an early 401. */
 async function qfGet<T>(env: QfEnv, path: string): Promise<T> {
   let stale: Promise<string> | undefined;
   for (const retry of [false, true]) {
     const tok = getToken(env, stale);
     const res = await fetch(`${env.QF_API_BASE}/content/api/v4/${path}`, {
-      headers: { "x-auth-token": await tok, "x-client-id": env.QF_CLIENT_ID },
+      headers: { "x-auth-token": await withTimeout(tok), "x-client-id": env.QF_CLIENT_ID },
       signal: AbortSignal.timeout(4000),
     });
     if (res.status === 401 && !retry) { stale = tok; continue; }

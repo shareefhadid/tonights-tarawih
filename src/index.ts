@@ -532,7 +532,7 @@ export default {
     if (u.pathname === "/m" || u.pathname.startsWith("/m/")) return masjidRoutes(req, env, u);
     if (u.pathname !== "/") return notFound("Page not found");
     return page("Tonight's Tarawih", home(new URLSearchParams()), 200, "no-store", {
-      description: "Make a short link and QR code for tonight's Tarawih: a summary of what will be recited, to read before or after salah.",
+      description: "For imams and masjids: enter tonight's range and get a short link and QR code to a summary of what will be recited, to read before or after salah.",
       url: `${env.PUBLIC_ORIGIN}/`, image: ogImage(env) });
   },
 };

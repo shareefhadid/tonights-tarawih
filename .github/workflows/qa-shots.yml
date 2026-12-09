@@ -1,0 +1,43 @@
+name: QA screenshots
+# Manual: screenshot live pages at phone and desktop sizes, light and dark, and print them base64 to the log
+# (so a cloud session that can't reach workers.dev or artifact storage can still look at them).
+on:
+  workflow_dispatch:
+    inputs:
+      paths:
+        description: "Space-separated paths, e.g. / /n?from=2:253&to=3:92"
+        required: true
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - run: npm i playwright@1 jsqr pngjs && npx playwright install --with-deps chromium
+      - env:
+          PATHS: ${{ inputs.paths }}
+          ORIGIN: https://tonights-tarawih.shareefhadid.workers.dev
+        run: |
+          cat > shot.mjs <<'JS'
+          import { chromium } from "playwright";
+          import jsQR from "jsqr";
+          import { PNG } from "pngjs";
+          const b = await chromium.launch();
+          const views = [["phone", { width: 390, height: 844 }], ["desktop", { width: 1280, height: 800 }]];
+          for (const path of process.env.PATHS.split(" ").filter(Boolean)) {
+            for (const [name, viewport] of views) for (const scheme of ["light", "dark"]) {
+              if (name === "desktop" && scheme === "dark") continue;
+              const p = await b.newPage({ viewport, colorScheme: scheme });
+              const res = await p.goto(process.env.ORIGIN + path, { waitUntil: "networkidle" });
+              const buf = await p.screenshot({ fullPage: true, type: "jpeg", quality: 55 });
+              console.log(`SHOT ${name}-${scheme} ${res.status()} ${path} ${buf.toString("base64")}`);
+              const qr = await p.$(".qr svg");
+              if (qr) {
+                const img = PNG.sync.read(await qr.screenshot());
+                const code = jsQR(new Uint8ClampedArray(img.data), img.width, img.height);
+                console.log(`QR ${name}-${scheme} ${path} => ${code ? code.data : "UNREADABLE"}`);
+              }
+              await p.close();
+            }
+          }
+          await b.close();
+          JS
+          node shot.mjs

@@ -63,7 +63,9 @@ describe("night page", () => {
   it("Juz Amma gets an intro for every surah", async () => {
     mockFetch(ok);
     const html = await (await get("from=78:1&to=114:6")).text();
-    expect(html.match(/About /g)).toHaveLength(37);
+    expect(html.match(/<summary>About /g)).toHaveLength(37);
+    const tafsir = html.slice(html.indexOf('id="tafsir"'));
+    expect(tafsir).not.toContain("About ");
   });
   it("parallel 401s share one token refresh", async () => {
     let rejected = 0;
@@ -97,7 +99,7 @@ describe("night page", () => {
     mockFetch(ok);
     const evil = `"><script>alert(1)</script>`;
     const html = await (await get(`from=1:1&m=${encodeURIComponent(evil)}&note=${encodeURIComponent(evil)}`)).text();
-    expect(html.match(/<script/g)?.length ?? 0).toBeLessThanOrEqual(1);
+    expect(html.match(/<script/g)?.length ?? 0).toBe(2); // share + tabs
     expect(html).toContain("&lt;script&gt;");
     expect(html).toContain("From the imam");
   });
@@ -205,10 +207,11 @@ import { makeRange, parseRef } from "../src/range";
 describe("night page layout", () => {
   const r = makeRange(parseRef("1:1"), parseRef("2:141")) as Exclude<ReturnType<typeof makeRange>, string>;
   const html = nightPage(r, { intros: [{ s: 2, paras: ["Themes and purpose:", "INTRO2 ".repeat(20)], source: "Ibn Ashur" }], url: "https://x.test/n?from=1:1&to=2:141" });
-  it("summaries come before the share block, and each intro sits before its surah's first section", () => {
-    expect(html.indexOf("What will be recited")).toBeLessThan(html.indexOf('id="share"'));
-    expect(html.indexOf("About Al-Baqarah")).toBeLessThan(html.indexOf('<h3 class="sec">Al-Baqarah 1–7'));
-    expect(html.indexOf('<h3 class="sec">Al-Fatihah 1–7')).toBeLessThan(html.indexOf("About Al-Baqarah"));
+  it("tabs in order, intros in Intro (expanded for few surahs), each id once", () => {
+    const ids = [...html.matchAll(/<section class="tab" id="(\w+)">/g)].map((m) => m[1]);
+    expect(ids).toEqual(["intro", "tafsir", "share"]);
+    expect(html.indexOf("<h3>About Al-Baqarah")).toBeLessThan(html.indexOf('id="tafsir"'));
+    for (const id of ["intro", "tafsir", "share", "sections", "top"]) expect(html.match(new RegExp(`id="${id}"`, "g"))).toHaveLength(1);
   });
   it("overview shows juz, counts and progress; chips link to every section", () => {
     expect(html).toContain('<span class="pill">Juz 1</span>');
@@ -216,7 +219,7 @@ describe("night page layout", () => {
     expect(html).toContain("Tonight ends 2% of the way through the Quran.");
     const chips = html.match(/<a href="#s(\d+)">/g)!.map((a) => a.match(/\d+/)![0]);
     for (const c of chips) expect(html).toContain(`<section id="s${c}">`);
-    expect(html).toMatch(/<nav class="dock"[^>]*><a href="#top">Top<\/a><a href="#sections">Sections<\/a><a href="#share">Share<\/a><\/nav>/);
+    expect(html).toMatch(/<nav class="dock"[^>]*><a href="#intro">Intro<\/a><a href="#tafsir">Tafsir<\/a><a href="#share">Share<\/a><\/nav>/);
     expect(html.match(/About Al-Baqarah/g)).toHaveLength(1);
   });
   it("has copy and share controls and no external links outside the footer", () => {
@@ -236,8 +239,8 @@ describe("overview edges", () => {
   });
   it("the dock links to Reflect when there are questions", () => {
     const h = nightPage(R("1:1", "1:7"), { questions: ["q"] });
-    expect(h).toContain('href="#reflect"');
-    expect(h).toContain('id="reflect"');
+    expect(h).toMatch(/<a href="#intro">Intro<\/a><a href="#tafsir">Tafsir<\/a><a href="#reflect">Reflect<\/a><\/nav>/);
+    expect(h.match(/id="reflect"/g)).toHaveLength(1);
   });
 });
 

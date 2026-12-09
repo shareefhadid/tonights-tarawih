@@ -138,7 +138,8 @@ describe("nights attached to a masjid", () => {
     expect(n.headers.get("cache-control")).toBe("public, max-age=300");
     const html = await n.text();
     expect(html).toContain('<p class="masjid">Masjid Al-Noor</p>');
-    expect(html).toContain('<a href="#donate">Donate</a>');
+    expect(html).toContain('<a href="#donate">Donate</a><a href="#share">Share</a></nav>');
+    expect(html.match(/id="donate"/g)).toHaveLength(1);
     expect(html).toContain("CA$12,000");
     expect(html).toContain(`href="/m/${id}"`);
     expect(externals(html)).toEqual(["https://give.example.org/noor"]);

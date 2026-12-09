@@ -5,6 +5,7 @@ import { _resetToken, plainTranslation } from "../src/qf";
 const env: Env = {
   PUBLIC_ORIGIN: "https://x.test", QF_CLIENT_ID: "id", QF_CLIENT_SECRET: "s",
   QF_AUTH_BASE: "https://auth.test", QF_API_BASE: "https://api.test", QF_TRANSLATION_ID: "20",
+  DB: undefined as unknown as D1Database,
 };
 const verse = (k: string) => ({
   verse: { verse_key: k, text_qpc_hafs: `نص ${k}`, translations: [{ text: `Text of ${k}<sup foot_note=123>1</sup> end.` }] },
@@ -119,14 +120,14 @@ describe("form, link and QR", () => {
   it("blank end ayah means a single ayah", async () =>
     expect((await go("fs=40&fa=61&ts=1&ta=")).headers.get("location")).toBe("https://x.test/n?from=40:61"));
   it("a rejected form keeps every typed value, escaped", async () => {
-    const res = await go(`fs=2&fa=999&ts=3&ta=5&m=${encodeURIComponent('A"<b>')}&note=keep%20me`);
+    const res = await go(`fs=1&fa=200&ts=3&ta=5&m=${encodeURIComponent('A"<b>')}&note=keep%20me`);
     const html = await res.text();
     expect(res.status).toBe(400);
-    expect(html).toContain('value="999"');
+    expect(html).toContain("<option selected>200</option>");
     expect(html).toContain('value="A&quot;&lt;b&gt;"');
     expect(html).toContain(">keep me</textarea>");
-    expect(html).toMatch(/<option value="2" selected>/);
-    expect(html).toContain("Start ayah 999 doesn&#39;t exist: Al-Baqarah has 286 ayahs.");
+    expect(html).toMatch(/<option value="1" selected>/);
+    expect(html).toContain("Start ayah 200 doesn&#39;t exist: Al-Fatihah has 7 ayahs.");
   });
   it("over-long Arabic is rejected with values refilled", async () => {
     const html = await (await go(`fs=1&fa=1&m=${encodeURIComponent("م".repeat(60))}&note=${encodeURIComponent("ن".repeat(100))}`)).text();
@@ -199,5 +200,99 @@ describe("night page layout", () => {
     expect(html).toContain('id="copy" hidden');
     expect(html).toContain('id="native" hidden');
     expect(html.split("<footer>")[0]).not.toMatch(/href="https?:\/\/(?!x\.test)/);
+  });
+});
+
+/** Minimal D1 fake: one nights table keyed by id. */
+function fakeDb(opts: { failInsert?: boolean; failSelect?: boolean; taken?: number } = {}) {
+  const rows = new Map<string, Record<string, string>>();
+  let taken = opts.taken ?? 0;
+  const db = {
+    rows,
+    prepare: (sql: string) => ({
+      bind: (...a: unknown[]) => ({
+        run: async () => {
+          if (opts.failInsert) throw new Error("D1_ERROR: quota");
+          if (taken-- > 0) throw new Error("D1_ERROR: UNIQUE constraint failed: nights.id");
+          rows.set(a[0] as string, { from_ref: a[1], to_ref: a[2], masjid: a[3], note: a[4], questions: a[5] } as Record<string, string>);
+          return {};
+        },
+        first: async () => {
+          if (opts.failSelect) throw new Error("D1_ERROR: down");
+          expect(sql).toMatch(/^SELECT/);
+          return rows.get(a[0] as string) ?? null;
+        },
+      }),
+    }),
+  };
+  return db;
+}
+const post = (e: Env, body: Record<string, string>) =>
+  worker.fetch(new Request("https://x.test/go", { method: "POST", body: new URLSearchParams(body) }), e);
+
+describe("shortlinks", () => {
+  const arabicName = "م".repeat(60), arabicNote = ("ب".repeat(139) + "\r\n").repeat(2).slice(0, 280);
+  it("POST saves the night and the shortlink page shows everything, with its QR and preview tags", async () => {
+    mockFetch(ok);
+    const db = fakeDb(), e = { ...env, DB: db as unknown as D1Database };
+    const res = await post(e, { fs: "2", fa: "255", ts: "", ta: "", m: arabicName, note: arabicNote, q: "What is your Kursi?\nSecond?" });
+    expect(res.status).toBe(303);
+    const loc = res.headers.get("location")!;
+    expect(loc).toMatch(/^https:\/\/x\.test\/t\/[23456789abcdefghjkmnpqrstuvwxyz]{6}$/);
+    const page = await worker.fetch(new Request(loc), e);
+    const html = await page.text();
+    expect(page.status).toBe(200);
+    expect(html).toContain(arabicName);
+    expect(html).toContain("1 ayah");
+    expect(html).toContain("Questions to reflect on");
+    expect(html).toContain("<li>Second?</li>");
+    expect(html).toContain(`class="link" href="${loc}"`);
+    expect(html).toContain('<meta property="og:image" content="https://x.test/og.jpg">');
+    expect(html).toMatch(/<meta property="og:description" content="1 ayah: [^"]+">/);
+  });
+  it("retries when an id is taken", async () => {
+    const db = fakeDb({ taken: 1 }), e = { ...env, DB: db as unknown as D1Database };
+    expect((await post(e, { fs: "1", fa: "1", ts: "1", ta: "7" })).status).toBe(303);
+    expect(db.rows.size).toBe(1);
+  });
+  it("a failed save falls back to the plain link when it carries everything, else re-renders the form", async () => {
+    const e = { ...env, DB: fakeDb({ failInsert: true }) as unknown as D1Database };
+    const a = await post(e, { fs: "1", fa: "1", ts: "1", ta: "7", m: "Noor" });
+    expect(a.status).toBe(302);
+    expect(a.headers.get("location")).toBe("https://x.test/n?from=1:1&to=1:7&m=Noor");
+    const b = await post(e, { fs: "1", fa: "1", ts: "", ta: "", note: "x".repeat(200) });
+    expect(b.status).toBe(503);
+    expect(await b.text()).toContain("Couldn&#39;t save");
+  });
+  it("unknown, malformed and unreadable ids", async () => {
+    const e = { ...env, DB: fakeDb() as unknown as D1Database };
+    expect((await worker.fetch(new Request("https://x.test/t/abcdef"), e)).status).toBe(404);
+    expect((await worker.fetch(new Request("https://x.test/t/" + "a".repeat(600)), e)).status).toBe(404);
+    const down = { ...env, DB: fakeDb({ failSelect: true }) as unknown as D1Database };
+    const r = await worker.fetch(new Request("https://x.test/t/abcdef"), down);
+    expect(r.status).toBe(503);
+    expect(r.headers.get("cache-control")).toBe("no-store");
+  });
+  it("rejects a fourth question", async () => {
+    const e = { ...env, DB: fakeDb() as unknown as D1Database };
+    expect((await post(e, { fs: "1", fa: "1", ts: "", ta: "", q: "a\nb\nc\nd" })).status).toBe(400);
+  });
+});
+
+describe("form selects", () => {
+  it("lists ayahs for the chosen surah and offers Just this ayah for the end", async () => {
+    const html = await (await worker.fetch(new Request("https://x.test/"), env)).text();
+    expect(html).toMatch(/<select name="fa">(<option>\d+<\/option>){286}<\/select>/);
+    expect(html).toContain('const C=[7,286,200,');
+    expect(html).toContain('<select name="ta"><option value="">—</option>');
+    expect(html).toContain('method="post"');
+  });
+});
+
+describe("edges", () => {
+  it("POST without a form body is a 400 with the form, and unknown paths 404", async () => {
+    const r = await worker.fetch(new Request("https://x.test/go", { method: "POST" }), env);
+    expect(r.status).toBe(400);
+    expect((await worker.fetch(new Request("https://x.test/og.png"), env)).status).toBe(404);
   });
 });

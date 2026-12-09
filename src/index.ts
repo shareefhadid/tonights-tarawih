@@ -77,7 +77,7 @@ function qrSvg(url: string): string {
 }
 
 const shareBlock = (url: string) =>
-  `<h2>Share tonight's link</h2><div class="share"><div class="qr">${qrSvg(url)}</div><input readonly value="${esc(url)}" aria-label="Link to this night"></div>`;
+  `<h2 id="share">Share tonight's link</h2><div class="share"><div class="qr">${qrSvg(url)}</div><input readonly value="${esc(url)}" aria-label="Link to this night"></div>`;
 
 const ayahBlock = (label: string, a: Ayah) =>
   `<div class="ayah"><div class="k">${label} · ${esc(a.key)}</div><p class="ar" lang="ar">${esc(a.arabic)}</p><p class="tr">${esc(a.translation)}</p></div>`;
@@ -96,7 +96,7 @@ export function nightPage(r: Range, x: Extras = {}): string {
       : x.ayahs
         ? ayahBlock(r.count > 1 ? "Opens with" : "Ayah", x.ayahs[0]) + (r.count > 1 ? ayahBlock("Closes with", x.ayahs[1]) : "")
         : "";
-  return `${x.masjid ? `<p class="masjid">${esc(x.masjid)}</p>` : ""}<h1>${esc(title(r))}</h1><p class="mut">${r.count} ayah${r.count === 1 ? "" : "s"}</p>
+  return `${x.masjid ? `<p class="masjid">${esc(x.masjid)}</p>` : ""}<h1>${esc(title(r))}</h1><p class="mut">${r.count} ayah${r.count === 1 ? "" : "s"}${x.url ? ` · <a href="#share">QR code and link</a>` : ""}</p>
 ${x.note ? `<div class="imam"><b>From the imam</b><p>${esc(x.note)}</p></div>` : ""}${ayahs}<h2>What will be recited</h2><ol>${groups}</ol>${x.url ? shareBlock(x.url) : ""}`;
 }
 

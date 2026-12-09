@@ -7,7 +7,7 @@ const env: Env = {
   QF_AUTH_BASE: "https://auth.test", QF_API_BASE: "https://api.test", QF_TRANSLATION_ID: "20",
 };
 const verse = (k: string) => ({
-  verse: { verse_key: k, text_uthmani: `نص ${k}`, translations: [{ text: `Text of ${k}<sup foot_note=123>1</sup> end.` }] },
+  verse: { verse_key: k, text_qpc_hafs: `نص ${k}`, translations: [{ text: `Text of ${k}<sup foot_note=123>1</sup> end.` }] },
 });
 
 function mockFetch(handler: (url: string) => Response) {

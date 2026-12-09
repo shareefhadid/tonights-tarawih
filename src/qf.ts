@@ -44,7 +44,7 @@ export function plainTranslation(html: string): string {
 }
 
 export async function getAyah(env: QfEnv, key: string): Promise<Ayah> {
-  const url = `${env.QF_API_BASE}/content/api/v4/verses/by_key/${key}?fields=text_uthmani&translations=${env.QF_TRANSLATION_ID}&words=false`;
+  const url = `${env.QF_API_BASE}/content/api/v4/verses/by_key/${key}?fields=text_qpc_hafs&translations=${env.QF_TRANSLATION_ID}&words=false`;
   let stale: Promise<string> | undefined;
   for (const retry of [false, true]) {
     const tok = getToken(env, stale);
@@ -54,8 +54,8 @@ export async function getAyah(env: QfEnv, key: string): Promise<Ayah> {
     });
     if (res.status === 401 && !retry) { stale = tok; continue; } // token rejected early: refresh once
     if (!res.ok) throw new Error(`QF verse ${res.status}`);
-    const { verse } = (await res.json()) as { verse: { text_uthmani: string; translations?: { text: string }[] } };
-    return { key, arabic: verse.text_uthmani, translation: plainTranslation(verse.translations?.[0]?.text ?? "") };
+    const { verse } = (await res.json()) as { verse: { text_qpc_hafs: string; translations?: { text: string }[] } };
+    return { key, arabic: verse.text_qpc_hafs, translation: plainTranslation(verse.translations?.[0]?.text ?? "") };
   }
   throw new Error("QF verse 401");
 }

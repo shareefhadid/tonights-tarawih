@@ -4,7 +4,7 @@ import { _resetToken } from "../src/qf";
 
 const env: Env = {
   PUBLIC_ORIGIN: "https://x.test", QF_CLIENT_ID: "id", QF_CLIENT_SECRET: "s",
-  QF_AUTH_BASE: "https://auth.test", QF_API_BASE: "https://api.test", QF_TRANSLATION_ID: "20",
+  QF_AUTH_BASE: "https://auth.test", QF_API_BASE: "https://api.test",
   DB: undefined as unknown as D1Database,
 };
 const info = (s: string) => ({
@@ -49,8 +49,27 @@ describe("night page", () => {
   it("a grouped passage appears once", async () => {
     mockFetch(ok);
     const html = await (await get("from=2:3&to=2:4")).text();
-    expect(html.match(/<b>\d+\.<\/b> They believe in the revelation/g)?.length ?? 0).toBeLessThanOrEqual(1);
+    expect(html.match(/<b>3\.<\/b> They believe in the revelation/g)).toHaveLength(1);
     expect(html).not.toContain("<b>4.</b>");
+  });
+  it("a night starting mid-group still shows that group's explanation", async () => {
+    mockFetch(ok);
+    expect(await (await get("from=2:4&to=2:5")).text()).toContain("They believe in the revelation");
+  });
+  it("explanations are plain text", async () => {
+    const { default: m } = await import("../data/mukhtasar.json");
+    expect((m as string[]).filter((x) => /[<>]/.test(x))).toEqual([]);
+  });
+  it("Juz Amma gets an intro for every surah", async () => {
+    mockFetch(ok);
+    const html = await (await get("from=78:1&to=114:6")).text();
+    expect(html.match(/About /g)).toHaveLength(37);
+  });
+  it("parallel 401s share one token refresh", async () => {
+    let rejected = 0;
+    const calls = mockFetch((u) => (u.includes("/info") && rejected < 2 ? (rejected++, new Response("", { status: 401 })) : ok(u)));
+    expect(await (await get("from=2:253&to=3:92")).text()).toContain("About Ali");
+    expect(calls.filter((c) => c.includes("token"))).toHaveLength(2);
   });
   it("refetches the token once on 401", async () => {
     let first = true;

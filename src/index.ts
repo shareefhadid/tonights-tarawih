@@ -2,10 +2,9 @@ import { makeRange, parseRef, type Range } from "./range";
 import { buildTimeline, type Span } from "./timeline";
 import { getSurahIntro, type QfEnv } from "./qf";
 import mukhtasar from "../data/mukhtasar.json";
-import { idx } from "./quran";
 import names from "../data/surah-names.json";
 import { encode } from "uqr";
-import { AYAH_COUNTS } from "./quran";
+import { AYAH_COUNTS, idx } from "./quran";
 
 export interface Env extends QfEnv { PUBLIC_ORIGIN: string; DB: D1Database }
 
@@ -40,7 +39,6 @@ export type Meta = { description?: string; url?: string; image?: string };
 function page(t: string, body: string, status = 200, cache = "no-store", meta: Meta = {}) {
   const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(t)}</title><meta property="og:title" content="${esc(t)}"><meta property="og:type" content="website"><meta property="og:site_name" content="Tonight's Tarawih">${meta.description ? `<meta name="description" content="${esc(meta.description)}"><meta property="og:description" content="${esc(meta.description)}">` : ""}${meta.url ? `<meta property="og:url" content="${esc(meta.url)}">` : ""}${meta.image ? `<meta property="og:image" content="${esc(meta.image)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">` : ""}<style>
-@font-face{font-family:Hafs;src:url(/fonts/UthmanicHafs_V22.woff2) format("woff2");font-display:swap}
 :root{color-scheme:light dark;--fg:#1b1b1b;--bg:#fbfaf7;--mut:#6b6b6b;--line:#e4e1da;--card:#f2efe8}
 @media (prefers-color-scheme:dark){:root{--fg:#ece9e2;--bg:#141414;--mut:#9a968e;--line:#2c2b29;--card:#1e1d1b}}
 body{margin:0 auto;max-width:40rem;padding:1rem;font:16px/1.5 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
@@ -60,7 +58,7 @@ form input,form select,form textarea{font:inherit;width:100%;box-sizing:border-b
 form{display:grid;gap:1.1rem}form fieldset{border:0;padding:0;margin:0;display:grid;gap:.75rem}form fieldset.ref{grid-template-columns:minmax(0,1fr) 7rem;gap:.5rem}form legend{font-weight:600;margin-bottom:.4rem;font-size:1.05rem}form select{appearance:none;-webkit-appearance:none;padding-right:2.25rem;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:right 1.05rem center,right .75rem center;background-size:.3rem .3rem;background-repeat:no-repeat;text-overflow:ellipsis}form label{display:grid;gap:.25rem}.hint{font-size:.85rem;color:var(--mut)}
 button{font:inherit;font-weight:600;padding:.7rem 1rem;border:0;border-radius:.4rem;background:var(--fg);color:var(--bg)}.err{color:#b3261e}@media (prefers-color-scheme:dark){.err{color:#f2b8b5}}
 footer{margin-top:2rem;padding-top:1rem;border-top:1px solid var(--line);font-size:.85rem;color:var(--mut)}</style>
-<body>${body}<footer>Quran text and translation: <a href="https://quran.foundation">Quran Foundation</a>. Ayah themes and ruku' divisions: <a href="https://qul.tarteel.ai">Quranic Universal Library (QUL)</a> by Tarteel. Arabic font: <a href="https://qurancomplex.gov.sa/en/techquran/dev/">KFGQPC Uthmanic Script Hafs</a>. Surah names: Quran Foundation.</footer>`;
+<body>${body}<footer>Surah introductions and names: <a href="https://quran.foundation">Quran Foundation</a>. Themes, ruku' divisions and explanations (Al-Mukhtasar): <a href="https://qul.tarteel.ai">Quranic Universal Library (QUL)</a> by Tarteel.</footer>`;
   return new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": cache } });
 }
 
@@ -86,11 +84,14 @@ const shareBlock = (url: string) =>
   `c.onclick=async()=>{try{await navigator.clipboard.writeText(u);s.textContent="Copied!"}catch{const r=document.createRange();r.selectNodeContents(l);const g=getSelection();g.removeAllRanges();g.addRange(r);s.textContent="Link selected, copy it from the menu"}setTimeout(()=>s.textContent="",3000)};` +
   `if(navigator.share){n.hidden=false;n.onclick=()=>navigator.share({title:document.title,url:u}).catch(()=>{})}})()</script>`;
 
-const MUKH = mukhtasar as string[];
+const MUKH: string[] = mukhtasar;
 /** Al-Mukhtasar for a span: one paragraph per passage, labelled with its first ayah number. */
 function explanation(sp: Span): { a: number; text: string }[] {
   const out: { a: number; text: string }[] = [];
-  for (let i = idx(sp.from), a = sp.from.a; i <= idx(sp.to); i++, a++) if (MUKH[i]) out.push({ a, text: MUKH[i] });
+  let i = idx(sp.from), a = sp.from.a;
+  // starting inside a grouped passage: its text sits on an earlier ayah of the group
+  if (!MUKH[i]) { let j = i, b = a; while (j > 0 && b > 1 && !MUKH[j]) j--, b--; if (MUKH[j]) out.push({ a: b, text: MUKH[j] }); i++, a++; }
+  for (; i <= idx(sp.to); i++, a++) if (MUKH[i]) out.push({ a, text: MUKH[i] });
   return out;
 }
 /** The first sentences of a text, up to about `max` characters, cut at a sentence end. */
@@ -105,7 +106,7 @@ function summaryBlock(sp: Span): string {
   const all = ex.map((e) => e.text).join(" ");
   const short = preview(all);
   if (short === all) return `<p>${esc(all)}</p>`;
-  return `<p>${esc(short)}</p><details><summary>Read the full explanation</summary>${ex.map((e) => `<p><b>${e.a}.</b> ${esc(e.text)}</p>`).join("")}</details>`;
+  return `<p>${esc(short)}</p><details><summary>Read the full explanation</summary>${ex.map((e) => `<p><b>${e.a}.</b> ${esc(e.text)}</p>`).join("")}</details>`; // full text, numbered by ayah
 }
 export type Intro = { s: number; paras: string[]; source: string };
 const introBlock = (it: Intro) =>
@@ -117,11 +118,11 @@ export type Extras = { masjid?: string; note?: string; questions?: string[]; int
 
 export function nightPage(r: Range, x: Extras = {}): string {
   const sp = (x: Span) => (x.from.s === x.to.s ? ayahsText(x) : spanText(x));
-  const shown = new Set<number>();
+  let prev = 0;
   const groups = buildTimeline(r)
     .map((g) => {
-      const s = g.span.from.s, intro = x.intros?.find((i) => i.s === s && !shown.has(s));
-      if (intro) shown.add(s);
+      const s = g.span.from.s, intro = s !== prev ? x.intros?.find((i) => i.s === s) : undefined;
+      prev = s;
       return `${intro ? introBlock(intro) : ""}<section><h3 class="sec">${esc(spanText(g.span))} <span class="mut">· ruku' ${g.n}</span></h3>${g.items
         .map((it) => `<div class="th"><h4>${it.theme ? `${esc(it.theme)} <span class="mut">${sp(it.span)}</span>` : `<span class="mut">${sp(it.span)}</span>`}</h4>${summaryBlock(it.span)}</div>`)
         .join("")}</section>`;
@@ -160,7 +161,7 @@ export function validate(q: URLSearchParams, o: { stored?: boolean } = {}): Nigh
 
 /** Intros for each surah the night touches (QF); null when any fails, so the page isn't cached without them. */
 async function loadIntros(env: Env, r: Range): Promise<Intro[] | null> {
-  const ss = Array.from({ length: r.to.s - r.from.s + 1 }, (_, i) => r.from.s + i).slice(0, 4);
+  const ss = Array.from({ length: r.to.s - r.from.s + 1 }, (_, i) => r.from.s + i);
   try {
     return await Promise.all(ss.map(async (s) => ({ s, ...(await getSurahIntro(env, s)) })));
   } catch (e) {

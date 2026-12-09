@@ -49,7 +49,7 @@ ayahCounts.forEach((n, i) => {
   for (let a = 1; a <= n; a++) {
     const v = mukh[`${i + 1}:${a}`];
     if (v === undefined) throw new Error(`Al-Mukhtasar has no entry for ${i + 1}:${a}`);
-    explanations.push(typeof v === "string" ? "" : v.text.replace(/\s+/g, " ").trim());
+    explanations.push(typeof v === "string" ? "" : v.text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
   }
 });
 writeFileSync("data/mukhtasar.json", JSON.stringify(explanations));

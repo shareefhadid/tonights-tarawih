@@ -4,7 +4,6 @@ export interface QfEnv {
   QF_CLIENT_SECRET: string;
   QF_AUTH_BASE: string; // https://oauth2.quran.foundation
   QF_API_BASE: string; // https://apis.quran.foundation
-  QF_TRANSLATION_ID: string;
 }
 
 let token: { value: Promise<string>; exp: number } | null = null; // per isolate; a shared promise avoids parallel token calls
@@ -49,11 +48,19 @@ async function qfGet<T>(env: QfEnv, path: string): Promise<T> {
 }
 
 const decode = (s: string) =>
-  s.replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#0?39;|&rsquo;|&lsquo;/g, "'")
-    .replace(/&ldquo;|&rdquo;/g, '"').replace(/&mdash;/g, "—").replace(/&ndash;/g, "–").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+  s.replace(/&nbsp;/g, " ").replace(/&quot;/g, '"').replace(/&#0?39;|&rsquo;|&lsquo;/g, "'")
+    .replace(/&ldquo;|&rdquo;/g, '"').replace(/&mdash;/g, "—").replace(/&hellip;/g, "…").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/&ndash;/g, "–").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"); // &amp; last, so "&amp;lt;" stays "&lt;"
 
 /** A surah's introduction (QF chapter info) as plain-text paragraphs; headings become their own short paragraphs. */
-export async function getSurahIntro(env: QfEnv, s: number): Promise<{ paras: string[]; source: string }> {
+// Intros don't change: keep them per isolate, so even a 48-surah night (the most a 1,000-ayah range touches)
+// stays inside the Worker subrequest limit after its first load.
+const intros = new Map<number, Promise<{ paras: string[]; source: string }>>();
+export function getSurahIntro(env: QfEnv, s: number): Promise<{ paras: string[]; source: string }> {
+  let p = intros.get(s);
+  if (!p) { p = fetchSurahIntro(env, s); intros.set(s, p); p.catch(() => intros.delete(s)); }
+  return p;
+}
+async function fetchSurahIntro(env: QfEnv, s: number): Promise<{ paras: string[]; source: string }> {
   const { chapter_info: ci } = await qfGet<{ chapter_info: { text: string; source: string } }>(env, `chapters/${s}/info`);
   const paras = [...ci.text.matchAll(/<(p|h\d|li)\b[^>]*>([\s\S]*?)<\/\1>/gi)]
     .map((m) => decode(m[2].replace(/<br\s*\/?>/gi, " ").replace(/<[^>]+>/g, "")).replace(/\s+/g, " ").trim())
@@ -61,4 +68,4 @@ export async function getSurahIntro(env: QfEnv, s: number): Promise<{ paras: str
   return { paras, source: ci.source };
 }
 
-export const _resetToken = () => (token = null);
+export const _resetToken = () => { token = null; intros.clear(); };

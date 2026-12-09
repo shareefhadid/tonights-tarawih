@@ -62,26 +62,27 @@ describe("night page", () => {
     expect(html).toContain("نص 3:92");
     expect(calls.filter((c) => c.includes("token"))).toHaveLength(2);
   });
-  it("a hanging token call times out to the notice", async () => {
+  it("a hanging token call times out and the page renders without the ayahs", async () => {
     vi.stubGlobal("fetch", vi.fn((_u: string, init?: RequestInit) =>
       new Promise<Response>((_, rej) => init?.signal?.addEventListener("abort", () => rej(init.signal!.reason)))));
     const html = await (await get("from=1:1")).text();
-    expect(html).toContain("couldn't be loaded");
+    expect(html).not.toContain("<details>");
   }, 10000);
-  it("QF down: page still renders, with a notice and no long cache", async () => {
+  it("QF down: page still renders, without the ayahs and no long cache", async () => {
     mockFetch((u) => (u.includes("token") ? ok(u) : new Response("", { status: 503 })));
     const res = await get("from=2:253&to=3:92");
     const html = await res.text();
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("no-store");
-    expect(html).toContain("couldn't be loaded");
+    expect(html).not.toContain("<details>");
     expect(html).toContain("ruku' 34");
   });
   it("escapes masjid name and note everywhere", async () => {
     mockFetch(ok);
     const evil = `"><script>alert(1)</script>`;
     const html = await (await get(`from=1:1&m=${encodeURIComponent(evil)}&note=${encodeURIComponent(evil)}`)).text();
-    expect(html).not.toContain("<script>");
+    expect(html.match(/<script/g)?.length ?? 0).toBeLessThanOrEqual(1);
+    expect(html).toContain("&lt;script&gt;");
     expect(html).toContain("From the imam");
   });
   it("bad input is a 400 and makes no QF calls", async () => {
@@ -135,7 +136,7 @@ describe("form, link and QR", () => {
   it("the QR and link field use the rebuilt canonical URL, ignoring stray params and the request host", async () => {
     mockFetch(ok);
     const html = await (await worker.fetch(new Request("https://preview.test/n?utm=x&to=3:92&from=2:253"), env)).text();
-    expect(html).toContain('value="https://x.test/n?from=2:253&amp;to=3:92"');
+    expect(html).toContain('class="link" href="https://x.test/n?from=2:253&amp;to=3:92"');
     expect(html).toContain("<svg");
     expect(html).not.toContain("preview.test");
   });
@@ -169,7 +170,7 @@ describe("form, link and QR", () => {
     const svg = html.slice(html.indexOf("<svg"), html.indexOf("</svg>"));
     expect(svg.length).toBeLessThan(25_000);
     expect(new TextEncoder().encode(html).length).toBeLessThan(60_000);
-    expect(html).toContain(`value="${loc.replace(/&/g, "&amp;")}"`);
+    expect(html).toContain(`class="link" href="${loc.replace(/&/g, "&amp;")}"`);
   });
   it("a typical one-juz night with a full Arabic note is under 50 KB", async () => {
     mockFetch(ok);
@@ -180,5 +181,23 @@ describe("form, link and QR", () => {
     const html = await (await worker.fetch(new Request("https://x.test/"), env)).text();
     expect(html).toContain('action="/go"');
     expect(html).toContain("Night 3 (juz 3)");
+  });
+});
+
+import { nightPage } from "../src/index";
+import { makeRange, parseRef } from "../src/range";
+describe("night page layout", () => {
+  const r = makeRange(parseRef("1:1"), parseRef("2:141")) as Exclude<ReturnType<typeof makeRange>, string>;
+  const a = { key: "1:1", arabic: "AR1", translation: "T1" }, b = { key: "2:141", arabic: "AR2", translation: "T2" };
+  const html = nightPage(r, { ayahs: [a, b] as never, url: "https://x.test/n?from=1:1&to=2:141" });
+  it("leads with the themes and folds the opening and closing ayahs below the share block", () => {
+    expect(html.indexOf("What will be recited")).toBeLessThan(html.indexOf('id="share"'));
+    expect(html.indexOf('id="share"')).toBeLessThan(html.indexOf("<details>"));
+    expect(html.indexOf("<details>")).toBeLessThan(html.indexOf("AR1"));
+  });
+  it("has copy and share controls and no external links outside the footer", () => {
+    expect(html).toContain('id="copy" hidden');
+    expect(html).toContain('id="native" hidden');
+    expect(html.split("<footer>")[0]).not.toMatch(/href="https?:\/\/(?!x\.test)/);
   });
 });

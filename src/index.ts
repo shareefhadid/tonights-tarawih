@@ -2,7 +2,7 @@ import { makeRange, parseRef, type Range } from "./range";
 import { buildTimeline, type Span } from "./timeline";
 import { getAyah, type Ayah, type QfEnv } from "./qf";
 import names from "../data/surah-names.json";
-import { renderSVG } from "uqr";
+import { encode } from "uqr";
 import { AYAH_COUNTS } from "./quran";
 
 export interface Env extends QfEnv { PUBLIC_ORIGIN: string }
@@ -11,6 +11,8 @@ export const LIMITS = { name: 60, note: 140, path: 450 }; // path: 500-byte QR b
 
 type Night = { r: Range; masjid: string; note: string };
 /** The one canonical, permanent form of a night's link (fixed order, empties dropped). */
+export const canonicalUrl = (origin: string, v: Night) => origin + canonicalPath(v);
+
 export function canonicalPath(v: Night): string {
   const parts: [string, string][] = [["from", ref(v.r.from)]];
   if (v.r.count > 1) parts.push(["to", ref(v.r.to)]);
@@ -58,8 +60,24 @@ footer{margin-top:2rem;padding-top:1rem;border-top:1px solid var(--line);font-si
   return new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": cache } });
 }
 
+/** QR as one path of horizontal runs (uqr's renderSVG draws every module, ~3x larger). */
+function qrSvg(url: string): string {
+  const { data, size } = encode(url, { ecc: "L", border: 2 });
+  let d = "";
+  data.forEach((row, y) => {
+    for (let x = 0; x < size; x++) {
+      if (!row[x]) continue;
+      let n = 1;
+      while (x + n < size && row[x + n]) n++;
+      d += `M${x} ${y}h${n}v1h-${n}z`;
+      x += n - 1;
+    }
+  });
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges" role="img" aria-label="QR code for this night's link"><rect width="${size}" height="${size}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
+
 const shareBlock = (url: string) =>
-  `<h2>Share tonight's link</h2><div class="share"><div class="qr">${renderSVG(url, { ecc: "L", border: 2 })}</div><input readonly value="${esc(url)}" aria-label="Link to this night"></div>`;
+  `<h2>Share tonight's link</h2><div class="share"><div class="qr">${qrSvg(url)}</div><input readonly value="${esc(url)}" aria-label="Link to this night"></div>`;
 
 const ayahBlock = (label: string, a: Ayah) =>
   `<div class="ayah"><div class="k">${label} · ${esc(a.key)}</div><p class="ar" lang="ar">${esc(a.arabic)}</p><p class="tr">${esc(a.translation)}</p></div>`;
@@ -82,12 +100,19 @@ export function nightPage(r: Range, x: Extras = {}): string {
 ${x.note ? `<div class="imam"><b>From the imam</b><p>${esc(x.note)}</p></div>` : ""}${ayahs}<h2>What will be recited</h2><ol>${groups}</ol>${x.url ? shareBlock(x.url) : ""}`;
 }
 
+/** "Al-Baqarah has 286 ayahs." for a well-formed ref whose ayah doesn't exist; null otherwise. */
+function outOfRange(label: string, v: string | null): string | null {
+  const m = /^\s*(\d{1,3})\s*:\s*(\d{1,3})\s*$/.exec(v ?? "");
+  const s = m ? +m[1] : 0, max = AYAH_COUNTS[s - 1];
+  return m && max && +m[2] > max ? `${label} ayah ${+m[2]} doesn't exist: ${nm(s)} has ${max} ayahs.` : null;
+}
+
 /** Shared by /n (and the form route in M3): range plus optional name and note. */
 export function validate(q: URLSearchParams): Night | string {
   const to = q.get("to");
   const r = makeRange(parseRef(q.get("from")), to ? parseRef(to) : undefined);
-  if (typeof r === "string") return r;
-  const masjid = (q.get("m") ?? "").trim(), note = (q.get("note") ?? "").trim();
+  if (typeof r === "string") return outOfRange("Start", q.get("from")) ?? (to ? outOfRange("End", to) : null) ?? r;
+  const masjid = (q.get("m") ?? "").trim(), note = (q.get("note") ?? "").replace(/\r\n?/g, "\n").trim(); // forms send CRLF
   if ([...masjid].length > LIMITS.name) return `Masjid name is over ${LIMITS.name} characters.`;
   if ([...note].length > LIMITS.note) return `Imam's note is over ${LIMITS.note} characters.`;
   const over = new TextEncoder().encode(canonicalPath({ r, masjid, note })).length - LIMITS.path;
@@ -130,7 +155,7 @@ export default {
       const v = validate(u.searchParams);
       if (typeof v === "string") return page("Not a valid night", `<h1>Not a valid night</h1><p>${esc(v)}</p><p><a href="/">Back</a></p>`, 400);
       const ayahs = await loadAyahs(env, v.r);
-      const url = env.PUBLIC_ORIGIN + canonicalPath(v);
+      const url = canonicalUrl(env.PUBLIC_ORIGIN, v);
       return page(title(v.r), nightPage(v.r, { masjid: v.masjid, note: v.note, ayahs, url }), 200, ayahs ? "public, max-age=3600" : "no-store", true);
     }
     if (u.pathname === "/go") {
@@ -138,16 +163,11 @@ export default {
       f.set("from", `${q.get("fs") ?? ""}:${q.get("fa") ?? ""}`);
       if (q.get("ta")) f.set("to", `${q.get("ts") ?? ""}:${q.get("ta")}`);
       for (const k of ["m", "note"]) f.set(k, q.get(k) ?? "");
-      let v = validate(f);
+      const v = validate(f);
       if (typeof v === "string") {
-        // Say which ayah is out of range, e.g. "Al-Baqarah has 286 ayahs."
-        for (const [s, a, label] of [[q.get("fs"), q.get("fa"), "Start"], [q.get("ts"), q.get("ta"), "End"]] as const) {
-          const n = Number(s), max = NAMES[n - 1] ? AYAH_COUNTS[n - 1] : 0;
-          if (a && max && !(Number(a) >= 1 && Number(a) <= max)) v = `${label} ayah ${a} doesn't exist: ${nm(n)} has ${max} ayahs.`;
-        }
         return page("Tonight's Tarawih", home(q, v), 400);
       }
-      return new Response(null, { status: 302, headers: { location: env.PUBLIC_ORIGIN + canonicalPath(v) } });
+      return new Response(null, { status: 302, headers: { location: canonicalUrl(env.PUBLIC_ORIGIN, v) } });
     }
     return page("Tonight's Tarawih", home(new URLSearchParams()));
   },

@@ -148,6 +148,34 @@ describe("form, link and QR", () => {
     expect(new TextEncoder().encode(url).length).toBeLessThanOrEqual(500);
     expect(encode(url, { ecc: "L" }).version).toBeLessThanOrEqual(15);
   });
+  it("/n also says which ayah doesn't exist; start is reported first", async () => {
+    expect(await (await get("from=2:999")).text()).toContain("Start ayah 999 doesn&#39;t exist: Al-Baqarah has 286 ayahs.");
+    expect(await (await go("fs=2&fa=999&ts=3&ta=999")).text()).toContain("Start ayah 999");
+    expect(await (await go("fs=2&fa=abc")).text()).toContain("Start ayah is not valid.");
+  });
+  it("a 140-character note with CRLF line breaks is accepted and stored as LF", async () => {
+    const note = "a".repeat(69) + "\r\n" + "b".repeat(69);
+    const res = await go(`fs=1&fa=1&note=${encodeURIComponent(note)}`);
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toContain("%0A");
+    expect(res.headers.get("location")).not.toContain("%0D");
+  });
+  it("worst-case 486-ayah night: small QR, page under 60 KB raw, link field matches the go Location", async () => {
+    mockFetch(ok);
+    const res = await go(`fs=2&fa=1&ts=3&ta=200&m=${encodeURIComponent("م".repeat(30))}&note=${encodeURIComponent("ن".repeat(40))}`);
+    const loc = res.headers.get("location")!;
+    const html = await (await worker.fetch(new Request(loc), env)).text();
+    // 486 ayahs plus a version-15 QR: the QR stays small, and the page is well under budget once compressed
+    const svg = html.slice(html.indexOf("<svg"), html.indexOf("</svg>"));
+    expect(svg.length).toBeLessThan(25_000);
+    expect(new TextEncoder().encode(html).length).toBeLessThan(60_000);
+    expect(html).toContain(`value="${loc.replace(/&/g, "&amp;")}"`);
+  });
+  it("a typical one-juz night with a full Arabic note is under 50 KB", async () => {
+    mockFetch(ok);
+    const loc = (await go(`fs=2&fa=253&ts=3&ta=92&m=${encodeURIComponent("م".repeat(30))}&note=${encodeURIComponent("ن".repeat(40))}`)).headers.get("location")!;
+    expect(new TextEncoder().encode(await (await worker.fetch(new Request(loc), env)).text()).length).toBeLessThan(50_000);
+  });
   it("home page renders the form and demo links", async () => {
     const html = await (await worker.fetch(new Request("https://x.test/"), env)).text();
     expect(html).toContain('action="/go"');

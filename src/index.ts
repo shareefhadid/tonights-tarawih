@@ -141,7 +141,7 @@ function sajdahCard(r: Range): string {
   const all = sajdahsIn(idx(r.from), idx(r.to)), main = all.filter((x) => !x.some), some = all.some((x) => x.some);
   if (!all.length) return "";
   return `<div class="sajdah"><b>Sajdah tonight</b>${main.length ? `<p>Tonight includes ${main.length === 1 ? "a sajdah ayah" : "sajdah ayahs"}: ${main.map((x) => `${esc(nm(x.s))} ${x.a}`).join(", ")}. The imam may prostrate after reciting ${main.length === 1 ? "it" : "each"}.</p>` : ""}${
-    some ? `<p>Many imams ${main.length ? "also " : ""}prostrate at Al-Hajj 77.</p>` : ""}<p>When he says Allahu akbar, go straight down to sujud (not ruku'), then stand again with him.</p></div>`;
+    some ? `<p>Many imams ${main.length ? "also " : ""}prostrate at Al-Hajj 77.</p>` : ""}<p>Follow the imam: if he says Allahu akbar and goes straight down to sujud, go with him (not into ruku'), then stand again with him.</p></div>`;
 }
 const REVELATION = revelation as [number, string, number][];
 const ordinal = (n: number) => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th");

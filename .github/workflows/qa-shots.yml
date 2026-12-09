@@ -36,6 +36,18 @@ jobs:
                 const code = jsQR(new Uint8ClampedArray(img.data), img.width, img.height);
                 console.log(`QR ${name}-${scheme} ${path} => ${code ? code.data : "UNREADABLE"}`);
               }
+              if (name === "phone" && scheme === "light") {
+                // every link outside the footer: where it goes and its status; open every folded section
+                const links = await p.$$eval("body > :not(footer) a[href]", (as) => [...new Set(as.map((a) => a.href))]);
+                for (const l of links) {
+                  const same = l.startsWith(process.env.ORIGIN) || l.startsWith("about:");
+                  const st = l.includes("#") && l.split("#")[0] === p.url().split("#")[0] ? "anchor" : same ? (await p.request.get(l)).status() : "EXTERNAL";
+                  console.log(`LINK ${path} ${st} ${l}`);
+                }
+                const n = await p.$$eval("details", (ds) => (ds.forEach((d) => (d.open = true)), ds.length));
+                const leaks = await p.$$eval("details a[href]", (as) => as.map((a) => a.href));
+                console.log(`DETAILS ${path} opened=${n} links-inside=${JSON.stringify(leaks)}`);
+              }
               const copy = await p.$("#copy:not([hidden])");
               if (copy) {
                 await copy.click();

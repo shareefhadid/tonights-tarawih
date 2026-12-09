@@ -77,6 +77,15 @@ describe("masjid profile", () => {
     expect(r.status).toBe(303);
     expect(db.sql.prepare("SELECT name, raised FROM masjids WHERE id = ?").get(id)).toEqual({ name: "Al-Noor Centre", raised: 20000 });
   });
+  it("a failed save keeps what was typed and shows the error first", async () => {
+    const e = mkEnv(sqliteDb());
+    const { edit } = await create(e);
+    const r = await req(e, edit, { ...profile, name: "New Name", raised: "12500.75" });
+    expect(r.status).toBe(400);
+    const h = await r.text();
+    expect(h).toContain('value="New Name"');
+    expect(h.indexOf('role="alert"')).toBeLessThan(h.indexOf("Post tonight"));
+  });
   it("retries when a masjid id is taken", async () => {
     let taken = 1;
     const rows: unknown[] = [];

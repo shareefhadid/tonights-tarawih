@@ -93,8 +93,8 @@ function qrSvg(url: string): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges" role="img" aria-label="QR code for this night's link"><rect width="${size}" height="${size}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
 }
 
-const shareBlock = (url: string) =>
-  `<h2 id="share">Share tonight's link</h2><div class="share"><div class="qr">${qrSvg(url)}</div><a class="link" href="${esc(url)}">${esc(url)}</a><div class="btns"><button type="button" id="copy" hidden>Copy link</button><button type="button" id="native" hidden>Share…</button></div><p id="copied" role="status"></p></div>` +
+const shareBlock = (url: string, heading = "Share tonight's link") =>
+  `<h2 id="share">${heading}</h2><div class="share"><div class="qr">${qrSvg(url)}</div><a class="link" href="${esc(url)}">${esc(url)}</a><div class="btns"><button type="button" id="copy" hidden>Copy link</button><button type="button" id="native" hidden>Share…</button></div><p id="copied" role="status"></p></div>` +
   `<script>(()=>{const c=document.getElementById("copy"),n=document.getElementById("native"),s=document.getElementById("copied"),l=document.querySelector(".share .link"),u=l.href;c.hidden=false;` +
   `c.onclick=async()=>{try{await navigator.clipboard.writeText(u);s.textContent="Copied!"}catch{const r=document.createRange();r.selectNodeContents(l);const g=getSelection();g.removeAllRanges();g.addRange(r);s.textContent="Link selected, copy it from the menu"}setTimeout(()=>s.textContent="",3000)};` +
   `if(navigator.share){n.hidden=false;n.onclick=()=>navigator.share({title:document.title,url:u}).catch(()=>{})}})()</script>`;
@@ -135,16 +135,17 @@ export type Extras = { masjid?: string; note?: string; questions?: string[]; int
 export const CURRENCIES = ["USD", "CAD", "GBP", "EUR", "AUD", "AED", "SAR", "MYR", "PKR", "INR", "ZAR"];
 const money = (n: number, cur: string) =>
   new Intl.NumberFormat("en", { style: "currency", currency: CURRENCIES.includes(cur) ? cur : "USD", maximumFractionDigits: 0 }).format(n);
-const hasCard = (p?: Profile) => !!p && (!!p.donate_url || (p.goal ?? 0) > 0);
+const hasCard = (p?: Profile): p is Profile => !!p && (!!p.donate_url || (p.goal ?? 0) > 0);
 /** Donation card: progress toward the goal and the app's one external link, labelled with where it goes. */
-export function donateCard(p: Profile, o: { more?: boolean } = {}): string {
+const moreLink = (p: Profile) => `<a href="/m/${p.id}">More nights from ${esc(p.name)}</a>`;
+export function donateCard(p: Profile, o: { more?: boolean; heading?: boolean } = {}): string {
   const goal = p.goal ?? 0, raised = p.raised ?? 0;
   const pct = goal > 0 ? Math.min(100, Math.max(0, (raised / goal) * 100)) : 0;
   let host = "";
   try { host = new URL(p.donate_url).hostname; } catch {}
-  return `<h2 id="donate">Support ${esc(p.name)}</h2><div class="give">${goal > 0 ? `<p class="amt"><b>${money(raised, p.currency)}</b> raised of ${money(goal, p.currency)}</p><div class="bar" role="img" aria-label="${Math.round(pct)}% of the goal"><i class="now" style="left:0;width:${pct.toFixed(1)}%"></i></div>` : ""}${
+  return `${o.heading === false ? "" : `<h2 id="donate">Support ${esc(p.name)}</h2>`}<div class="give">${goal > 0 ? `<p class="amt"><b>${money(raised, p.currency)}</b> raised of ${money(goal, p.currency)}</p><div class="bar" role="img" aria-label="${Math.round(pct)}% of the goal"><i class="now" style="left:0;width:${pct.toFixed(1)}%"></i></div>` : ""}${
     host ? `<a class="btn" href="${esc(p.donate_url)}" target="_blank" rel="noopener noreferrer">Donate at ${esc(host)}</a>` : ""
-  }${o.more ? `<a href="/m/${p.id}">More nights from ${esc(p.name)}</a>` : ""}</div>`;
+  }${o.more ? moreLink(p) : ""}</div>`;
 }
 
 // First ayah of each juz (standard Hafs division).
@@ -178,7 +179,7 @@ export function nightPage(r: Range, x: Extras = {}): string {
     .join("");
   const chips = tl.map((g) => `<a href="#${secId(g)}">${esc(spanText(g.span))}</a>`).join("");
   return `<div id="top">${x.masjid ? `<p class="masjid">${esc(x.masjid)}</p>` : ""}<h1>${esc(title(r))}</h1>${overview(r)}</div>
-${x.note ? `<div class="imam"><b>From the imam</b><p>${esc(x.note)}</p></div>` : ""}<h2 id="sections">What will be recited</h2><nav class="chips" aria-label="Sections">${chips}</nav>${groups}<p class="src">Explanations: Al-Mukhtasar (Abridged Explanation of the Quran), via QUL.</p>${x.questions?.length ? `<h2 id="reflect">Questions to reflect on</h2><ol class="qs">${x.questions.map((q) => `<li>${esc(q)}</li>`).join("")}</ol>` : ""}${hasCard(x.profile) ? donateCard(x.profile!, { more: true }) : x.profile ? `<p><a href="/m/${x.profile.id}">More nights from ${esc(x.profile.name)}</a></p>` : ""}${x.url ? shareBlock(x.url) : ""}${dock(x)}`;
+${x.note ? `<div class="imam"><b>From the imam</b><p>${esc(x.note)}</p></div>` : ""}<h2 id="sections">What will be recited</h2><nav class="chips" aria-label="Sections">${chips}</nav>${groups}<p class="src">Explanations: Al-Mukhtasar (Abridged Explanation of the Quran), via QUL.</p>${x.questions?.length ? `<h2 id="reflect">Questions to reflect on</h2><ol class="qs">${x.questions.map((q) => `<li>${esc(q)}</li>`).join("")}</ol>` : ""}${hasCard(x.profile) ? donateCard(x.profile, { more: true }) : x.profile ? `<p>${moreLink(x.profile)}</p>` : ""}${x.url ? shareBlock(x.url) : ""}${dock(x)}`;
 }
 
 /** "Al-Baqarah has 286 ayahs." for a well-formed ref whose ayah doesn't exist; null otherwise. */
@@ -263,12 +264,12 @@ const ID_ALPHABET = "23456789abcdefghjkmnpqrstuvwxyz"; // 31 chars, no 0/1/i/l/o
 const ID_RE = new RegExp(`^[${ID_ALPHABET}]{6}$`);
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => ID_ALPHABET[b % ID_ALPHABET.length]).join("");
 
-async function saveNight(env: Env, v: Night): Promise<string> {
+/** Runs an INSERT with a fresh random id, drawing again (twice at most) when the id is taken. */
+async function withNewId(insert: (id: string) => Promise<unknown>): Promise<string> {
   for (let i = 0; ; i++) {
     const id = newId();
     try {
-      await env.DB.prepare("INSERT INTO nights (id, from_ref, to_ref, masjid, note, questions, created_at, masjid_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-        .bind(id, ref(v.r.from), ref(v.r.to), v.masjid, v.note, (v.questions ?? []).join("\n"), Date.now(), v.masjidId ?? null).run();
+      await insert(id);
       return id;
     } catch (e) {
       if (i < 2 && /UNIQUE|PRIMARY KEY/i.test(String(e))) continue; // id taken: draw again
@@ -276,6 +277,9 @@ async function saveNight(env: Env, v: Night): Promise<string> {
     }
   }
 }
+const saveNight = (env: Env, v: Night) =>
+  withNewId((id) => env.DB.prepare("INSERT INTO nights (id, from_ref, to_ref, masjid, note, questions, created_at, masjid_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+        .bind(id, ref(v.r.from), ref(v.r.to), v.masjid, v.note, (v.questions ?? []).join("\n"), Date.now(), v.masjidId ?? null).run());
 
 const description = (r: Range) => {
   const themes = buildTimeline(r).flatMap((g) => g.items.map((it) => it.theme).filter(Boolean)).slice(0, 3);
@@ -359,28 +363,21 @@ const profileQuery = (p: MasjidForm) =>
 
 async function newMasjid(env: Env, m: MasjidForm): Promise<{ id: string; k: string }> {
   const k = newToken(), hash = await sha256hex(k);
-  for (let i = 0; ; i++) {
-    const id = newId();
-    try {
-      await env.DB.prepare("INSERT INTO masjids (id, name, edit_hash, donate_url, goal, raised, currency, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-        .bind(id, m.name, hash, m.donate_url, m.goal, m.raised, m.currency, Date.now()).run();
-      return { id, k };
-    } catch (e) {
-      if (i < 2 && /UNIQUE|PRIMARY KEY/i.test(String(e))) continue;
-      throw e;
-    }
-  }
+  const id = await withNewId((id) => env.DB.prepare("INSERT INTO masjids (id, name, edit_hash, donate_url, goal, raised, currency, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+        .bind(id, m.name, hash, m.donate_url, m.goal, m.raised, m.currency, Date.now()).run());
+  return { id, k };
 }
 
-function editPage(env: Env, p: Profile, k: string, saved?: string, error?: string, status = 200): Response {
+/** On a failed save the details form comes first, refilled with what was typed. */
+function editPage(env: Env, p: Profile, k: string, saved?: string, failed?: { error: string; q: URLSearchParams }): Response {
   const self = `/m/${p.id}/edit/${k}`, pub = `${env.PUBLIC_ORIGIN}/m/${p.id}`;
+  const details = `<h2 id="profile">Masjid details</h2>${profileForm(self, failed?.q ?? profileQuery(p), "Save details", failed?.error)}`;
   const body = `<h1>${esc(p.name)}</h1>${saved ? `<p role="status"><b>${esc(saved)}</b></p>` : ""}
-<div class="priv"><b>This is your private link.</b> Bookmark it: it's how you post nights and update your goal. Anyone with it can edit your masjid page, so share the public link below instead.<p><code>${esc(env.PUBLIC_ORIGIN + self)}</code></p></div>
-${home(new URLSearchParams(), undefined, { mid: p.id, k })}
-<h2 id="profile">Masjid details</h2>${profileForm(self, profileQuery(p), "Save details", error)}
-${hasCard(p) ? `<h2>How attendees see it</h2>${donateCard(p).replace(/<h2[^>]*>.*?<\/h2>/, "")}` : ""}
-${shareBlock(pub).replace("Share tonight's link", "Share your masjid page")}`;
-  return priv(page(`Edit · ${p.name}`, body, status));
+<div class="priv"><b>This is your private link.</b> Bookmark it: it's how you post nights and update your goal. Anyone with it can edit your masjid page, so share the public link below instead.<p><code id="plink">${esc(env.PUBLIC_ORIGIN + self)}</code></p><button type="button" id="pcopy" hidden>Copy private link</button></div><script>(()=>{const b=document.getElementById("pcopy"),c=document.getElementById("plink");b.hidden=false;b.onclick=async()=>{try{await navigator.clipboard.writeText(c.textContent);b.textContent="Copied"}catch{const r=document.createRange();r.selectNodeContents(c);getSelection().removeAllRanges();getSelection().addRange(r)}}})()</script>
+${failed ? details : ""}${home(new URLSearchParams(), undefined, { mid: p.id, k })}${failed ? "" : details}
+${hasCard(p) ? `<h2>How attendees see it</h2>${donateCard(p, { heading: false })}` : ""}
+${shareBlock(pub, "Share your masjid page")}`;
+  return priv(page(`Edit · ${p.name}`, body, failed ? 400 : 200));
 }
 
 async function masjidRoutes(req: Request, env: Env, u: URL): Promise<Response> {
@@ -400,7 +397,7 @@ async function masjidRoutes(req: Request, env: Env, u: URL): Promise<Response> {
       if (!p) return priv(notFound("This masjid link isn't valid"));
       if (!post) return editPage(env, p, e[2], u.searchParams.has("new") ? "Your masjid page is ready." : u.searchParams.has("saved") ? "Saved." : undefined);
       const q = await form(), m = validateMasjid(q);
-      if (typeof m === "string") return editPage(env, p, e[2], undefined, m, 400);
+      if (typeof m === "string") return editPage(env, p, e[2], undefined, { error: m, q });
       await env.DB.prepare("UPDATE masjids SET name = ?, donate_url = ?, goal = ?, raised = ?, currency = ? WHERE id = ?")
         .bind(m.name, m.donate_url, m.goal, m.raised, m.currency, p.id).run();
       return priv(new Response(null, { status: 303, headers: { location: `${env.PUBLIC_ORIGIN}/m/${p.id}/edit/${e[2]}?saved=1#profile` } }));
@@ -417,8 +414,8 @@ async function masjidRoutes(req: Request, env: Env, u: URL): Promise<Response> {
     });
     const [tonight, ...past] = items;
     const pub = `${env.PUBLIC_ORIGIN}/m/${p.id}`;
-    const body = `<h1>${esc(p.name)}</h1>${tonight ? `<h2>Latest night</h2><a class="demo" href="/t/${tonight.id}"><b>${esc(title(tonight.r))}</b><span>${tonight.r.count} ayahs · read the summary</span></a>` : `<p class="mut">No nights posted yet.</p>`}
-${hasCard(p) ? donateCard(p) : ""}${past.length ? `<h2>Earlier nights</h2><div class="nights">${past.map((n) => `<a href="/t/${n.id}">${esc(title(n.r).replace(/^Tonight: /, ""))}</a>`).join("")}</div>` : ""}${shareBlock(pub).replace("Share tonight's link", "Share this page")}`;
+    const body = `<h1>${esc(p.name)}</h1>${tonight ? `<h2>Latest night</h2><a class="demo" href="/t/${tonight.id}"><b>${esc(title(tonight.r))}</b><span>${tonight.r.count} ayah${tonight.r.count === 1 ? "" : "s"} · read the summary</span></a>` : `<p class="mut">No nights posted yet.</p>`}
+${hasCard(p) ? donateCard(p) : ""}${past.length ? `<h2>Earlier nights</h2><div class="nights">${past.map((n) => `<a href="/t/${n.id}">${esc(title(n.r).replace(/^Tonight: /, ""))}</a>`).join("")}</div>` : ""}${shareBlock(pub, "Share this page")}`;
     return page(p.name, body, 200, "public, max-age=300", { description: `Tonight's Quran summary and past nights from ${p.name}.`, url: pub, image: `${env.PUBLIC_ORIGIN}/og.jpg` });
   } catch (err) {
     console.error("D1 failed", err);

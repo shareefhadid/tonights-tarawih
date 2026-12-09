@@ -51,7 +51,7 @@ function page(t: string, body: string, status = 200, cache = "no-store", meta: M
 h2,section{scroll-margin-top:1rem}
 .dock{position:fixed;left:50%;bottom:calc(.75rem + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:.25rem;padding:.3rem;border-radius:999px;background:color-mix(in oklch,var(--bg) 62%,transparent);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);border:1px solid color-mix(in oklch,var(--fg) 12%,transparent);box-shadow:inset 0 1px 0 color-mix(in oklch,white 35%,transparent),var(--shadow-md);z-index:10}
 .dock a{font-size:.85rem;font-weight:600;padding:.5rem .85rem;border-radius:999px;text-decoration:none;transition:background-color 150ms cubic-bezier(0.16,1,0.3,1)}.dock a:active{background:color-mix(in oklch,var(--fg) 10%,transparent)}
-html.tabs .tab:not(.on){display:none}.dock a[aria-current]{background:color-mix(in oklch,var(--fg) 12%,transparent)}
+html.tabs .tab:not(.on){display:none}@media (max-width:25rem){.dock{gap:.1rem}.dock a{padding:.5rem .55rem;font-size:.8rem}}.dock a[aria-current]{background:color-mix(in oklch,var(--fg) 12%,transparent)}
 body:has(.dock){padding-bottom:5.5rem}html:has(.dock){scroll-padding-bottom:5rem}
 @media (min-width:40rem){.chips{flex-wrap:wrap;overflow:visible;margin:0;padding-inline:0}}
 body{margin:0 auto;max-width:40rem;padding:1rem;font:16px/1.5 system-ui,sans-serif;color:var(--fg);background:var(--bg)}

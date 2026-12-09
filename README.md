@@ -11,5 +11,6 @@ Local D1: run `npx wrangler d1 migrations apply tonights-tarawih --local` once b
   - `ayah-themes.db`: QUL Ayah Theme (SQLite).
   - `quran-metadata-ruku.json`: QUL Quran metadata, ruku' section.
   - `chapters.json`: `[id, name_simple, name_arabic, verses_count]` for each surah, from the Quran Foundation chapters endpoint.
+  - `mukhtasar.json`: QUL tafsir 266 (Al-Mukhtasar, English), JSON keyed by `s:a`.
 
-Data sources: [Quranic Universal Library](https://qul.tarteel.ai) (themes and ruku') and [Quran Foundation](https://quran.foundation) (surah names). The plan is in the project files (`plan/v1-plan.md`).
+Data sources: [Quranic Universal Library](https://qul.tarteel.ai) (themes, ruku' and Al-Mukhtasar explanations) and [Quran Foundation](https://quran.foundation) (surah names; surah introductions fetched at runtime). The plan is in the project files (`plan/v1-plan.md`).

@@ -39,3 +39,18 @@ const chapters: [number, string, string, number][] = JSON.parse(readFileSync("da
 if (chapters.some((c, i) => c[3] !== ayahCounts[i])) throw new Error("chapters.json counts disagree with ruku' data");
 writeFileSync("data/surah-names.json", JSON.stringify(chapters.map((c) => [c[1], c[2]])));
 console.log({ ruku: ruku.length, themes: themes.length, ayahs: ayahCounts.reduce((a, b) => a + b, 0) });
+
+// Al-Mukhtasar (QUL tafsir 266, English): one explanation per ayah, or per group (stored on the group's first ayah;
+// the others point at it with a string and get "" here, so a range never repeats a passage).
+type Mukh = Record<string, string | { text: string; ayah_keys?: string[] }>;
+const mukh: Mukh = JSON.parse(readFileSync("data-src/mukhtasar.json", "utf8"));
+const explanations: string[] = [];
+ayahCounts.forEach((n, i) => {
+  for (let a = 1; a <= n; a++) {
+    const v = mukh[`${i + 1}:${a}`];
+    if (v === undefined) throw new Error(`Al-Mukhtasar has no entry for ${i + 1}:${a}`);
+    explanations.push(typeof v === "string" ? "" : v.text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
+  }
+});
+writeFileSync("data/mukhtasar.json", JSON.stringify(explanations));
+console.log({ mukhtasar: explanations.length, empty: explanations.filter((x) => !x).length });

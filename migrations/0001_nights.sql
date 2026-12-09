@@ -1,0 +1,8 @@
+CREATE TABLE IF NOT EXISTS nights (
+  id TEXT PRIMARY KEY,
+  from_ref TEXT NOT NULL,
+  to_ref TEXT NOT NULL,
+  masjid TEXT NOT NULL DEFAULT '',
+  note TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL
+);

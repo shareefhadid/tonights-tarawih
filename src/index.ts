@@ -40,6 +40,7 @@ const ayahsText = (sp: Span) => (sp.from.a === sp.to.a ? `ayah ${sp.from.a}` : `
 export type Meta = { description?: string; url?: string; image?: string };
 /** Keeps every page out of search results until a domain is settled. Also public/_headers; see README "Indexing". */
 const NOINDEX = true;
+const ogImage = (env: Env) => `${env.PUBLIC_ORIGIN}/og.jpg`;
 function page(t: string, body: string, status = 200, cache = "no-store", meta: Meta = {}) {
   const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(t)}</title>${NOINDEX ? `<meta name="robots" content="noindex">` : ""}<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.ico" sizes="32x32"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#141414" media="(prefers-color-scheme: dark)"><meta property="og:title" content="${esc(t)}"><meta property="og:type" content="website"><meta property="og:site_name" content="Tonight's Tarawih">${meta.description ? `<meta name="description" content="${esc(meta.description)}"><meta property="og:description" content="${esc(meta.description)}">` : ""}${meta.url ? `<meta property="og:url" content="${esc(meta.url)}">` : ""}${meta.image ? `<meta property="og:image" content="${esc(meta.image)}"><meta property="og:image:alt" content="Tonight's Tarawih: a summary of tonight's recitation"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">` : ""}<style>
@@ -331,7 +332,7 @@ const description = (r: Range) => {
 const nightTitle = (v: Night) => (v.masjid ? `${v.masjid} · ` : "") + title(v.r);
 function renderNight(env: Env, v: Night, url: string, intros: Intro[] | null, profile?: Profile) {
   return page(nightTitle(v), nightPage(v.r, { masjid: v.masjid, note: v.note, questions: v.questions, intros: intros ?? [], url, profile }), 200,
-    !intros ? "no-store" : profile ? "public, max-age=300" : "public, max-age=3600", { description: description(v.r), url, image: `${env.PUBLIC_ORIGIN}/og.jpg` });
+    !intros ? "no-store" : profile ? "public, max-age=300" : "public, max-age=3600", { description: description(v.r), url, image: ogImage(env) });
 }
 const notFound = (msg: string, status = 404) => page("Not found", `<h1>${esc(msg)}</h1><p><a href="/">Make a night's page</a></p>`, status);
 
@@ -427,7 +428,7 @@ async function masjidRoutes(req: Request, env: Env, u: URL): Promise<Response> {
   const form = async () => new URLSearchParams((await req.formData().catch(() => new FormData())) as unknown as Record<string, string>);
   try {
     if (u.pathname === "/m") {
-      if (!post) return page("Make a masjid page", `<h1>Make a masjid page</h1><p class="mut">One page for your masjid: tonight's summary for attendees, past nights, and your donation goal. No account needed: you get a private link to edit it.</p>${profileForm("/m", new URLSearchParams(), "Make masjid page")}`, 200, "no-store", { description: "One page for your masjid: tonight's Quran summary for attendees, past nights and your donation goal.", url: `${env.PUBLIC_ORIGIN}/m`, image: `${env.PUBLIC_ORIGIN}/og.jpg` });
+      if (!post) return page("Make a masjid page", `<h1>Make a masjid page</h1><p class="mut">One page for your masjid: tonight's summary for attendees, past nights, and your donation goal. No account needed: you get a private link to edit it.</p>${profileForm("/m", new URLSearchParams(), "Make masjid page")}`, 200, "no-store", { description: "One page for your masjid: tonight's Quran summary for attendees, past nights and your donation goal.", url: `${env.PUBLIC_ORIGIN}/m`, image: ogImage(env) });
       const q = await form(), m = validateMasjid(q);
       if (typeof m === "string") return page("Make a masjid page", `<h1>Make a masjid page</h1>${profileForm("/m", q, "Make masjid page", m)}`, 400);
       const { id, k } = await newMasjid(env, m);
@@ -458,7 +459,7 @@ async function masjidRoutes(req: Request, env: Env, u: URL): Promise<Response> {
     const pub = `${env.PUBLIC_ORIGIN}/m/${p.id}`;
     const body = `<h1>${esc(p.name)}</h1>${tonight ? `<h2>Latest night</h2><a class="demo" href="/t/${tonight.id}"><b>${esc(title(tonight.r).replace(/^Tonight: /, ""))}</b><span>${tonight.r.count} ayah${tonight.r.count === 1 ? "" : "s"} · read the summary</span></a>` : `<p class="mut">No nights posted yet.</p>`}
 ${hasCard(p) ? donateCard(p) : ""}${past.length ? `<h2>Earlier nights</h2><div class="nights">${past.map((n) => `<a href="/t/${n.id}">${esc(title(n.r).replace(/^Tonight: /, ""))}</a>`).join("")}</div>` : ""}${shareBlock(pub, "Share this page")}`;
-    return page(p.name, body, 200, "public, max-age=300", { description: `Tonight's Quran summary and past nights from ${p.name}.`, url: pub, image: `${env.PUBLIC_ORIGIN}/og.jpg` });
+    return page(p.name, body, 200, "public, max-age=300", { description: `Tonight's Quran summary and past nights from ${p.name}.`, url: pub, image: ogImage(env) });
   } catch (err) {
     console.error("D1 failed", err);
     return priv(notFound("Couldn't load this page. Please try again.", 503));
@@ -532,6 +533,6 @@ export default {
     if (u.pathname !== "/") return notFound("Page not found");
     return page("Tonight's Tarawih", home(new URLSearchParams()), 200, "no-store", {
       description: "Make a short link and QR code for tonight's Tarawih: a summary of what will be recited, to read before or after salah.",
-      url: `${env.PUBLIC_ORIGIN}/`, image: `${env.PUBLIC_ORIGIN}/og.jpg` });
+      url: `${env.PUBLIC_ORIGIN}/`, image: ogImage(env) });
   },
 };

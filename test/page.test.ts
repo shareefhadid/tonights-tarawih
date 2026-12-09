@@ -46,6 +46,7 @@ describe("night page", () => {
     const html = await (await get("from=40:61")).text();
     expect(calls.filter((c) => c.includes("by_key"))).toHaveLength(1);
     expect(html.match(/نص 40:61/g)).toHaveLength(1);
+    expect(html).toContain("<title>Tonight: Ghafir 61</title>");
   });
   it("refetches the token once on 401", async () => {
     let first = true;

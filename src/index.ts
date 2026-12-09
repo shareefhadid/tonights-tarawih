@@ -11,7 +11,7 @@ const nm = (s: number) => NAMES[s - 1][0];
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const ref = (r: { s: number; a: number }) => `${r.s}:${r.a}`;
-const title = (r: Range) => `Tonight: ${nm(r.from.s)} ${r.from.a} to ${nm(r.to.s)} ${r.to.a}`;
+const title = (r: Range) => `Tonight: ${nm(r.from.s)} ${r.from.a}${r.count > 1 ? ` to ${nm(r.to.s)} ${r.to.a}` : ""}`;
 const spanText = (sp: Span) =>
   sp.from.s === sp.to.s
     ? `${nm(sp.from.s)} ${sp.from.a === sp.to.a ? `${sp.from.a}` : `${sp.from.a}–${sp.to.a}`}`
@@ -56,7 +56,7 @@ export function nightPage(r: Range, x: Extras = {}): string {
     x.ayahs === null
       ? `<p class="mut">The opening and closing ayahs couldn't be loaded right now.</p>`
       : x.ayahs
-        ? ayahBlock("Opens with", x.ayahs[0]) + (r.count > 1 ? ayahBlock("Closes with", x.ayahs[1]) : "")
+        ? ayahBlock(r.count > 1 ? "Opens with" : "Ayah", x.ayahs[0]) + (r.count > 1 ? ayahBlock("Closes with", x.ayahs[1]) : "")
         : "";
   return `${x.masjid ? `<p class="masjid">${esc(x.masjid)}</p>` : ""}<h1>${esc(title(r))}</h1><p class="mut">${r.count} ayah${r.count === 1 ? "" : "s"}</p>
 ${x.note ? `<div class="imam"><b>From the imam</b><p>${esc(x.note)}</p></div>` : ""}${ayahs}<h2>What will be recited</h2><ol>${groups}</ol>`;

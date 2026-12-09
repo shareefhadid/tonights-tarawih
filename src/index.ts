@@ -51,6 +51,7 @@ function page(t: string, body: string, status = 200, cache = "no-store", meta: M
 h2,section{scroll-margin-top:1rem}
 .dock{position:fixed;left:50%;bottom:calc(.75rem + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:.25rem;padding:.3rem;border-radius:999px;background:color-mix(in oklch,var(--bg) 62%,transparent);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);border:1px solid color-mix(in oklch,var(--fg) 12%,transparent);box-shadow:inset 0 1px 0 color-mix(in oklch,white 35%,transparent),var(--shadow-md);z-index:10}
 .dock a{font-size:.85rem;font-weight:600;padding:.5rem .85rem;border-radius:999px;text-decoration:none;transition:background-color 150ms cubic-bezier(0.16,1,0.3,1)}.dock a:active{background:color-mix(in oklch,var(--fg) 10%,transparent)}
+html.tabs .tab:not(.on){display:none}@media (max-width:25rem){.dock{gap:.1rem}.dock a{padding:.5rem .55rem;font-size:.8rem}}.dock a[aria-current]{background:color-mix(in oklch,var(--fg) 12%,transparent)}
 body:has(.dock){padding-bottom:5.5rem}html:has(.dock){scroll-padding-bottom:5rem}
 @media (min-width:40rem){.chips{flex-wrap:wrap;overflow:visible;margin:0;padding-inline:0}}
 body{margin:0 auto;max-width:40rem;padding:1rem;font:16px/1.5 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
@@ -59,7 +60,7 @@ h1{font-size:1.35rem;line-height:1.3;margin:.5rem 0}h2{font-size:1.2rem;line-hei
 .imam{background:var(--card);border-radius:.5rem;padding:.75rem 1rem;margin:1rem 0}.imam b{display:block;font-size:.8rem;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
 .imam p{margin:.25rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 details summary{cursor:pointer;font-weight:600;padding:.25rem 0;color:var(--mut);font-size:.9rem}details[open] summary{margin-bottom:.25rem}details p{margin:.5rem 0}
-.intro{background:var(--card);border-radius:.5rem;padding:.75rem 1rem;margin:0 0 1.25rem}.intro h3{margin:0 0 .25rem;font-size:1rem}.intro p{margin:.4rem 0}.src{font-size:.8rem;color:var(--mut)}
+.intro{background:var(--card);border-radius:.5rem;padding:.75rem 1rem;margin:0 0 1.25rem}details.intro{padding:.4rem 1rem;margin:0 0 .5rem}details.intro:not([open]) summary{margin:0}.intro h3{margin:0 0 .25rem;font-size:1rem}.intro p{margin:.4rem 0}.src{font-size:.8rem;color:var(--mut)}
 h3.sec{font-size:1.1rem;margin:1.5rem 0 .5rem}h3.sec .mut{font-weight:400;font-size:.9rem}.th{margin:0 0 1rem}.th h4{margin:0;font-size:1rem;line-height:1.35}.th h4 .mut{font-weight:400;font-size:.85rem;white-space:nowrap}.th>p{margin:.3rem 0}
 .tr{margin:0}
 ol{list-style:none;padding:0;margin:0}li.g{border-top:1px solid var(--line);padding:.75rem 0}li.g:first-child{border-top:0;padding-top:0}li.g>b{font-size:1.05rem}li.g ul{padding-left:1.1rem;margin:.3rem 0}
@@ -67,7 +68,7 @@ ol.qs{list-style:decimal;padding-left:1.4rem}ol.qs li{margin:.4rem 0;overflow-wr
 .share{display:flex;flex-direction:column;gap:.75rem;align-items:flex-start}.qr{width:min(220px,60vw);background:#fff;padding:.5rem;border-radius:.5rem}.qr svg{display:block;width:100%;height:auto}
 .share .link{word-break:break-all;font-size:.9rem}.btns{display:flex;gap:.5rem}.btns button{padding:.55rem 1rem;cursor:pointer}#copied{margin:0;min-height:1.2em;font-size:.9rem}
 form input,form select,form textarea{font:inherit;width:100%;box-sizing:border-box;padding:.5rem;border:1px solid var(--line);border-radius:.4rem;background:var(--bg);color:var(--fg)}
-form{display:grid;gap:1.1rem}form fieldset{border:0;padding:0;margin:0;display:grid;gap:.75rem}form fieldset.ref{grid-template-columns:minmax(0,1fr) 7rem;gap:.5rem}form legend{font-weight:600;margin-bottom:.4rem;font-size:1.05rem}form select{appearance:none;-webkit-appearance:none;padding-right:2.25rem;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:right 1.05rem center,right .75rem center;background-size:.3rem .3rem;background-repeat:no-repeat;text-overflow:ellipsis}form label{display:grid;gap:.25rem}.hint{font-size:.85rem;color:var(--mut)}
+form textarea{resize:none;field-sizing:content;min-height:4.5rem;max-height:16rem}form{display:grid;gap:1.1rem}form fieldset{border:0;padding:0;margin:0;display:grid;gap:.75rem}form fieldset.ref{grid-template-columns:minmax(0,1fr) 7rem;gap:.5rem}form legend{font-weight:600;margin-bottom:.4rem;font-size:1.05rem}form select{appearance:none;-webkit-appearance:none;padding-right:2.25rem;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:right 1.05rem center,right .75rem center;background-size:.3rem .3rem;background-repeat:no-repeat;text-overflow:ellipsis}form label{display:grid;gap:.25rem}.hint{font-size:.85rem;color:var(--mut)}
 button{font:inherit;font-weight:600;padding:.7rem 1rem;border:0;border-radius:.4rem;background:var(--fg);color:var(--bg)}.err{color:#b3261e}@media (prefers-color-scheme:dark){.err{color:#f2b8b5}}
 .give{display:grid;gap:.6rem;background:var(--card);border-radius:.6rem;padding:1rem;box-shadow:var(--shadow-md)}.give .amt{margin:0}.give .bar{height:.6rem}.give .bar .now{background:#2e7d4f}
 .btn{display:inline-block;justify-self:start;font-weight:600;padding:.65rem 1rem;border-radius:.4rem;background:var(--fg);color:var(--bg);text-decoration:none}
@@ -94,7 +95,7 @@ function qrSvg(url: string): string {
 }
 
 const shareBlock = (url: string, heading = "Share tonight's link") =>
-  `<h2 id="share">${heading}</h2><div class="share"><div class="qr">${qrSvg(url)}</div><a class="link" href="${esc(url)}">${esc(url)}</a><div class="btns"><button type="button" id="copy" hidden>Copy link</button><button type="button" id="native" hidden>Share…</button></div><p id="copied" role="status"></p></div>` +
+  `<h2>${heading}</h2><div class="share"><div class="qr">${qrSvg(url)}</div><a class="link" href="${esc(url)}">${esc(url)}</a><div class="btns"><button type="button" id="copy" hidden>Copy link</button><button type="button" id="native" hidden>Share…</button></div><p id="copied" role="status"></p></div>` +
   `<script>${copyJs("copy", ".share .link", "copied")}(()=>{const n=document.getElementById("native"),u=document.querySelector(".share .link").href;if(navigator.share){n.hidden=false;n.onclick=()=>navigator.share({title:document.title,url:u}).catch(()=>{})}})()</script>`;
 /** Shows a hidden copy button that copies an element's link or text, selecting it when the clipboard is unavailable. */
 const copyJs = (btn: string, sel: string, status: string) =>
@@ -126,7 +127,10 @@ function summaryBlock(sp: Span): string {
   return `<p>${esc(short)}</p><details><summary>Read the full explanation</summary>${ex.map((e) => `<p><b>${e.a}.</b> ${esc(e.text)}</p>`).join("")}</details>`; // full text, numbered by ayah
 }
 export type Intro = { s: number; paras: string[]; source: string };
-const introBlock = (it: Intro) =>
+const introBlock = (it: Intro, collapsed = false) =>
+  collapsed
+    ? `<details class="intro"><summary>About ${esc(nm(it.s))}</summary>${it.paras.map((p) => `<p>${esc(p)}</p>`).join("")}<p class="src">${esc(it.source)}, via Quran Foundation</p></details>`
+    :
   `<div class="intro"><h3>About ${esc(nm(it.s))}</h3><p>${esc(preview(it.paras.find((p) => p.length > 60) ?? it.paras[0] ?? "", 320))}</p>${
     it.paras.length > 1 ? `<details><summary>Read the full introduction</summary>${it.paras.map((p) => `<p>${esc(p)}</p>`).join("")}</details>` : ""
   }<p class="src">${esc(it.source)}, via Quran Foundation</p></div>`;
@@ -145,7 +149,7 @@ export function donateCard(p: Profile, o: { more?: boolean; heading?: boolean } 
   const pct = goal > 0 ? Math.min(100, Math.max(0, (raised / goal) * 100)) : 0;
   let host = "";
   try { host = new URL(p.donate_url).hostname; } catch {}
-  return `${o.heading === false ? "" : `<h2 id="donate">Support ${esc(p.name)}</h2>`}<div class="give">${goal > 0 ? `<p class="amt"><b>${money(raised, p.currency)}</b> raised of ${money(goal, p.currency)}</p><div class="bar" role="img" aria-label="${Math.round(pct)}% of the goal"><i class="now" style="left:0;width:${pct.toFixed(1)}%"></i></div>` : ""}${
+  return `${o.heading === false ? "" : `<h2>Support ${esc(p.name)}</h2>`}<div class="give">${goal > 0 ? `<p class="amt"><b>${money(raised, p.currency)}</b> raised of ${money(goal, p.currency)}</p><div class="bar" role="img" aria-label="${Math.round(pct)}% of the goal"><i class="now" style="left:0;width:${pct.toFixed(1)}%"></i></div>` : ""}${
     host ? `<a class="btn" href="${esc(p.donate_url)}" target="_blank" rel="noopener noreferrer">Donate at ${esc(host)}</a>` : ""
   }${o.more ? moreLink(p) : ""}</div>`;
 }
@@ -163,25 +167,36 @@ function overview(r: Range): string {
 <div class="bar" aria-hidden="true"><i class="done" style="width:${pct(lo)}"></i><i class="now" style="left:min(${pct(lo)},calc(100% - 4px));width:max(4px,${pct(hi - lo + 1)})"></i></div>
 <span class="hint">Tonight ends ${endPct}% of the way through the Quran.</span></div>`;
 }
-const dock = (x: Extras) =>
-  `<nav class="dock" aria-label="On this page"><a href="#top">Top</a><a href="#sections">Sections</a>${x.questions?.length ? `<a href="#reflect">Reflect</a>` : ""}${x.profile && hasCard(x.profile) ? `<a href="#donate">Donate</a>` : ""}${x.url ? `<a href="#share">Share</a>` : ""}</nav>`;
+type Tab = [id: string, label: string, html: string];
+// Shows one tab at a time; the hash picks it (a tab id, or any element inside one). Without JS every tab stays stacked.
+const tabsJs = `(()=>{const d=document.documentElement,T=[...document.querySelectorAll(".tab")],D=[...document.querySelectorAll(".dock a")],Y={};let cur;d.classList.add("tabs");` +
+  `const show=t=>{if(cur)Y[cur.id]=scrollY;cur=t;T.forEach(x=>x.classList.toggle("on",x===t));D.forEach(a=>a.getAttribute("href")==="#"+t.id?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"))};` +
+  `const go=()=>{const h=location.hash.slice(1),el=h&&document.getElementById(h),t=el&&(el.classList.contains("tab")?el:el.closest(".tab"))||T[0];show(t);if(el&&el!==t)el.scrollIntoView();else scrollTo(0,Y[t.id]||0)};` +
+  `D.forEach(a=>a.addEventListener("click",e=>{const t=document.getElementById(a.getAttribute("href").slice(1));if(!t)return;e.preventDefault();if(t===cur){Y[t.id]=0;scrollTo(0,0);return}history.replaceState(null,"","#"+t.id);show(t);scrollTo(0,Y[t.id]||0)}));` +
+  `addEventListener("hashchange",go);go()})()`;
 
 export function nightPage(r: Range, x: Extras = {}): string {
   const sp = (x: Span) => (x.from.s === x.to.s ? ayahsText(x) : spanText(x));
-  let prev = 0;
   const tl = buildTimeline(r), secId = (g: Group) => `s${idx(g.span.from)}`;
   const groups = tl
-    .map((g) => {
-      const s = g.span.from.s, intro = s !== prev ? x.intros?.find((i) => i.s === s) : undefined;
-      prev = s;
-      return `${intro ? introBlock(intro) : ""}<section id="${secId(g)}"><h3 class="sec">${esc(spanText(g.span))} <span class="mut">· ruku' ${g.n}</span></h3>${g.items
-        .map((it) => `<div class="th"><h4>${it.theme ? `${esc(it.theme)} <span class="mut">${sp(it.span)}</span>` : `<span class="mut">${sp(it.span)}</span>`}</h4>${summaryBlock(it.span)}</div>`)
-        .join("")}</section>`;
-    })
+    .map((g) => `<section id="${secId(g)}"><h3 class="sec">${esc(spanText(g.span))} <span class="mut">· ruku' ${g.n}</span></h3>${g.items
+      .map((it) => `<div class="th"><h4>${it.theme ? `${esc(it.theme)} <span class="mut">${sp(it.span)}</span>` : `<span class="mut">${sp(it.span)}</span>`}</h4>${summaryBlock(it.span)}</div>`)
+      .join("")}</section>`)
     .join("");
   const chips = tl.map((g) => `<a href="#${secId(g)}">${esc(spanText(g.span))}</a>`).join("");
-  return `<div id="top">${x.masjid ? `<p class="masjid">${esc(x.masjid)}</p>` : ""}<h1>${esc(title(r))}</h1>${overview(r)}</div>
-${x.note ? `<div class="imam"><b>From the imam</b><p>${esc(x.note)}</p></div>` : ""}<h2 id="sections">What will be recited</h2><nav class="chips" aria-label="Sections">${chips}</nav>${groups}<p class="src">Explanations: Al-Mukhtasar (Abridged Explanation of the Quran), via QUL.</p>${x.questions?.length ? `<h2 id="reflect">Questions to reflect on</h2><ol class="qs">${x.questions.map((q) => `<li>${esc(q)}</li>`).join("")}</ol>` : ""}${x.profile ? (hasCard(x.profile) ? donateCard(x.profile, { more: true }) : `<p>${moreLink(x.profile)}</p>`) : ""}${x.url ? shareBlock(x.url) : ""}${dock(x)}`;
+  const intros = x.intros ?? [], collapse = intros.length > 3;
+  const pr = x.profile, card = pr && hasCard(pr);
+  const tabs: Tab[] = [
+    ["intro", "Intro", `<div id="top">${x.masjid ? `<p class="masjid">${esc(x.masjid)}</p>` : ""}<h1>${esc(title(r))}</h1>${overview(r)}</div>
+${x.note ? `<div class="imam"><b>From the imam</b><p>${esc(x.note)}</p></div>` : ""}${intros.length ? `<h2>About tonight's surah${intros.length > 1 ? "s" : ""}</h2>${intros.map((it) => introBlock(it, collapse)).join("")}` : ""}${
+      pr && !card ? `<p>${moreLink(pr)}</p>` : ""}<p><a class="btn" href="#tafsir">Read what will be recited</a></p>`],
+    ["tafsir", "Tafsir", `<h2 id="sections">What will be recited</h2><nav class="chips" aria-label="Sections">${chips}</nav>${groups}<p class="src">Explanations: Al-Mukhtasar (Abridged Explanation of the Quran), via QUL.</p>`],
+  ];
+  if (x.questions?.length) tabs.push(["reflect", "Reflect", `<h2>Questions to reflect on</h2><ol class="qs">${x.questions.map((q) => `<li>${esc(q)}</li>`).join("")}</ol>`]);
+  if (card) tabs.push(["donate", "Donate", donateCard(pr, { more: true })]);
+  if (x.url) tabs.push(["share", "Share", shareBlock(x.url)]);
+  return tabs.map(([id, , h]) => `<section class="tab" id="${id}">${h}</section>`).join("") +
+    `<nav class="dock" aria-label="Tonight's page">${tabs.map(([id, l]) => `<a href="#${id}">${l}</a>`).join("")}</nav><script>${tabsJs}</script>`;
 }
 
 /** "Al-Baqarah has 286 ayahs." for a well-formed ref whose ayah doesn't exist; null otherwise. */

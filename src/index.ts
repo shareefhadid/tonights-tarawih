@@ -189,7 +189,7 @@ export function nightPage(r: Range, x: Extras = {}): string {
   const tabs: Tab[] = [
     ["intro", "Intro", `<div id="top">${x.masjid ? `<p class="masjid">${esc(x.masjid)}</p>` : ""}<h1>${esc(title(r))}</h1>${overview(r)}</div>
 ${x.note ? `<div class="imam"><b>From the imam</b><p>${esc(x.note)}</p></div>` : ""}${intros.length ? `<h2>About tonight's surah${intros.length > 1 ? "s" : ""}</h2>${intros.map((it) => introBlock(it, collapse)).join("")}` : ""}${
-      pr && !card ? `<p>${moreLink(pr)}</p>` : ""}<p><a class="btn" href="#tafsir">Read what will be recited</a></p>`],
+      pr && !card ? `<p>${moreLink(pr)}</p>` : ""}<p><a class="btn" href="#tafsir">Read tonight's tafsir</a></p>`],
     ["tafsir", "Tafsir", `<h2 id="sections">What will be recited</h2><nav class="chips" aria-label="Sections">${chips}</nav>${groups}<p class="src">Explanations: Al-Mukhtasar (Abridged Explanation of the Quran), via QUL.</p>`],
   ];
   if (x.questions?.length) tabs.push(["reflect", "Reflect", `<h2>Questions to reflect on</h2><ol class="qs">${x.questions.map((q) => `<li>${esc(q)}</li>`).join("")}</ol>`]);

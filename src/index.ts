@@ -95,9 +95,11 @@ function qrSvg(url: string): string {
 
 const shareBlock = (url: string, heading = "Share tonight's link") =>
   `<h2 id="share">${heading}</h2><div class="share"><div class="qr">${qrSvg(url)}</div><a class="link" href="${esc(url)}">${esc(url)}</a><div class="btns"><button type="button" id="copy" hidden>Copy link</button><button type="button" id="native" hidden>Share…</button></div><p id="copied" role="status"></p></div>` +
-  `<script>(()=>{const c=document.getElementById("copy"),n=document.getElementById("native"),s=document.getElementById("copied"),l=document.querySelector(".share .link"),u=l.href;c.hidden=false;` +
-  `c.onclick=async()=>{try{await navigator.clipboard.writeText(u);s.textContent="Copied!"}catch{const r=document.createRange();r.selectNodeContents(l);const g=getSelection();g.removeAllRanges();g.addRange(r);s.textContent="Link selected, copy it from the menu"}setTimeout(()=>s.textContent="",3000)};` +
-  `if(navigator.share){n.hidden=false;n.onclick=()=>navigator.share({title:document.title,url:u}).catch(()=>{})}})()</script>`;
+  `<script>${copyJs("copy", ".share .link", "copied")}(()=>{const n=document.getElementById("native"),u=document.querySelector(".share .link").href;if(navigator.share){n.hidden=false;n.onclick=()=>navigator.share({title:document.title,url:u}).catch(()=>{})}})()</script>`;
+/** Shows a hidden copy button that copies an element's link or text, selecting it when the clipboard is unavailable. */
+const copyJs = (btn: string, sel: string, status: string) =>
+  `(()=>{const c=document.getElementById("${btn}"),s=document.getElementById("${status}"),l=document.querySelector("${sel}");c.hidden=false;` +
+  `c.onclick=async()=>{try{await navigator.clipboard.writeText(l.href||l.textContent);s.textContent="Copied!"}catch{const r=document.createRange();r.selectNodeContents(l);const g=getSelection();g.removeAllRanges();g.addRange(r);s.textContent="Link selected, copy it from the menu"}setTimeout(()=>s.textContent="",3000)}})();`;
 
 const MUKH: string[] = mukhtasar;
 /** Al-Mukhtasar for a span: one paragraph per passage, labelled with its first ayah number. */
@@ -135,7 +137,7 @@ export type Extras = { masjid?: string; note?: string; questions?: string[]; int
 export const CURRENCIES = ["USD", "CAD", "GBP", "EUR", "AUD", "AED", "SAR", "MYR", "PKR", "INR", "ZAR"];
 const money = (n: number, cur: string) =>
   new Intl.NumberFormat("en", { style: "currency", currency: CURRENCIES.includes(cur) ? cur : "USD", maximumFractionDigits: 0 }).format(n);
-const hasCard = (p?: Profile): p is Profile => !!p && (!!p.donate_url || (p.goal ?? 0) > 0);
+const hasCard = (p: Profile) => !!p && (!!p.donate_url || (p.goal ?? 0) > 0);
 /** Donation card: progress toward the goal and the app's one external link, labelled with where it goes. */
 const moreLink = (p: Profile) => `<a href="/m/${p.id}">More nights from ${esc(p.name)}</a>`;
 export function donateCard(p: Profile, o: { more?: boolean; heading?: boolean } = {}): string {
@@ -162,7 +164,7 @@ function overview(r: Range): string {
 <span class="hint">Tonight ends ${endPct}% of the way through the Quran.</span></div>`;
 }
 const dock = (x: Extras) =>
-  `<nav class="dock" aria-label="On this page"><a href="#top">Top</a><a href="#sections">Sections</a>${x.questions?.length ? `<a href="#reflect">Reflect</a>` : ""}${hasCard(x.profile) ? `<a href="#donate">Donate</a>` : ""}${x.url ? `<a href="#share">Share</a>` : ""}</nav>`;
+  `<nav class="dock" aria-label="On this page"><a href="#top">Top</a><a href="#sections">Sections</a>${x.questions?.length ? `<a href="#reflect">Reflect</a>` : ""}${x.profile && hasCard(x.profile) ? `<a href="#donate">Donate</a>` : ""}${x.url ? `<a href="#share">Share</a>` : ""}</nav>`;
 
 export function nightPage(r: Range, x: Extras = {}): string {
   const sp = (x: Span) => (x.from.s === x.to.s ? ayahsText(x) : spanText(x));
@@ -179,7 +181,7 @@ export function nightPage(r: Range, x: Extras = {}): string {
     .join("");
   const chips = tl.map((g) => `<a href="#${secId(g)}">${esc(spanText(g.span))}</a>`).join("");
   return `<div id="top">${x.masjid ? `<p class="masjid">${esc(x.masjid)}</p>` : ""}<h1>${esc(title(r))}</h1>${overview(r)}</div>
-${x.note ? `<div class="imam"><b>From the imam</b><p>${esc(x.note)}</p></div>` : ""}<h2 id="sections">What will be recited</h2><nav class="chips" aria-label="Sections">${chips}</nav>${groups}<p class="src">Explanations: Al-Mukhtasar (Abridged Explanation of the Quran), via QUL.</p>${x.questions?.length ? `<h2 id="reflect">Questions to reflect on</h2><ol class="qs">${x.questions.map((q) => `<li>${esc(q)}</li>`).join("")}</ol>` : ""}${hasCard(x.profile) ? donateCard(x.profile, { more: true }) : x.profile ? `<p>${moreLink(x.profile)}</p>` : ""}${x.url ? shareBlock(x.url) : ""}${dock(x)}`;
+${x.note ? `<div class="imam"><b>From the imam</b><p>${esc(x.note)}</p></div>` : ""}<h2 id="sections">What will be recited</h2><nav class="chips" aria-label="Sections">${chips}</nav>${groups}<p class="src">Explanations: Al-Mukhtasar (Abridged Explanation of the Quran), via QUL.</p>${x.questions?.length ? `<h2 id="reflect">Questions to reflect on</h2><ol class="qs">${x.questions.map((q) => `<li>${esc(q)}</li>`).join("")}</ol>` : ""}${x.profile ? (hasCard(x.profile) ? donateCard(x.profile, { more: true }) : `<p>${moreLink(x.profile)}</p>`) : ""}${x.url ? shareBlock(x.url) : ""}${dock(x)}`;
 }
 
 /** "Al-Baqarah has 286 ayahs." for a well-formed ref whose ayah doesn't exist; null otherwise. */
@@ -373,7 +375,7 @@ function editPage(env: Env, p: Profile, k: string, saved?: string, failed?: { er
   const self = `/m/${p.id}/edit/${k}`, pub = `${env.PUBLIC_ORIGIN}/m/${p.id}`;
   const details = `<h2 id="profile">Masjid details</h2>${profileForm(self, failed?.q ?? profileQuery(p), "Save details", failed?.error)}`;
   const body = `<h1>${esc(p.name)}</h1>${saved ? `<p role="status"><b>${esc(saved)}</b></p>` : ""}
-<div class="priv"><b>This is your private link.</b> Bookmark it: it's how you post nights and update your goal. Anyone with it can edit your masjid page, so share the public link below instead.<p><code id="plink">${esc(env.PUBLIC_ORIGIN + self)}</code></p><button type="button" id="pcopy" hidden>Copy private link</button></div><script>(()=>{const b=document.getElementById("pcopy"),c=document.getElementById("plink");b.hidden=false;b.onclick=async()=>{try{await navigator.clipboard.writeText(c.textContent);b.textContent="Copied"}catch{const r=document.createRange();r.selectNodeContents(c);getSelection().removeAllRanges();getSelection().addRange(r)}}})()</script>
+<div class="priv"><b>This is your private link.</b> Bookmark it: it's how you post nights and update your goal. Anyone with it can edit your masjid page, so share the public link below instead.<p><code id="plink">${esc(env.PUBLIC_ORIGIN + self)}</code></p><button type="button" id="pcopy" hidden>Copy private link</button><p id="pcopied" role="status"></p></div><script>${copyJs("pcopy", "#plink", "pcopied")}</script>
 ${failed ? details : ""}${home(new URLSearchParams(), undefined, { mid: p.id, k })}${failed ? "" : details}
 ${hasCard(p) ? `<h2>How attendees see it</h2>${donateCard(p, { heading: false })}` : ""}
 ${shareBlock(pub, "Share your masjid page")}`;

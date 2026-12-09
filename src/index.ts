@@ -26,7 +26,8 @@ const nm = (s: number) => NAMES[s - 1][0];
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const ref = (r: { s: number; a: number }) => `${r.s}:${r.a}`;
-const title = (r: Range) => `Tonight: ${nm(r.from.s)} ${r.from.a}${r.count > 1 ? ` to ${nm(r.to.s)} ${r.to.a}` : ""}`;
+const title = (r: Range) =>
+  `Tonight: ${nm(r.from.s)} ${r.from.a}${r.count === 1 ? "" : r.from.s === r.to.s ? `–${r.to.a}` : ` to ${nm(r.to.s)} ${r.to.a}`}`;
 const spanText = (sp: Span) =>
   sp.from.s === sp.to.s
     ? `${nm(sp.from.s)} ${sp.from.a === sp.to.a ? `${sp.from.a}` : `${sp.from.a}–${sp.to.a}`}`

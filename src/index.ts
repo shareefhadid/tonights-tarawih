@@ -3,6 +3,8 @@ import { buildTimeline, type Group, type Span } from "./timeline";
 import { getSurahIntro, type QfEnv } from "./qf";
 import mukhtasar from "../data/mukhtasar.json";
 import names from "../data/surah-names.json";
+import sajdahKeys from "../data/sajdah.json";
+import revelation from "../data/revelation.json";
 import { encode } from "uqr";
 import { AYAH_COUNTS, idx } from "./quran";
 
@@ -73,8 +75,9 @@ button{font:inherit;font-weight:600;padding:.7rem 1rem;border:0;border-radius:.4
 .give{display:grid;gap:.6rem;background:var(--card);border-radius:.6rem;padding:1rem;box-shadow:var(--shadow-md)}.give .amt{margin:0}.give .bar{height:.6rem}.give .bar .now{background:#2e7d4f}
 .btn{display:inline-block;justify-self:start;font-weight:600;padding:.65rem 1rem;border-radius:.4rem;background:var(--fg);color:var(--bg);text-decoration:none}
 .priv{border:2px dashed var(--line);border-radius:.6rem;padding:.75rem 1rem}.priv code{word-break:break-all;font-size:.85rem}.nights{display:grid;gap:.5rem}
+.sajdah{background:var(--card);border-left:3px solid var(--fg);border-radius:.5rem;padding:.75rem 1rem;margin:1rem 0}.sajdah b{display:block}.sajdah p{margin:.3rem 0 0}.badge{display:inline-block;font-size:.75rem;font-weight:600;padding:.05rem .5rem;border:1px solid var(--fg);border-radius:999px;white-space:nowrap;vertical-align:.1em}.rev{margin:-.1rem 0 .25rem;font-size:.85rem;color:var(--mut)}
 footer{margin-top:2rem;padding-top:1rem;border-top:1px solid var(--line);font-size:.85rem;color:var(--mut)}</style>
-<body><header class="top"><a class="brand" href="/">Tonight's Tarawih</a></header>${body}<footer>Surah introductions and names: <a href="https://quran.foundation">Quran Foundation</a>. Themes, ruku' divisions and explanations (Al-Mukhtasar): <a href="https://qul.tarteel.ai">Quranic Universal Library (QUL)</a> by Tarteel.</footer>`;
+<body><header class="top"><a class="brand" href="/">Tonight's Tarawih</a></header>${body}<footer>Surah introductions, names, revelation order and sajdah ayahs: <a href="https://quran.foundation">Quran Foundation</a>. Themes, ruku' divisions and explanations (Al-Mukhtasar): <a href="https://qul.tarteel.ai">Quranic Universal Library (QUL)</a> by Tarteel.</footer>`;
   return new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": cache } });
 }
 
@@ -127,11 +130,30 @@ function summaryBlock(sp: Span): string {
   return `<p>${esc(short)}</p><details><summary>Read the full explanation</summary>${ex.map((e) => `<p><b>${e.a}.</b> ${esc(e.text)}</p>`).join("")}</details>`; // full text, numbered by ayah
 }
 export type Intro = { s: number; paras: string[]; source: string };
+
+// Sajdah ayahs as Quran Foundation marks them, plus Al-Hajj 77, where Shafi'i and Hanbali imams also prostrate.
+type Sajdah = { s: number; a: number; i: number; some: boolean };
+const SAJDAH: Sajdah[] = [...(sajdahKeys as string[]).map((k) => ({ ...parseRef(k)!, some: false })), { s: 22, a: 77, some: true }]
+  .map((x) => ({ ...x, i: idx(x) }))
+  .sort((a, b) => a.i - b.i);
+const sajdahsIn = (lo: number, hi: number) => SAJDAH.filter((x) => x.i >= lo && x.i <= hi);
+function sajdahCard(r: Range): string {
+  const all = sajdahsIn(idx(r.from), idx(r.to)), main = all.filter((x) => !x.some), some = all.some((x) => x.some);
+  if (!all.length) return "";
+  return `<div class="sajdah"><b>Sajdah tonight</b>${main.length ? `<p>Tonight includes ${main.length === 1 ? "a sajdah ayah" : "sajdah ayahs"}: ${main.map((x) => `${esc(nm(x.s))} ${x.a}`).join(", ")}. The imam may prostrate after reciting ${main.length === 1 ? "it" : "each"}.</p>` : ""}${
+    some ? `<p>Many imams ${main.length ? "also " : ""}prostrate at Al-Hajj 77.</p>` : ""}<p>When he says Allahu akbar, go straight down to sujud (not ruku'), then stand again with him.</p></div>`;
+}
+const REVELATION = revelation as [number, string, number][];
+const ordinal = (n: number) => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th");
+export const revealed = (s: number) => {
+  const [, place, order] = REVELATION[s - 1];
+  return { place: place === "madinah" ? "Medinan" : "Meccan", order: ordinal(order) };
+};
 const introBlock = (it: Intro, collapsed = false) =>
   collapsed
-    ? `<details class="intro"><summary>About ${esc(nm(it.s))}</summary>${it.paras.map((p) => `<p>${esc(p)}</p>`).join("")}<p class="src">${esc(it.source)}, via Quran Foundation</p></details>`
+    ? `<details class="intro"><summary>About ${esc(nm(it.s))} <span class="mut">· ${revealed(it.s).place}</span></summary>${it.paras.map((p) => `<p>${esc(p)}</p>`).join("")}<p class="src">${esc(it.source)}, via Quran Foundation</p></details>`
     :
-  `<div class="intro"><h3>About ${esc(nm(it.s))}</h3><p>${esc(preview(it.paras.find((p) => p.length > 60) ?? it.paras[0] ?? "", 320))}</p>${
+  `<div class="intro"><h3>About ${esc(nm(it.s))}</h3><p class="rev">${revealed(it.s).place} · ${revealed(it.s).order} revealed</p><p>${esc(preview(it.paras.find((p) => p.length > 60) ?? it.paras[0] ?? "", 320))}</p>${
     it.paras.length > 1 ? `<details><summary>Read the full introduction</summary>${it.paras.map((p) => `<p>${esc(p)}</p>`).join("")}</details>` : ""
   }<p class="src">${esc(it.source)}, via Quran Foundation</p></div>`;
 
@@ -163,7 +185,7 @@ function overview(r: Range): string {
   const lo = idx(r.from), hi = idx(r.to), j1 = juzOf(lo), j2 = juzOf(hi);
   const pct = (n: number) => `${((n / TOTAL) * 100).toFixed(1)}%`, endPct = hi + 1 === TOTAL ? "100" : Math.min(99, Math.max(1, Math.round(((hi + 1) / TOTAL) * 100))).toString();
   const surahs = r.to.s - r.from.s + 1;
-  return `<div class="ov"><div class="facts"><span class="pill">Juz ${j1 === j2 ? j1 : `${j1}–${j2}`}</span><span class="pill">${r.count} ayah${r.count === 1 ? "" : "s"}</span><span class="pill">${surahs} surah${surahs === 1 ? "" : "s"}</span></div>
+  return `<div class="ov"><div class="facts"><span class="pill">Juz ${j1 === j2 ? j1 : `${j1}–${j2}`}</span><span class="pill">${r.count} ayah${r.count === 1 ? "" : "s"}</span><span class="pill">${surahs} surah${surahs === 1 ? "" : "s"}</span>${sajdahsIn(lo, hi).length ? `<span class="pill">Sajdah</span>` : ""}</div>
 <div class="bar" aria-hidden="true"><i class="done" style="width:${pct(lo)}"></i><i class="now" style="left:min(${pct(lo)},calc(100% - 4px));width:max(4px,${pct(hi - lo + 1)})"></i></div>
 <span class="hint">Tonight ends ${endPct}% of the way through the Quran.</span></div>`;
 }
@@ -180,14 +202,15 @@ export function nightPage(r: Range, x: Extras = {}): string {
   const tl = buildTimeline(r), secId = (g: Group) => `s${idx(g.span.from)}`;
   const groups = tl
     .map((g) => `<section id="${secId(g)}"><h3 class="sec">${esc(spanText(g.span))} <span class="mut">· ruku' ${g.n}</span></h3>${g.items
-      .map((it) => `<div class="th"><h4>${it.theme ? `${esc(it.theme)} <span class="mut">${sp(it.span)}</span>` : `<span class="mut">${sp(it.span)}</span>`}</h4>${summaryBlock(it.span)}</div>`)
+      .map((it) => `<div class="th"><h4>${it.theme ? `${esc(it.theme)} <span class="mut">${sp(it.span)}</span>` : `<span class="mut">${sp(it.span)}</span>`}${sajdahsIn(idx(it.span.from), idx(it.span.to))
+        .map((x) => ` <span class="badge">${x.some ? "Sajdah for some imams" : "Sajdah"} · ayah ${x.a}</span>`).join("")}</h4>${summaryBlock(it.span)}</div>`)
       .join("")}</section>`)
     .join("");
   const chips = tl.map((g) => `<a href="#${secId(g)}">${esc(spanText(g.span))}</a>`).join("");
   const intros = x.intros ?? [], collapse = intros.length > 3;
   const pr = x.profile, card = pr && hasCard(pr);
   const tabs: Tab[] = [
-    ["intro", "Intro", `<div id="top">${x.masjid ? `<p class="masjid">${esc(x.masjid)}</p>` : ""}<h1>${esc(title(r))}</h1>${overview(r)}</div>
+    ["intro", "Intro", `<div id="top">${x.masjid ? `<p class="masjid">${esc(x.masjid)}</p>` : ""}<h1>${esc(title(r))}</h1>${overview(r)}</div>${sajdahCard(r)}
 ${x.note ? `<div class="imam"><b>From the imam</b><p>${esc(x.note)}</p></div>` : ""}${intros.length ? `<h2>About tonight's surah${intros.length > 1 ? "s" : ""}</h2>${intros.map((it) => introBlock(it, collapse)).join("")}` : ""}${
       pr && !card ? `<p>${moreLink(pr)}</p>` : ""}<p><a class="btn" href="#tafsir">Read tonight's tafsir</a></p>`],
     ["tafsir", "Tafsir", `<h2 id="sections">What will be recited</h2><nav class="chips" aria-label="Sections">${chips}</nav>${groups}<p class="src">Explanations: Al-Mukhtasar (Abridged Explanation of the Quran), via QUL.</p>`],

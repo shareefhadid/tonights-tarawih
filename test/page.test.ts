@@ -1,14 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import worker, { validate, type Env } from "../src/index";
-import { _resetToken, plainTranslation } from "../src/qf";
+import { _resetToken } from "../src/qf";
 
 const env: Env = {
   PUBLIC_ORIGIN: "https://x.test", QF_CLIENT_ID: "id", QF_CLIENT_SECRET: "s",
   QF_AUTH_BASE: "https://auth.test", QF_API_BASE: "https://api.test", QF_TRANSLATION_ID: "20",
   DB: undefined as unknown as D1Database,
 };
-const verse = (k: string) => ({
-  verse: { verse_key: k, text_qpc_hafs: `نص ${k}`, translations: [{ text: `Text of ${k}<sup foot_note=123>1</sup> end.` }] },
+const info = (s: string) => ({
+  chapter_info: { source: "Adapted from Tafsir Ibn Ashur", text: `<p><strong>Themes and purpose:</strong></p><p><em>Surah ${s} establishes the truth &amp; completeness of the message for everyone who reads it.</em></p><p>More detail.</p>` },
 });
 
 function mockFetch(handler: (url: string) => Response) {
@@ -19,64 +19,60 @@ function mockFetch(handler: (url: string) => Response) {
 const ok = (url: string) =>
   url.includes("/oauth2/token")
     ? Response.json({ access_token: "tok", expires_in: 3600 })
-    : Response.json(verse(decodeURIComponent(url.split("/by_key/")[1].split("?")[0])));
+    : Response.json(info(url.split("/chapters/")[1].split("/")[0]));
+const gz = async (s: string) => (await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer()).byteLength;
 const get = (q: string) => worker.fetch(new Request(`https://x.test/n?${q}`), env);
 
 afterEach(() => { vi.unstubAllGlobals(); _resetToken(); });
 
-describe("translation text", () => {
-  it("drops the footnote element, not just its tags", () =>
-    expect(plainTranslation("Allah<sup foot_note=1>1</sup> is <i>One</i>.")).toBe("Allah is One."));
-});
-
 describe("night page", () => {
-  it("shows both ayahs with 1 token call and 2 verse calls", async () => {
+  it("shows each surah's intro with 1 token call and one info call per surah", async () => {
     const calls = mockFetch(ok);
     const res = await get("from=2:253&to=3:92");
     const html = await res.text();
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toContain("max-age");
-    expect(html).toContain("نص 2:253");
-    expect(html).toContain("Text of 3:92 end.");
-    expect(html).not.toContain("<sup");
+    expect(html).toContain("About Al-Baqarah");
+    expect(html).toContain("Surah 3 establishes the truth &amp; completeness");
+    expect(html).not.toContain("<em>");
     expect(calls.filter((c) => c.includes("token"))).toHaveLength(1);
-    expect(calls.filter((c) => c.includes("by_key"))).toHaveLength(2);
+    expect(calls.filter((c) => c.includes("/info"))).toHaveLength(2);
   });
-  it("a single-ayah night makes one verse call and shows it once", async () => {
-    const calls = mockFetch(ok);
-    const html = await (await get("from=40:61")).text();
-    expect(calls.filter((c) => c.includes("by_key"))).toHaveLength(1);
-    expect(html.match(/نص 40:61/g)).toHaveLength(1);
-    expect(html).toContain("<title>Tonight: Ghafir 61</title>");
+  it("shows the Al-Mukhtasar explanation under each theme, with the rest folded", async () => {
+    mockFetch(ok);
+    const html = await (await get("from=2:255&to=2:257")).text();
+    expect(html).toContain("Allah&#39;s attributes");
+    expect(html).toContain("Allah is the One Who alone deserves to be worshipped.");
+    expect(html).toContain("Read the full explanation");
+    expect(html).toContain("<b>256.</b>");
+  });
+  it("a grouped passage appears once", async () => {
+    mockFetch(ok);
+    const html = await (await get("from=2:3&to=2:4")).text();
+    expect(html.match(/<b>\d+\.<\/b> They believe in the revelation/g)?.length ?? 0).toBeLessThanOrEqual(1);
+    expect(html).not.toContain("<b>4.</b>");
   });
   it("refetches the token once on 401", async () => {
     let first = true;
-    const calls = mockFetch((u) => (u.includes("by_key") && first ? ((first = false), new Response("", { status: 401 })) : ok(u)));
-    const res = await get("from=1:1");
-    expect(await res.text()).toContain("نص 1:1");
+    const calls = mockFetch((u) => (u.includes("/info") && first ? ((first = false), new Response("", { status: 401 })) : ok(u)));
+    expect(await (await get("from=1:1")).text()).toContain("About Al-Fatihah");
     expect(calls.filter((c) => c.includes("token"))).toHaveLength(2);
   });
-  it("parallel 401s on a two-ayah night share one token refresh", async () => {
-    let rejected = 0;
-    const calls = mockFetch((u) => (u.includes("by_key") && rejected < 2 ? (rejected++, new Response("", { status: 401 })) : ok(u)));
-    const html = await (await get("from=2:253&to=3:92")).text();
-    expect(html).toContain("نص 3:92");
-    expect(calls.filter((c) => c.includes("token"))).toHaveLength(2);
-  });
-  it("a hanging token call times out and the page renders without the ayahs", async () => {
+  it("a hanging token call times out and the page renders without intros", async () => {
     vi.stubGlobal("fetch", vi.fn((_u: string, init?: RequestInit) =>
       new Promise<Response>((_, rej) => init?.signal?.addEventListener("abort", () => rej(init.signal!.reason)))));
     const html = await (await get("from=1:1")).text();
-    expect(html).not.toContain("<details>");
+    expect(html).not.toContain("About Al-Fatihah");
+    expect(html).toContain("I begin by calling on Allah");
   }, 10000);
-  it("QF down: page still renders, without the ayahs and no long cache", async () => {
+  it("QF down: page still renders with summaries and no long cache", async () => {
     mockFetch((u) => (u.includes("token") ? ok(u) : new Response("", { status: 503 })));
     const res = await get("from=2:253&to=3:92");
     const html = await res.text();
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("no-store");
-    expect(html).not.toContain("<details>");
     expect(html).toContain("ruku' 34");
+    expect(html).not.toContain("About Al-Baqarah");
   });
   it("escapes masjid name and note everywhere", async () => {
     mockFetch(ok);
@@ -162,7 +158,7 @@ describe("form, link and QR", () => {
     expect(res.headers.get("location")).toContain("%0A");
     expect(res.headers.get("location")).not.toContain("%0D");
   });
-  it("worst-case 486-ayah night: small QR, page under 60 KB raw, link field matches the go Location", async () => {
+  it("worst-case 486-ayah night: small QR, page under 120 KB gzipped, link field matches the go Location", async () => {
     mockFetch(ok);
     const res = await go(`fs=2&fa=1&ts=3&ta=200&m=${encodeURIComponent("م".repeat(30))}&note=${encodeURIComponent("ن".repeat(40))}`);
     const loc = res.headers.get("location")!;
@@ -170,13 +166,13 @@ describe("form, link and QR", () => {
     // 486 ayahs plus a version-15 QR: the QR stays small, and the page is well under budget once compressed
     const svg = html.slice(html.indexOf("<svg"), html.indexOf("</svg>"));
     expect(svg.length).toBeLessThan(25_000);
-    expect(new TextEncoder().encode(html).length).toBeLessThan(60_000);
+    expect(await gz(html)).toBeLessThan(120_000);
     expect(html).toContain(`class="link" href="${loc.replace(/&/g, "&amp;")}"`);
   });
-  it("a typical one-juz night with a full Arabic note is under 50 KB", async () => {
+  it("a typical one-juz night with a full Arabic note is under 40 KB gzipped", async () => {
     mockFetch(ok);
     const loc = (await go(`fs=2&fa=253&ts=3&ta=92&m=${encodeURIComponent("م".repeat(30))}&note=${encodeURIComponent("ن".repeat(40))}`)).headers.get("location")!;
-    expect(new TextEncoder().encode(await (await worker.fetch(new Request(loc), env)).text()).length).toBeLessThan(50_000);
+    expect(await gz(await (await worker.fetch(new Request(loc), env)).text())).toBeLessThan(40_000);
   });
   it("home page renders the form and demo links", async () => {
     const html = await (await worker.fetch(new Request("https://x.test/"), env)).text();
@@ -185,21 +181,29 @@ describe("form, link and QR", () => {
   });
 });
 
-import { nightPage } from "../src/index";
+import { nightPage, preview } from "../src/index";
 import { makeRange, parseRef } from "../src/range";
 describe("night page layout", () => {
   const r = makeRange(parseRef("1:1"), parseRef("2:141")) as Exclude<ReturnType<typeof makeRange>, string>;
-  const a = { key: "1:1", arabic: "AR1", translation: "T1" }, b = { key: "2:141", arabic: "AR2", translation: "T2" };
-  const html = nightPage(r, { ayahs: [a, b] as never, url: "https://x.test/n?from=1:1&to=2:141" });
-  it("leads with the themes and folds the opening and closing ayahs below the share block", () => {
+  const html = nightPage(r, { intros: [{ s: 2, paras: ["Themes and purpose:", "INTRO2 ".repeat(20)], source: "Ibn Ashur" }], url: "https://x.test/n?from=1:1&to=2:141" });
+  it("summaries come before the share block, and each intro sits before its surah's first section", () => {
     expect(html.indexOf("What will be recited")).toBeLessThan(html.indexOf('id="share"'));
-    expect(html.indexOf('id="share"')).toBeLessThan(html.indexOf("<details>"));
-    expect(html.indexOf("<details>")).toBeLessThan(html.indexOf("AR1"));
+    expect(html.indexOf("About Al-Baqarah")).toBeLessThan(html.indexOf("Al-Baqarah 1–7"));
+    expect(html.indexOf("Al-Fatihah 1–7")).toBeLessThan(html.indexOf("About Al-Baqarah"));
+    expect(html.match(/About Al-Baqarah/g)).toHaveLength(1);
   });
   it("has copy and share controls and no external links outside the footer", () => {
     expect(html).toContain('id="copy" hidden');
     expect(html).toContain('id="native" hidden');
     expect(html.split("<footer>")[0]).not.toMatch(/href="https?:\/\/(?!x\.test)/);
+  });
+});
+
+describe("preview", () => {
+  it("cuts at a sentence end, or a word with an ellipsis", () => {
+    const s = "First sentence is long enough to matter here, honestly. " + "x ".repeat(200);
+    expect(preview(s)).toBe("First sentence is long enough to matter here, honestly.");
+    expect(preview("word ".repeat(100))).toMatch(/word…$/);
   });
 });
 

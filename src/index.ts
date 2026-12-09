@@ -1,6 +1,8 @@
 import { makeRange, parseRef, type Range } from "./range";
 import { buildTimeline, type Span } from "./timeline";
-import { getAyah, type Ayah, type QfEnv } from "./qf";
+import { getSurahIntro, type QfEnv } from "./qf";
+import mukhtasar from "../data/mukhtasar.json";
+import { idx } from "./quran";
 import names from "../data/surah-names.json";
 import { encode } from "uqr";
 import { AYAH_COUNTS } from "./quran";
@@ -46,11 +48,12 @@ h1{font-size:1.35rem;line-height:1.3;margin:.5rem 0}h2{font-size:1.2rem;line-hei
 .masjid{margin:0;font-weight:600;color:var(--mut)}
 .imam{background:var(--card);border-radius:.5rem;padding:.75rem 1rem;margin:1rem 0}.imam b{display:block;font-size:.8rem;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
 .imam p{margin:.25rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
-.ayah{margin:.75rem 0 1.25rem}.ayah .k{font-weight:600}details summary{cursor:pointer;font-weight:600;padding:.5rem 0}
-.ar{font-family:Hafs,serif;font-size:1.75rem;line-height:2.2;direction:rtl;text-align:right;margin:.25rem 0}
+details summary{cursor:pointer;font-weight:600;padding:.25rem 0;color:var(--mut);font-size:.9rem}details[open] summary{margin-bottom:.25rem}details p{margin:.5rem 0}
+.intro{background:var(--card);border-radius:.5rem;padding:.75rem 1rem;margin:0 0 1.25rem}.intro h3{margin:0 0 .25rem;font-size:1rem}.intro p{margin:.4rem 0}.src{font-size:.8rem;color:var(--mut)}
+h3.sec{font-size:1.1rem;margin:1.5rem 0 .5rem}h3.sec .mut{font-weight:400;font-size:.9rem}.th{margin:0 0 1rem}.th h4{margin:0;font-size:1rem;line-height:1.35}.th h4 .mut{font-weight:400;font-size:.85rem;white-space:nowrap}.th>p{margin:.3rem 0}
 .tr{margin:0}
 ol{list-style:none;padding:0;margin:0}li.g{border-top:1px solid var(--line);padding:.75rem 0}li.g:first-child{border-top:0;padding-top:0}li.g>b{font-size:1.05rem}li.g ul{padding-left:1.1rem;margin:.3rem 0}
-li.g li{margin:.2rem 0}ol.qs{list-style:decimal;padding-left:1.4rem}ol.qs li{margin:.4rem 0;overflow-wrap:anywhere}li.g li .mut{font-size:.85rem;white-space:nowrap}
+ol.qs{list-style:decimal;padding-left:1.4rem}ol.qs li{margin:.4rem 0;overflow-wrap:anywhere}li.g li .mut{font-size:.85rem;white-space:nowrap}
 .share{display:flex;flex-direction:column;gap:.75rem;align-items:flex-start}.qr{width:min(220px,60vw);background:#fff;padding:.5rem;border-radius:.5rem}.qr svg{display:block;width:100%;height:auto}
 .share .link{word-break:break-all;font-size:.9rem}.btns{display:flex;gap:.5rem}.btns button{padding:.55rem 1rem;cursor:pointer}#copied{margin:0;min-height:1.2em;font-size:.9rem}
 form input,form select,form textarea{font:inherit;width:100%;box-sizing:border-box;padding:.5rem;border:1px solid var(--line);border-radius:.4rem;background:var(--bg);color:var(--fg)}
@@ -83,26 +86,49 @@ const shareBlock = (url: string) =>
   `c.onclick=async()=>{try{await navigator.clipboard.writeText(u);s.textContent="Copied!"}catch{const r=document.createRange();r.selectNodeContents(l);const g=getSelection();g.removeAllRanges();g.addRange(r);s.textContent="Link selected, copy it from the menu"}setTimeout(()=>s.textContent="",3000)};` +
   `if(navigator.share){n.hidden=false;n.onclick=()=>navigator.share({title:document.title,url:u}).catch(()=>{})}})()</script>`;
 
-const ayahBlock = (label: string, a: Ayah) =>
-  `<div class="ayah"><div class="k">${label} · ${esc(a.key)}</div><p class="ar" lang="ar">${esc(a.arabic)}</p><p class="tr">${esc(a.translation)}</p></div>`;
+const MUKH = mukhtasar as string[];
+/** Al-Mukhtasar for a span: one paragraph per passage, labelled with its first ayah number. */
+function explanation(sp: Span): { a: number; text: string }[] {
+  const out: { a: number; text: string }[] = [];
+  for (let i = idx(sp.from), a = sp.from.a; i <= idx(sp.to); i++, a++) if (MUKH[i]) out.push({ a, text: MUKH[i] });
+  return out;
+}
+/** The first sentences of a text, up to about `max` characters, cut at a sentence end. */
+export function preview(text: string, max = 240): string {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max).match(/^.*[.!?](?=\s)/s)?.[0];
+  return cut && cut.length > 40 ? cut : text.slice(0, max).replace(/\s+\S*$/, "") + "…";
+}
+function summaryBlock(sp: Span): string {
+  const ex = explanation(sp);
+  if (!ex.length) return "";
+  const all = ex.map((e) => e.text).join(" ");
+  const short = preview(all);
+  if (short === all) return `<p>${esc(all)}</p>`;
+  return `<p>${esc(short)}</p><details><summary>Read the full explanation</summary>${ex.map((e) => `<p><b>${e.a}.</b> ${esc(e.text)}</p>`).join("")}</details>`;
+}
+export type Intro = { s: number; paras: string[]; source: string };
+const introBlock = (it: Intro) =>
+  `<div class="intro"><h3>About ${esc(nm(it.s))}</h3><p>${esc(preview(it.paras.find((p) => p.length > 60) ?? it.paras[0] ?? "", 320))}</p>${
+    it.paras.length > 1 ? `<details><summary>Read the full introduction</summary>${it.paras.map((p) => `<p>${esc(p)}</p>`).join("")}</details>` : ""
+  }<p class="src">${esc(it.source)}, via Quran Foundation</p></div>`;
 
-export type Extras = { masjid?: string; note?: string; questions?: string[]; ayahs?: [Ayah, Ayah] | null; url?: string };
+export type Extras = { masjid?: string; note?: string; questions?: string[]; intros?: Intro[]; url?: string };
 
 export function nightPage(r: Range, x: Extras = {}): string {
   const sp = (x: Span) => (x.from.s === x.to.s ? ayahsText(x) : spanText(x));
+  const shown = new Set<number>();
   const groups = buildTimeline(r)
-    .map((g) => `<li class="g"><b>${nm(g.span.from.s)}, ruku' ${g.n}</b> <span class="mut">${g.span.from.s === g.span.to.s ? ayahsText(g.span) : spanText(g.span)}</span><ul>${g.items
-      .map((it) => `<li>${it.theme ? `${esc(it.theme)} <span class="mut">${sp(it.span)}</span>` : `<span class="mut">${sp(it.span)}</span>`}</li>`)
-      .join("")}</ul></li>`)
+    .map((g) => {
+      const s = g.span.from.s, intro = x.intros?.find((i) => i.s === s && !shown.has(s));
+      if (intro) shown.add(s);
+      return `${intro ? introBlock(intro) : ""}<section><h3 class="sec">${esc(spanText(g.span))} <span class="mut">· ruku' ${g.n}</span></h3>${g.items
+        .map((it) => `<div class="th"><h4>${it.theme ? `${esc(it.theme)} <span class="mut">${sp(it.span)}</span>` : `<span class="mut">${sp(it.span)}</span>`}</h4>${summaryBlock(it.span)}</div>`)
+        .join("")}</section>`;
+    })
     .join("");
-  const ayahs =
-    x.ayahs === null
-      ? ""
-      : x.ayahs
-        ? ayahBlock(r.count > 1 ? "Opens with" : "Ayah", x.ayahs[0]) + (r.count > 1 ? ayahBlock("Closes with", x.ayahs[1]) : "")
-        : "";
   return `${x.masjid ? `<p class="masjid">${esc(x.masjid)}</p>` : ""}<h1>${esc(title(r))}</h1><p class="mut">${r.count} ayah${r.count === 1 ? "" : "s"}${x.url ? ` · <a href="#share">QR code and link</a>` : ""}</p>
-${x.note ? `<div class="imam"><b>From the imam</b><p>${esc(x.note)}</p></div>` : ""}<h2>What will be recited</h2><ol>${groups}</ol>${x.questions?.length ? `<h2>Questions to reflect on</h2><ol class="qs">${x.questions.map((q) => `<li>${esc(q)}</li>`).join("")}</ol>` : ""}${x.url ? shareBlock(x.url) : ""}${ayahs ? `<details><summary>${r.count > 1 ? "Opening and closing ayahs" : "The ayah"}</summary>${ayahs}</details>` : ""}`;
+${x.note ? `<div class="imam"><b>From the imam</b><p>${esc(x.note)}</p></div>` : ""}<h2>What will be recited</h2>${groups}<p class="src">Explanations: Al-Mukhtasar (Abridged Explanation of the Quran), via QUL.</p>${x.questions?.length ? `<h2>Questions to reflect on</h2><ol class="qs">${x.questions.map((q) => `<li>${esc(q)}</li>`).join("")}</ol>` : ""}${x.url ? shareBlock(x.url) : ""}`;
 }
 
 /** "Al-Baqarah has 286 ayahs." for a well-formed ref whose ayah doesn't exist; null otherwise. */
@@ -132,11 +158,11 @@ export function validate(q: URLSearchParams, o: { stored?: boolean } = {}): Nigh
   return { r, masjid, note };
 }
 
-async function loadAyahs(env: Env, r: Range): Promise<[Ayah, Ayah] | null> {
+/** Intros for each surah the night touches (QF); null when any fails, so the page isn't cached without them. */
+async function loadIntros(env: Env, r: Range): Promise<Intro[] | null> {
+  const ss = Array.from({ length: r.to.s - r.from.s + 1 }, (_, i) => r.from.s + i).slice(0, 4);
   try {
-    const first = getAyah(env, ref(r.from));
-    const last = r.count > 1 ? getAyah(env, ref(r.to)) : first;
-    return await Promise.all([first, last]);
+    return await Promise.all(ss.map(async (s) => ({ s, ...(await getSurahIntro(env, s)) })));
   } catch (e) {
     console.error("QF failed", e);
     return null;
@@ -200,9 +226,9 @@ const description = (r: Range) => {
   return d.length > 200 ? d.slice(0, 197) + "…" : d;
 };
 const nightTitle = (v: Night) => (v.masjid ? `${v.masjid} · ` : "") + title(v.r);
-function renderNight(env: Env, v: Night, url: string, ayahs: [Ayah, Ayah] | null) {
-  return page(nightTitle(v), nightPage(v.r, { masjid: v.masjid, note: v.note, questions: v.questions, ayahs, url }), 200,
-    ayahs ? "public, max-age=3600" : "no-store", { description: description(v.r), url, image: `${env.PUBLIC_ORIGIN}/og.jpg` });
+function renderNight(env: Env, v: Night, url: string, intros: Intro[] | null) {
+  return page(nightTitle(v), nightPage(v.r, { masjid: v.masjid, note: v.note, questions: v.questions, intros: intros ?? [], url }), 200,
+    intros ? "public, max-age=3600" : "no-store", { description: description(v.r), url, image: `${env.PUBLIC_ORIGIN}/og.jpg` });
 }
 const notFound = (msg: string, status = 404) => page("Not found", `<h1>${esc(msg)}</h1><p><a href="/">Make a night's page</a></p>`, status);
 
@@ -212,8 +238,7 @@ export default {
     if (u.pathname === "/n") {
       const v = validate(u.searchParams);
       if (typeof v === "string") return page("Not a valid night", `<h1>Not a valid night</h1><p>${esc(v)}</p><p><a href="/">Back</a></p>`, 400);
-      const ayahs = await loadAyahs(env, v.r);
-      return renderNight(env, v, canonicalUrl(env.PUBLIC_ORIGIN, v), ayahs);
+      return renderNight(env, v, canonicalUrl(env.PUBLIC_ORIGIN, v), await loadIntros(env, v.r));
     }
     const t = /^\/t\/([^/]+)$/.exec(u.pathname);
     if (t) {
@@ -229,7 +254,7 @@ export default {
       const r = makeRange(parseRef(row.from_ref), parseRef(row.to_ref));
       if (typeof r === "string") return notFound("No night at this link");
       const v: Night = { r, masjid: row.masjid, note: row.note, questions: row.questions ? row.questions.split("\n") : [] };
-      return renderNight(env, v, `${env.PUBLIC_ORIGIN}/t/${t[1]}`, await loadAyahs(env, r));
+      return renderNight(env, v, `${env.PUBLIC_ORIGIN}/t/${t[1]}`, await loadIntros(env, r));
     }
     if (u.pathname === "/go") {
       const post = req.method === "POST";

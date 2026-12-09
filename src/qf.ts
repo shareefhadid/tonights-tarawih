@@ -1,4 +1,4 @@
-// Quran Foundation Content API: just the two ayahs a night page shows.
+// Quran Foundation Content API: surah introductions (chapter info) for the night page.
 export interface QfEnv {
   QF_CLIENT_ID: string;
   QF_CLIENT_SECRET: string;
@@ -6,7 +6,6 @@ export interface QfEnv {
   QF_API_BASE: string; // https://apis.quran.foundation
   QF_TRANSLATION_ID: string;
 }
-export type Ayah = { key: string; arabic: string; translation: string };
 
 let token: { value: Promise<string>; exp: number } | null = null; // per isolate; a shared promise avoids parallel token calls
 
@@ -33,31 +32,33 @@ async function fetchToken(env: QfEnv): Promise<string> {
   return ((await res.json()) as { access_token: string }).access_token;
 }
 
-/** Drop footnote <sup>…</sup> elements entirely, then any other tags; result is plain text. */
-export function plainTranslation(html: string): string {
-  return html
-    .replace(/<sup\b[^>]*>.*?<\/sup>/gis, "")
-    .replace(/<[^>]+>/g, "")
-    .replace(/&nbsp;/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-export async function getAyah(env: QfEnv, key: string): Promise<Ayah> {
-  const url = `${env.QF_API_BASE}/content/api/v4/verses/by_key/${key}?fields=text_qpc_hafs&translations=${env.QF_TRANSLATION_ID}&words=false`;
+/** GET a Content API path with the cached token; one refresh on an early 401. */
+async function qfGet<T>(env: QfEnv, path: string): Promise<T> {
   let stale: Promise<string> | undefined;
   for (const retry of [false, true]) {
     const tok = getToken(env, stale);
-    const res = await fetch(url, {
+    const res = await fetch(`${env.QF_API_BASE}/content/api/v4/${path}`, {
       headers: { "x-auth-token": await tok, "x-client-id": env.QF_CLIENT_ID },
       signal: AbortSignal.timeout(4000),
     });
-    if (res.status === 401 && !retry) { stale = tok; continue; } // token rejected early: refresh once
-    if (!res.ok) throw new Error(`QF verse ${res.status}`);
-    const { verse } = (await res.json()) as { verse: { text_qpc_hafs: string; translations?: { text: string }[] } };
-    return { key, arabic: verse.text_qpc_hafs, translation: plainTranslation(verse.translations?.[0]?.text ?? "") };
+    if (res.status === 401 && !retry) { stale = tok; continue; }
+    if (!res.ok) throw new Error(`QF ${path} ${res.status}`);
+    return (await res.json()) as T;
   }
-  throw new Error("QF verse 401");
+  throw new Error(`QF ${path} 401`);
+}
+
+const decode = (s: string) =>
+  s.replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#0?39;|&rsquo;|&lsquo;/g, "'")
+    .replace(/&ldquo;|&rdquo;/g, '"').replace(/&mdash;/g, "—").replace(/&ndash;/g, "–").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+
+/** A surah's introduction (QF chapter info) as plain-text paragraphs; headings become their own short paragraphs. */
+export async function getSurahIntro(env: QfEnv, s: number): Promise<{ paras: string[]; source: string }> {
+  const { chapter_info: ci } = await qfGet<{ chapter_info: { text: string; source: string } }>(env, `chapters/${s}/info`);
+  const paras = [...ci.text.matchAll(/<(p|h\d|li)\b[^>]*>([\s\S]*?)<\/\1>/gi)]
+    .map((m) => decode(m[2].replace(/<br\s*\/?>/gi, " ").replace(/<[^>]+>/g, "")).replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+  return { paras, source: ci.source };
 }
 
 export const _resetToken = () => (token = null);

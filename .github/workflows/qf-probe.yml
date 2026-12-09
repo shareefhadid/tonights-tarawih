@@ -16,5 +16,8 @@ jobs:
           echo "== chapters revelation"; curl -sSf "${H[@]}" https://apis.quran.foundation/content/api/v4/chapters | jq -c '[.chapters[] | [.id, .revelation_place, .revelation_order]]' > chapters.json; echo "REVELATION $(cat chapters.json)"
           echo "== verse fields sample"; curl -sSf "${H[@]}" "https://apis.quran.foundation/content/api/v4/verses/by_key/32:15" | jq -c '.verse | del(.words)'
           echo "== sajdah scan"; for c in $(seq 1 114); do curl -sSf "${H[@]}" "https://apis.quran.foundation/content/api/v4/verses/by_chapter/$c?per_page=300&words=false" | jq -c '[.verses[] | select(.sajdah_number != null) | [.verse_key, .sajdah_number, (.sajdah_type // null)]]'; done | jq -sc 'add' > sajdah.json; echo "SAJDAH $(cat sajdah.json)"
+          echo "== page starts"; for n in $(seq 1 604); do curl -sSf --retry 3 "${H[@]}" "https://apis.quran.foundation/content/api/v4/verses/by_page/$n?per_page=1&words=false" | jq -r '.verses[0].verse_key'; done | jq -Rsc 'split("\n")[:-1]' > pages.json; echo "PAGES $(cat pages.json)"
+          echo "== hizb starts"; for n in $(seq 1 60); do curl -sSf --retry 3 "${H[@]}" "https://apis.quran.foundation/content/api/v4/verses/by_hizb/$n?per_page=1&words=false" | jq -r '.verses[0].verse_key'; done | jq -Rsc 'split("\n")[:-1]' > hizbs.json; echo "HIZBS $(cat hizbs.json)"
+          echo "== juz starts"; for n in $(seq 1 30); do curl -sSf --retry 3 "${H[@]}" "https://apis.quran.foundation/content/api/v4/verses/by_juz/$n?per_page=1&words=false" | jq -r '.verses[0].verse_key'; done | jq -Rsc 'split("\n")[:-1]' > juzs.json; echo "JUZS $(cat juzs.json)"
       - uses: actions/upload-artifact@v4
         with: { name: chapters, path: chapters.json }

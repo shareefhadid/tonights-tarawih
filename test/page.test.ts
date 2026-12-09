@@ -147,7 +147,7 @@ describe("form, link and QR", () => {
     expect(res.status).toBe(400);
     expect(html).toContain("Enter a page from 1 to 604.");
     expect(html).toContain('value="page" checked');
-    expect(html).toContain('name="sp" min="1" max="604" inputmode="numeric" value="605"');
+    expect(html).toContain('name="sp" inputmode="numeric" value="605"');
     expect(html).toContain('<option value="p10" selected>');
   });
   it("home defaults to Juz 1, 1 juz, with optional fields folded away", async () => {

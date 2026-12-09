@@ -81,7 +81,7 @@ button{font:inherit;font-weight:600;padding:.7rem 1rem;border:0;border-radius:.4
 .sajdah{background:var(--card);border-left:3px solid var(--fg);border-radius:.5rem;padding:.75rem 1rem;margin:1rem 0}.sajdah b{display:block}.sajdah p{margin:.3rem 0 0}.badge{display:inline-block;font-size:.75rem;font-weight:600;padding:.05rem .5rem;border:1px solid var(--fg);border-radius:999px;white-space:nowrap;vertical-align:.1em}.rev{margin:-.1rem 0 .25rem;font-size:.85rem;color:var(--mut)}
 .hero h1{font-size:clamp(1.6rem,1.2rem + 2vw,2.1rem);line-height:1.15;letter-spacing:-.015em;margin:.75rem 0 .5rem}.hero p{margin:0 0 1.25rem;font-size:1.05rem;color:var(--mut)}
 form.night{background:var(--card);padding:1.1rem;border-radius:.75rem;box-shadow:var(--shadow-md)}form.night button{width:100%}form.night details fieldset{margin-top:.75rem}
-.seg{display:flex;gap:.25rem;padding:.25rem;border-radius:999px;background:var(--bg);border:1px solid var(--line)}.seg label{flex:1;display:flex;align-items:center;justify-content:center;padding:.45rem .4rem;border-radius:999px;font-weight:600;font-size:.9rem;cursor:pointer;transition:background-color 150ms cubic-bezier(0.16,1,0.3,1)}.seg input{position:absolute;opacity:0;pointer-events:none}.seg label:has(:checked){background:var(--fg);color:var(--bg)}.seg label:has(:focus-visible){outline:2px solid var(--fg);outline-offset:2px}
+.seg{display:flex;gap:.25rem;padding:.25rem;border-radius:999px;background:var(--bg);border:1px solid var(--line)}.seg label{flex:1;display:flex;align-items:center;justify-content:center;padding:.45rem .4rem;border-radius:999px;font-weight:600;font-size:.9rem;cursor:pointer;transition:background-color 150ms cubic-bezier(0.16,1,0.3,1)}.seg input{position:absolute;opacity:0;pointer-events:none}.seg label:has(:checked){background:var(--fg);color:var(--bg)}.seg label:has(:focus-visible){outline:2px solid var(--fg);outline-offset:2px}@supports not selector(:has(*)){.seg input{position:static;opacity:1;margin-right:.35rem}}
 form.night:has([name=sm][value=juz]:checked) :is(.m-page,.m-ayah),form.night:has([name=sm][value=page]:checked) :is(.m-juz,.m-ayah),form.night:has([name=sm][value=ayah]:checked) :is(.m-juz,.m-page){display:none}form.night:not(:has(option[value=end]:checked)) .m-end{display:none}.m-end{display:grid;gap:.35rem}.cont{margin:0}
 .give>span{color:var(--mut)}h2+.demos{margin-bottom:1.5rem}
 footer{margin-top:2rem;padding-top:1rem;border-top:1px solid var(--line);font-size:.85rem;color:var(--mut)}</style>
@@ -296,7 +296,7 @@ ${error ? `<p class="err" role="alert">${esc(error)}</p>` : ""}<form class="nigh
 <fieldset><legend>Where does tonight start?</legend>${cont ? `<p class="hint cont">${esc(cont)}</p>` : ""}
 <div class="seg" role="radiogroup">${mode("juz", "Juz")}${mode("page", "Page")}${mode("ayah", "Ayah")}</div>
 <label class="m-juz"><span class="hint">Juz</span><select name="sj">${juzSel}</select></label>
-<label class="m-page"><span class="hint">Page number (1–604, Madani mushaf)</span><input type="number" name="sp" min="1" max="604" inputmode="numeric" value="${esc(q.get("sp") ?? "1")}"></label>
+<label class="m-page"><span class="hint">Page number (1–604, Madani mushaf)</span><input type="number" name="sp" inputmode="numeric" value="${esc(q.get("sp") ?? "1")}"></label>
 ${ref("f", "m-ayah")}</fieldset>
 <fieldset><legend>How much will be recited?</legend>
 <select name="amt" aria-label="How much will be recited">${AMOUNTS.map(([v, , l]) => `<option value="${v}"${amt === v ? " selected" : ""}>${l}</option>`).join("")}</select>

@@ -30,6 +30,43 @@ jobs:
               const res = await p.goto(process.env.ORIGIN + path, { waitUntil: "networkidle" });
               const buf = await p.screenshot({ fullPage: true, type: "jpeg", quality: 55 });
               console.log(`SHOT ${name}-${scheme} ${res.status()} ${path} ${buf.toString("base64")}`);
+              const probe = async (label, fn) => { try { console.log(`${label} ${path} ${JSON.stringify(await fn())}`); } catch (e) { console.log(`${label} ${path} FAILED ${String(e).slice(0, 200)}`); } };
+              const tabbed = await p.$("section.tab#share");
+              if (tabbed && name === "phone" && scheme === "light") {
+                await probe("TAB-LOAD", () => p.evaluate(() => ({ on: document.querySelector(".tab.on")?.id, hash: location.hash, top: (document.getElementById(location.hash.slice(1)) || {}).getBoundingClientRect?.().top })));
+                await probe("TAB-CHIP", async () => {
+                  await p.click('.dock a[href="#tafsir"]');
+                  await p.click(".chips a:nth-child(3)");
+                  await p.waitForTimeout(400);
+                  const at = await p.evaluate(() => ({ hash: location.hash, top: Math.round(document.getElementById(location.hash.slice(1)).getBoundingClientRect().top), y: Math.round(scrollY) }));
+                  await p.goBack(); await p.waitForTimeout(400);
+                  const back = await p.evaluate(() => ({ hash: location.hash, on: document.querySelector(".tab.on")?.id, y: Math.round(scrollY) }));
+                  return { at, back };
+                });
+                await probe("TAB-DOCK", async () => {
+                  const out = [], h0 = await p.evaluate(() => history.length);
+                  await p.click('.dock a[href="#tafsir"]'); await p.evaluate(() => scrollTo(0, 1500)); await p.waitForTimeout(200);
+                  for (const a of await p.$$eval(".dock a", (as) => as.map((x) => x.getAttribute("href")))) {
+                    await p.click(`.dock a[href="${a}"]`); await p.waitForTimeout(200);
+                    out.push(await p.evaluate(() => [document.querySelector(".tab.on")?.id, location.hash, Math.round(scrollY), document.querySelector(".dock a[aria-current]")?.textContent]));
+                  }
+                  await p.click('.dock a[href="#tafsir"]'); await p.waitForTimeout(200);
+                  out.push(["back-to-tafsir-y", await p.evaluate(() => Math.round(scrollY))]);
+                  return { out, historyDelta: (await p.evaluate(() => history.length)) - h0 };
+                });
+                await probe("TAB-NOJS", async () => {
+                  const c2 = await b.newContext({ viewport, javaScriptEnabled: false }), q = await c2.newPage();
+                  await q.goto(process.env.ORIGIN + path);
+                  const n = await q.$$eval("section.tab", (ts) => ts.filter((t) => t.offsetHeight > 0).length);
+                  await c2.close(); return { visibleTabs: n };
+                });
+                await probe("TAB-360", async () => {
+                  await p.setViewportSize({ width: 360, height: 780 });
+                  const r = await p.$eval(".dock", (d) => { const x = d.getBoundingClientRect(); return { left: Math.round(x.left), right: Math.round(x.right), vw: innerWidth }; });
+                  await p.setViewportSize(viewport); return r;
+                });
+              }
+              if (tabbed) { await p.evaluate(() => { location.hash = "share"; }); await p.waitForFunction(() => document.querySelector("#share.on")).catch(() => {}); }
               const qr = await p.$(".qr svg");
               if (qr) {
                 const img = PNG.sync.read(await qr.screenshot());

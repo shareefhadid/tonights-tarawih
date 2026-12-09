@@ -5,11 +5,11 @@ import names from "../data/surah-names.json";
 import { encode } from "uqr";
 import { AYAH_COUNTS } from "./quran";
 
-export interface Env extends QfEnv { PUBLIC_ORIGIN: string }
+export interface Env extends QfEnv { PUBLIC_ORIGIN: string; DB: D1Database }
 
-export const LIMITS = { name: 60, note: 140, path: 450 }; // path: 500-byte QR budget minus a fixed 50-byte origin allowance
+export const LIMITS = { name: 60, note: 140, path: 450, longNote: 280, questions: 3, question: 140 }; // path: 500-byte QR budget minus a fixed 50-byte origin allowance
 
-type Night = { r: Range; masjid: string; note: string };
+type Night = { r: Range; masjid: string; note: string; questions?: string[] };
 /** The one canonical, permanent form of a night's link (fixed order, empties dropped). */
 export const canonicalUrl = (origin: string, v: Night) => origin + canonicalPath(v);
 
@@ -33,9 +33,10 @@ const spanText = (sp: Span) =>
     : `${nm(sp.from.s)} ${sp.from.a} – ${nm(sp.to.s)} ${sp.to.a}`;
 const ayahsText = (sp: Span) => (sp.from.a === sp.to.a ? `ayah ${sp.from.a}` : `ayahs ${sp.from.a}–${sp.to.a}`);
 
-function page(t: string, body: string, status = 200, cache = "no-store") {
+export type Meta = { description?: string; url?: string; image?: string };
+function page(t: string, body: string, status = 200, cache = "no-store", meta: Meta = {}) {
   const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(t)}</title><style>
+<title>${esc(t)}</title><meta property="og:title" content="${esc(t)}"><meta property="og:type" content="website"><meta property="og:site_name" content="Tonight's Tarawih">${meta.description ? `<meta name="description" content="${esc(meta.description)}"><meta property="og:description" content="${esc(meta.description)}">` : ""}${meta.url ? `<meta property="og:url" content="${esc(meta.url)}">` : ""}${meta.image ? `<meta property="og:image" content="${esc(meta.image)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">` : ""}<style>
 @font-face{font-family:Hafs;src:url(/fonts/UthmanicHafs_V22.woff2) format("woff2");font-display:swap}
 :root{color-scheme:light dark;--fg:#1b1b1b;--bg:#fbfaf7;--mut:#6b6b6b;--line:#e4e1da;--card:#f2efe8}
 @media (prefers-color-scheme:dark){:root{--fg:#ece9e2;--bg:#141414;--mut:#9a968e;--line:#2c2b29;--card:#1e1d1b}}
@@ -48,11 +49,11 @@ h1{font-size:1.35rem;line-height:1.3;margin:.5rem 0}h2{font-size:1.2rem;line-hei
 .ar{font-family:Hafs,serif;font-size:1.75rem;line-height:2.2;direction:rtl;text-align:right;margin:.25rem 0}
 .tr{margin:0}
 ol{list-style:none;padding:0;margin:0}li.g{border-top:1px solid var(--line);padding:.75rem 0}li.g:first-child{border-top:0;padding-top:0}li.g>b{font-size:1.05rem}li.g ul{padding-left:1.1rem;margin:.3rem 0}
-li.g li{margin:.2rem 0}li.g li .mut{font-size:.85rem;white-space:nowrap}
+li.g li{margin:.2rem 0}ol.qs{list-style:decimal;padding-left:1.4rem}ol.qs li{margin:.4rem 0;overflow-wrap:anywhere}li.g li .mut{font-size:.85rem;white-space:nowrap}
 .share{display:flex;flex-direction:column;gap:.75rem;align-items:flex-start}.qr{width:min(220px,60vw);background:#fff;padding:.5rem;border-radius:.5rem}.qr svg{display:block;width:100%;height:auto}
 .share .link{word-break:break-all;font-size:.9rem}.btns{display:flex;gap:.5rem}.btns button{padding:.55rem 1rem;cursor:pointer}#copied{margin:0;min-height:1.2em;font-size:.9rem}
 form input,form select,form textarea{font:inherit;width:100%;box-sizing:border-box;padding:.5rem;border:1px solid var(--line);border-radius:.4rem;background:var(--bg);color:var(--fg)}
-form{display:grid;gap:.9rem}form fieldset{border:0;padding:0;margin:0;display:grid;grid-template-columns:1fr 6rem;gap:.5rem}form legend{font-weight:600;margin-bottom:.3rem}form label{display:grid;gap:.25rem}.hint{font-size:.85rem;color:var(--mut)}
+form{display:grid;gap:1.1rem}form fieldset{border:0;padding:0;margin:0;display:grid;gap:.75rem}form fieldset.ref{grid-template-columns:minmax(0,1fr) 8.5rem;gap:.5rem}form legend{font-weight:600;margin-bottom:.4rem;font-size:1.05rem}form select{appearance:none;-webkit-appearance:none;padding-right:2.25rem;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:right 1.05rem center,right .75rem center;background-size:.3rem .3rem;background-repeat:no-repeat;text-overflow:ellipsis}form label{display:grid;gap:.25rem}.hint{font-size:.85rem;color:var(--mut)}
 button{font:inherit;font-weight:600;padding:.7rem 1rem;border:0;border-radius:.4rem;background:var(--fg);color:var(--bg)}.err{color:#b3261e}@media (prefers-color-scheme:dark){.err{color:#f2b8b5}}
 footer{margin-top:2rem;padding-top:1rem;border-top:1px solid var(--line);font-size:.85rem;color:var(--mut)}</style>
 <body>${body}<footer>Quran text and translation: <a href="https://quran.foundation">Quran Foundation</a>. Ayah themes and ruku' divisions: <a href="https://qul.tarteel.ai">Quranic Universal Library (QUL)</a> by Tarteel. Arabic font: <a href="https://qurancomplex.gov.sa/en/techquran/dev/">KFGQPC Uthmanic Script Hafs</a>. Surah names: Quran Foundation.</footer>`;
@@ -84,7 +85,7 @@ const shareBlock = (url: string) =>
 const ayahBlock = (label: string, a: Ayah) =>
   `<div class="ayah"><div class="k">${label} · ${esc(a.key)}</div><p class="ar" lang="ar">${esc(a.arabic)}</p><p class="tr">${esc(a.translation)}</p></div>`;
 
-export type Extras = { masjid?: string; note?: string; ayahs?: [Ayah, Ayah] | null; url?: string };
+export type Extras = { masjid?: string; note?: string; questions?: string[]; ayahs?: [Ayah, Ayah] | null; url?: string };
 
 export function nightPage(r: Range, x: Extras = {}): string {
   const sp = (x: Span) => (x.from.s === x.to.s ? ayahsText(x) : spanText(x));
@@ -100,7 +101,7 @@ export function nightPage(r: Range, x: Extras = {}): string {
         ? ayahBlock(r.count > 1 ? "Opens with" : "Ayah", x.ayahs[0]) + (r.count > 1 ? ayahBlock("Closes with", x.ayahs[1]) : "")
         : "";
   return `${x.masjid ? `<p class="masjid">${esc(x.masjid)}</p>` : ""}<h1>${esc(title(r))}</h1><p class="mut">${r.count} ayah${r.count === 1 ? "" : "s"}${x.url ? ` · <a href="#share">QR code and link</a>` : ""}</p>
-${x.note ? `<div class="imam"><b>From the imam</b><p>${esc(x.note)}</p></div>` : ""}<h2>What will be recited</h2><ol>${groups}</ol>${x.url ? shareBlock(x.url) : ""}${ayahs ? `<details><summary>${r.count > 1 ? "Opening and closing ayahs" : "The ayah"}</summary>${ayahs}</details>` : ""}`;
+${x.note ? `<div class="imam"><b>From the imam</b><p>${esc(x.note)}</p></div>` : ""}<h2>What will be recited</h2><ol>${groups}</ol>${x.questions?.length ? `<h2>Questions to reflect on</h2><ol class="qs">${x.questions.map((q) => `<li>${esc(q)}</li>`).join("")}</ol>` : ""}${x.url ? shareBlock(x.url) : ""}${ayahs ? `<details><summary>${r.count > 1 ? "Opening and closing ayahs" : "The ayah"}</summary>${ayahs}</details>` : ""}`;
 }
 
 /** "Al-Baqarah has 286 ayahs." for a well-formed ref whose ayah doesn't exist; null otherwise. */
@@ -111,13 +112,20 @@ function outOfRange(label: string, v: string | null): string | null {
 }
 
 /** Shared by /n (and the form route in M3): range plus optional name and note. */
-export function validate(q: URLSearchParams): Night | string {
+export function validate(q: URLSearchParams, o: { stored?: boolean } = {}): Night | string {
   const to = q.get("to");
   const r = makeRange(parseRef(q.get("from")), to ? parseRef(to) : undefined);
   if (typeof r === "string") return outOfRange("Start", q.get("from")) ?? (to ? outOfRange("End", to) : null) ?? r;
   const masjid = (q.get("m") ?? "").trim(), note = (q.get("note") ?? "").replace(/\r\n?/g, "\n").trim(); // forms send CRLF
   if ([...masjid].length > LIMITS.name) return `Masjid name is over ${LIMITS.name} characters.`;
-  if ([...note].length > LIMITS.note) return `Imam's note is over ${LIMITS.note} characters.`;
+  const noteMax = o.stored ? LIMITS.longNote : LIMITS.note;
+  if ([...note].length > noteMax) return `Imam's note is over ${noteMax} characters.`;
+  if (o.stored) {
+    const questions = (q.get("q") ?? "").split(/\r?\n|\r/).map((x) => x.trim()).filter(Boolean);
+    if (questions.length > LIMITS.questions) return `Up to ${LIMITS.questions} questions, one per line.`;
+    if (questions.some((x) => [...x].length > LIMITS.question)) return `Each question must be ${LIMITS.question} characters or fewer.`;
+    return { r, masjid, note, questions };
+  }
   const over = new TextEncoder().encode(canonicalPath({ r, masjid, note })).length - LIMITS.path;
   if (over > 0) return `The link is ${over} bytes too long for a scannable QR code. Shorten the name or note (Arabic letters take more space).`;
   return { r, masjid, note };
@@ -137,19 +145,65 @@ async function loadAyahs(env: Env, r: Range): Promise<[Ayah, Ayah] | null> {
 const surahOptions = (sel: string | null) =>
   NAMES.map(([en, ar], i) => `<option value="${i + 1}"${sel === String(i + 1) ? " selected" : ""}>${i + 1}. ${esc(en)} · ${ar}</option>`).join("");
 
+// Always 1..286: without JS the surah can change after load, and the server rejects ayahs past the surah's end.
+const ayahOptions = (sel: string | null, blank?: string) => {
+  const max = 286;
+  let o = blank ? `<option value="">${blank}</option>` : "";
+  for (let a = 1; a <= max; a++) o += `<option${sel === String(a) ? " selected" : ""}>${a}</option>`;
+  return o;
+};
+// Narrows each ayah list to its surah; keeps the pick when it still exists, else the last ayah; "" (Just this ayah) stays.
+const formScript = `<script>(()=>{const C=${JSON.stringify(AYAH_COUNTS)};for(const p of["f","t"]){const s=document.querySelector("[name="+p+"s]"),a=document.querySelector("[name="+p+"a]");const fill=()=>{const n=C[s.value-1]||286,v=a.value,b=a.options[0]&&a.options[0].value===""?a.options[0].text:null;a.innerHTML=(b!==null?'<option value="">'+b+"</option>":"")+Array.from({length:n},(_,i)=>"<option>"+(i+1)+"</option>").join("");a.value=v===""&&b!==null?"":Math.min(+v||1,n)};s.addEventListener("change",fill);fill()}})()</script>`;
+
 function home(q: URLSearchParams, error?: string): string {
   const val = (k: string) => esc(q.get(k) ?? "");
-  const end = (p: "f" | "t", legend: string, required: boolean) => `<fieldset><legend>${legend}</legend>
-<label><span class="hint">Surah</span><select name="${p}s">${surahOptions(q.get(`${p}s`) ?? (p === "f" ? "1" : null))}</select></label>
-<label><span class="hint">Ayah</span><input name="${p}a" inputmode="numeric" pattern="[0-9]*" ${required ? "required" : ""} value="${val(`${p}a`)}"></label></fieldset>`;
-  return `<h1>Tonight's Tarawih</h1><p class="mut">Make a link and QR code that shows your congregation what will be recited tonight.</p>
-${error ? `<p class="err" role="alert">${esc(error)}</p>` : ""}<form action="/go" method="get">
-${end("f", "Starts at", true)}${end("t", "Ends at", false)}<p class="hint" style="margin:-.5rem 0 0">Leave the end ayah empty for a single ayah.</p>
-<label>Masjid name (optional)<input name="m" maxlength="${LIMITS.name}" value="${val("m")}"></label>
-<label>Note from the imam (optional)<textarea name="note" rows="3" maxlength="${LIMITS.note}">${val("note")}</textarea><span class="hint">Up to ${LIMITS.note} characters. Arabic uses more of the link: name and note together fit about 70 Arabic characters.</span></label>
-<button type="submit">Make tonight's link</button></form>
+  const end = (p: "f" | "t", legend: string) => {
+    const s = q.get(`${p}s`) ?? (p === "f" ? "1" : null);
+    return `<fieldset class="ref"><legend>${legend}</legend>
+<label><span class="hint">Surah</span><select name="${p}s">${surahOptions(s)}</select></label>
+<label><span class="hint">Ayah</span><select name="${p}a">${ayahOptions(q.get(`${p}a`), p === "t" ? "Just this ayah" : undefined)}</select></label></fieldset>`;
+  };
+  return `<h1>Tonight's Tarawih</h1><p class="mut">Make a page and QR code that shows your congregation what will be recited tonight.</p>
+${error ? `<p class="err" role="alert">${esc(error)}</p>` : ""}<form action="/go" method="post">
+${end("f", "Starts at")}${end("t", "Ends at")}
+<fieldset><legend>Optional</legend>
+<label>Masjid name<input name="m" maxlength="${LIMITS.name}" placeholder="e.g. Masjid Al-Noor" value="${val("m")}"></label>
+<label>Note from the imam<textarea name="note" rows="3" maxlength="${LIMITS.longNote}" placeholder="e.g. Tonight we finish Al-Baqarah.">${val("note")}</textarea><span class="hint">Up to ${LIMITS.longNote} characters.</span></label>
+<label>Questions to reflect on<textarea name="q" rows="3" placeholder="One per line, up to ${LIMITS.questions}">${val("q")}</textarea><span class="hint">Shown after the summary, for the congregation to think about.</span></label>
+</fieldset>
+<button type="submit">Make tonight's page</button></form>${formScript}
 <h2>Demo nights</h2><ul><li><a href="/n?from=1:1&to=2:141">Night 1 (juz 1)</a></li><li><a href="/n?from=2:142&to=2:252">Night 2 (juz 2)</a></li><li><a href="/n?from=2:253&to=3:92">Night 3 (juz 3)</a></li></ul>`;
 }
+
+const ID_ALPHABET = "23456789abcdefghjkmnpqrstuvwxyz"; // 31 chars, no 0/1/i/l/o; lowercase so a typed link works
+const ID_RE = new RegExp(`^[${ID_ALPHABET}]{6}$`);
+const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => ID_ALPHABET[b % ID_ALPHABET.length]).join("");
+
+async function saveNight(env: Env, v: Night): Promise<string> {
+  for (let i = 0; ; i++) {
+    const id = newId();
+    try {
+      await env.DB.prepare("INSERT INTO nights (id, from_ref, to_ref, masjid, note, questions, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+        .bind(id, ref(v.r.from), ref(v.r.to), v.masjid, v.note, (v.questions ?? []).join("\n"), Date.now()).run();
+      return id;
+    } catch (e) {
+      if (i < 2 && /UNIQUE|PRIMARY KEY/i.test(String(e))) continue; // id taken: draw again
+      throw e;
+    }
+  }
+}
+
+const description = (r: Range) => {
+  const themes = buildTimeline(r).flatMap((g) => g.items.map((it) => it.theme).filter(Boolean)).slice(0, 3);
+  const d = `${r.count} ayah${r.count === 1 ? "" : "s"}${themes.length ? `: ${themes.join(" · ")}` : ""}`;
+  return d.length > 200 ? d.slice(0, 197) + "…" : d;
+};
+const nightTitle = (v: Night) => (v.masjid ? `${v.masjid} · ` : "") + title(v.r);
+function renderNight(env: Env, v: Night, url: string, ayahs: [Ayah, Ayah] | null) {
+  return page(nightTitle(v), nightPage(v.r, { masjid: v.masjid, note: v.note, questions: v.questions, ayahs, url }), 200,
+    ayahs ? "public, max-age=3600" : "no-store", { description: description(v.r), url, image: `${env.PUBLIC_ORIGIN}/og.png` });
+}
+const notFound = (msg: string, status = 404) => page("Not found", `<h1>${esc(msg)}</h1><p><a href="/">Make a night's page</a></p>`, status);
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
@@ -158,17 +212,45 @@ export default {
       const v = validate(u.searchParams);
       if (typeof v === "string") return page("Not a valid night", `<h1>Not a valid night</h1><p>${esc(v)}</p><p><a href="/">Back</a></p>`, 400);
       const ayahs = await loadAyahs(env, v.r);
-      const url = canonicalUrl(env.PUBLIC_ORIGIN, v);
-      return page(title(v.r), nightPage(v.r, { masjid: v.masjid, note: v.note, ayahs, url }), 200, ayahs ? "public, max-age=3600" : "no-store");
+      return renderNight(env, v, canonicalUrl(env.PUBLIC_ORIGIN, v), ayahs);
+    }
+    const t = /^\/t\/([^/]+)$/.exec(u.pathname);
+    if (t) {
+      if (!ID_RE.test(t[1])) return notFound("No night at this link");
+      let row: Record<string, string> | null;
+      try {
+        row = await env.DB.prepare("SELECT from_ref, to_ref, masjid, note, questions FROM nights WHERE id = ?").bind(t[1]).first();
+      } catch (e) {
+        console.error("D1 read failed", e);
+        return notFound("Couldn't load tonight's page. Please try again.", 503);
+      }
+      if (!row) return notFound("No night at this link");
+      const r = makeRange(parseRef(row.from_ref), parseRef(row.to_ref));
+      if (typeof r === "string") return notFound("No night at this link");
+      const v: Night = { r, masjid: row.masjid, note: row.note, questions: row.questions ? row.questions.split("\n") : [] };
+      return renderNight(env, v, `${env.PUBLIC_ORIGIN}/t/${t[1]}`, await loadAyahs(env, r));
     }
     if (u.pathname === "/go") {
-      const q = u.searchParams, f = new URLSearchParams();
+      const post = req.method === "POST";
+      const q = post ? new URLSearchParams((await req.formData()) as unknown as Record<string, string>) : u.searchParams;
+      const f = new URLSearchParams();
       f.set("from", `${q.get("fs") ?? ""}:${q.get("fa") ?? ""}`);
       if (q.get("ta")) f.set("to", `${q.get("ts") ?? ""}:${q.get("ta")}`);
-      for (const k of ["m", "note"]) f.set(k, q.get(k) ?? "");
-      const v = validate(f);
+      for (const k of ["m", "note", "q"]) f.set(k, q.get(k) ?? "");
+      const v = validate(f, { stored: post });
       if (typeof v === "string") {
         return page("Tonight's Tarawih", home(q, v), 400);
+      }
+      if (post) {
+        try {
+          return new Response(null, { status: 303, headers: { location: `${env.PUBLIC_ORIGIN}/t/${await saveNight(env, v)}` } });
+        } catch (e) {
+          console.error("D1 write failed", e);
+          // Fall back to the stateless link only when it carries everything the imam typed.
+          const plain = validate(f);
+          if (typeof plain === "string" || v.questions?.length) return page("Tonight's Tarawih", home(q, "Couldn't save tonight's page. Please try again."), 503);
+          return new Response(null, { status: 302, headers: { location: canonicalUrl(env.PUBLIC_ORIGIN, plain) } });
+        }
       }
       return new Response(null, { status: 302, headers: { location: canonicalUrl(env.PUBLIC_ORIGIN, v) } });
     }

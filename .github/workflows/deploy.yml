@@ -17,10 +17,6 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          # deploy provisions the D1 database; the migration runs after (additive migrations only).
-          command: |
-            deploy
-            d1 migrations apply tonights-tarawih --remote
           # Copies the QF credentials from GitHub secrets into the Worker's secrets.
           secrets: |
             QF_CLIENT_ID

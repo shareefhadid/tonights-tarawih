@@ -11,8 +11,9 @@ QF_AUTH_BASE = "https://oauth2.quran.foundation"
 QF_API_BASE = "https://apis.quran.foundation"
 QF_TRANSLATION_ID = "20" # Sahih International (guess; the qf-probe workflow job confirms it)
 
-# Auto-provisioned by `wrangler deploy` (no id needed); schema in migrations/.
+# Created through the Cloudflare connector; ids are not secret. Schema in migrations/
 [[d1_databases]]
 binding = "DB"
 database_name = "tonights-tarawih"
+database_id = "1ddb7b61-2414-441d-adc5-ce5910b34999"
 migrations_dir = "migrations"

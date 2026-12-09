@@ -36,11 +36,22 @@ const spanText = (sp: Span) =>
 const ayahsText = (sp: Span) => (sp.from.a === sp.to.a ? `ayah ${sp.from.a}` : `ayahs ${sp.from.a}–${sp.to.a}`);
 
 export type Meta = { description?: string; url?: string; image?: string };
-function page(t: string, body: string, status = 200, cache = "no-store", meta: Meta = {}) {
+function page(t: string, body: string, status = 200, cache = "no-store", meta: Meta = {}, dock = "") {
   const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(t)}</title><meta property="og:title" content="${esc(t)}"><meta property="og:type" content="website"><meta property="og:site_name" content="Tonight's Tarawih">${meta.description ? `<meta name="description" content="${esc(meta.description)}"><meta property="og:description" content="${esc(meta.description)}">` : ""}${meta.url ? `<meta property="og:url" content="${esc(meta.url)}">` : ""}${meta.image ? `<meta property="og:image" content="${esc(meta.image)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">` : ""}<style>
 :root{color-scheme:light dark;--fg:#1b1b1b;--bg:#fbfaf7;--mut:#6b6b6b;--line:#e4e1da;--card:#f2efe8}
 @media (prefers-color-scheme:dark){:root{--fg:#ece9e2;--bg:#141414;--mut:#9a968e;--line:#2c2b29;--card:#1e1d1b}}
+:root{--shadow-color:220 30% 10%;--shadow-md:0 1px 2px hsl(var(--shadow-color)/.06),0 2px 4px hsl(var(--shadow-color)/.06),0 4px 8px hsl(var(--shadow-color)/.05),0 8px 16px hsl(var(--shadow-color)/.05),0 16px 32px hsl(var(--shadow-color)/.04)}
+@media (prefers-color-scheme:dark){:root{--shadow-color:0 0% 0%}}
+.top{display:flex;align-items:center;justify-content:space-between;padding:.25rem 0 .75rem;margin-bottom:.5rem;border-bottom:1px solid var(--line)}.top .brand{font-weight:700;text-decoration:none;letter-spacing:-.01em}.top a.cta{font-size:.9rem;color:var(--mut)}
+.ov{display:grid;gap:.5rem;margin:.75rem 0 1rem}.ov .facts{display:flex;flex-wrap:wrap;gap:.35rem}.pill{font-size:.85rem;padding:.15rem .6rem;border-radius:999px;background:var(--card)}
+.bar{position:relative;height:.45rem;border-radius:999px;background:var(--line);overflow:hidden}.bar i{position:absolute;top:0;bottom:0;border-radius:999px}.bar .done{left:0;background:var(--mut);opacity:.45}.bar .now{background:var(--fg)}
+.demos{display:grid;gap:.6rem}.demo{display:grid;gap:.1rem;padding:.8rem 1rem;border-radius:.6rem;background:var(--card);text-decoration:none;box-shadow:var(--shadow-md)}.demo span{color:var(--mut);font-size:.9rem}
+.chips{display:flex;gap:.4rem;overflow-x:auto;padding:.25rem 0 .5rem;margin:0 -1rem;padding-inline:1rem;scrollbar-width:none}.chips a{flex:none;font-size:.85rem;padding:.3rem .7rem;border:1px solid var(--line);border-radius:999px;text-decoration:none;white-space:nowrap}
+section{scroll-margin-top:1rem}h2,#share{scroll-margin-top:1rem}
+.dock{position:fixed;left:50%;bottom:calc(.75rem + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:.25rem;padding:.3rem;border-radius:999px;background:color-mix(in oklch,var(--bg) 62%,transparent);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);border:1px solid color-mix(in oklch,var(--fg) 12%,transparent);box-shadow:inset 0 1px 0 color-mix(in oklch,white 35%,transparent),var(--shadow-md);z-index:10}
+.dock a{font-size:.85rem;font-weight:600;padding:.5rem .85rem;border-radius:999px;text-decoration:none;transition:background-color 150ms cubic-bezier(0.16,1,0.3,1)}.dock a:active{background:color-mix(in oklch,var(--fg) 10%,transparent)}
+body.has-dock{padding-bottom:5.5rem}
 body{margin:0 auto;max-width:40rem;padding:1rem;font:16px/1.5 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
 h1{font-size:1.35rem;line-height:1.3;margin:.5rem 0}h2{font-size:1.2rem;line-height:1.3;margin:2rem 0 .75rem;padding-bottom:.4rem;border-bottom:2px solid var(--fg)}.mut{color:var(--mut)}a{color:inherit}
 .masjid{margin:0;font-weight:600;color:var(--mut)}
@@ -58,7 +69,7 @@ form input,form select,form textarea{font:inherit;width:100%;box-sizing:border-b
 form{display:grid;gap:1.1rem}form fieldset{border:0;padding:0;margin:0;display:grid;gap:.75rem}form fieldset.ref{grid-template-columns:minmax(0,1fr) 7rem;gap:.5rem}form legend{font-weight:600;margin-bottom:.4rem;font-size:1.05rem}form select{appearance:none;-webkit-appearance:none;padding-right:2.25rem;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:right 1.05rem center,right .75rem center;background-size:.3rem .3rem;background-repeat:no-repeat;text-overflow:ellipsis}form label{display:grid;gap:.25rem}.hint{font-size:.85rem;color:var(--mut)}
 button{font:inherit;font-weight:600;padding:.7rem 1rem;border:0;border-radius:.4rem;background:var(--fg);color:var(--bg)}.err{color:#b3261e}@media (prefers-color-scheme:dark){.err{color:#f2b8b5}}
 footer{margin-top:2rem;padding-top:1rem;border-top:1px solid var(--line);font-size:.85rem;color:var(--mut)}</style>
-<body>${body}<footer>Surah introductions and names: <a href="https://quran.foundation">Quran Foundation</a>. Themes, ruku' divisions and explanations (Al-Mukhtasar): <a href="https://qul.tarteel.ai">Quranic Universal Library (QUL)</a> by Tarteel.</footer>`;
+<body${dock ? ' class="has-dock"' : ""}><header class="top"><a class="brand" href="/">Tonight's Tarawih</a>${dock ? `<a class="cta" href="/">Make a page</a>` : ""}</header>${body}${dock}<footer>Surah introductions and names: <a href="https://quran.foundation">Quran Foundation</a>. Themes, ruku' divisions and explanations (Al-Mukhtasar): <a href="https://qul.tarteel.ai">Quranic Universal Library (QUL)</a> by Tarteel.</footer>`;
   return new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": cache } });
 }
 
@@ -116,6 +127,22 @@ const introBlock = (it: Intro) =>
 
 export type Extras = { masjid?: string; note?: string; questions?: string[]; intros?: Intro[]; url?: string };
 
+// First ayah of each juz (standard Hafs division).
+const JUZ = ["1:1","2:142","2:253","3:93","4:24","4:148","5:82","6:111","7:88","8:41","9:93","11:6","12:53","15:1","17:1","18:75","21:1","23:1","25:21","27:56","29:46","33:31","36:28","39:32","41:47","46:1","51:31","58:1","67:1","78:1"]
+  .map((k) => idx(parseRef(k)!));
+const juzOf = (i: number) => JUZ.filter((j) => j <= i).length;
+const TOTAL = AYAH_COUNTS.reduce((a, b) => a + b, 0);
+function overview(r: Range): string {
+  const lo = idx(r.from), hi = idx(r.to), j1 = juzOf(lo), j2 = juzOf(hi);
+  const pct = (n: number) => `${((n / TOTAL) * 100).toFixed(1)}%`;
+  const surahs = r.to.s - r.from.s + 1;
+  return `<div class="ov"><div class="facts"><span class="pill">Juz ${j1 === j2 ? j1 : `${j1}–${j2}`}</span><span class="pill">${r.count} ayah${r.count === 1 ? "" : "s"}</span><span class="pill">${surahs} surah${surahs === 1 ? "" : "s"}</span></div>
+<div class="bar" role="img" aria-label="Tonight ends ${Math.round(((hi + 1) / TOTAL) * 100)}% of the way through the Quran"><i class="done" style="width:${pct(lo)}"></i><i class="now" style="left:${pct(lo)};width:max(4px,${pct(hi - lo + 1)})"></i></div>
+<span class="hint">Tonight ends ${Math.round(((hi + 1) / TOTAL) * 100)}% of the way through the Quran.</span></div>`;
+}
+const DOCK = (x: { questions?: string[]; url?: string }) =>
+  `<nav class="dock" aria-label="On this page"><a href="#top">Top</a><a href="#sections">Sections</a>${x.questions?.length ? `<a href="#reflect">Reflect</a>` : ""}${x.url ? `<a href="#share">Share</a>` : ""}</nav>`;
+
 export function nightPage(r: Range, x: Extras = {}): string {
   const sp = (x: Span) => (x.from.s === x.to.s ? ayahsText(x) : spanText(x));
   let prev = 0;
@@ -123,13 +150,14 @@ export function nightPage(r: Range, x: Extras = {}): string {
     .map((g) => {
       const s = g.span.from.s, intro = s !== prev ? x.intros?.find((i) => i.s === s) : undefined;
       prev = s;
-      return `${intro ? introBlock(intro) : ""}<section><h3 class="sec">${esc(spanText(g.span))} <span class="mut">· ruku' ${g.n}</span></h3>${g.items
+      return `${intro ? introBlock(intro) : ""}<section id="s${idx(g.span.from)}"><h3 class="sec">${esc(spanText(g.span))} <span class="mut">· ruku' ${g.n}</span></h3>${g.items
         .map((it) => `<div class="th"><h4>${it.theme ? `${esc(it.theme)} <span class="mut">${sp(it.span)}</span>` : `<span class="mut">${sp(it.span)}</span>`}</h4>${summaryBlock(it.span)}</div>`)
         .join("")}</section>`;
     })
     .join("");
-  return `${x.masjid ? `<p class="masjid">${esc(x.masjid)}</p>` : ""}<h1>${esc(title(r))}</h1><p class="mut">${r.count} ayah${r.count === 1 ? "" : "s"}${x.url ? ` · <a href="#share">QR code and link</a>` : ""}</p>
-${x.note ? `<div class="imam"><b>From the imam</b><p>${esc(x.note)}</p></div>` : ""}<h2>What will be recited</h2>${groups}<p class="src">Explanations: Al-Mukhtasar (Abridged Explanation of the Quran), via QUL.</p>${x.questions?.length ? `<h2>Questions to reflect on</h2><ol class="qs">${x.questions.map((q) => `<li>${esc(q)}</li>`).join("")}</ol>` : ""}${x.url ? shareBlock(x.url) : ""}`;
+  const chips = buildTimeline(r).map((g) => `<a href="#s${idx(g.span.from)}">${esc(spanText(g.span))}</a>`).join("");
+  return `<div id="top">${x.masjid ? `<p class="masjid">${esc(x.masjid)}</p>` : ""}<h1>${esc(title(r))}</h1>${overview(r)}</div>
+${x.note ? `<div class="imam"><b>From the imam</b><p>${esc(x.note)}</p></div>` : ""}<h2 id="sections">What will be recited</h2><nav class="chips" aria-label="Sections">${chips}</nav>${groups}<p class="src">Explanations: Al-Mukhtasar (Abridged Explanation of the Quran), via QUL.</p>${x.questions?.length ? `<h2 id="reflect">Questions to reflect on</h2><ol class="qs">${x.questions.map((q) => `<li>${esc(q)}</li>`).join("")}</ol>` : ""}${x.url ? shareBlock(x.url) : ""}`;
 }
 
 /** "Al-Baqarah has 286 ayahs." for a well-formed ref whose ayah doesn't exist; null otherwise. */
@@ -183,6 +211,11 @@ const ayahOptions = (sel: string | null, blank?: string) => {
 // Narrows each ayah list to its surah; keeps the pick when it still exists, else the last ayah; "" (Just this ayah) stays.
 const formScript = `<script>(()=>{const C=${JSON.stringify(AYAH_COUNTS)};for(const p of["f","t"]){const s=document.querySelector("[name="+p+"s]"),a=document.querySelector("[name="+p+"a]");const fill=()=>{const n=C[s.value-1]||286,v=a.value,b=a.options[0]&&a.options[0].value===""?a.options[0].text:null;a.innerHTML=(b!==null?'<option value="">'+b+"</option>":"")+Array.from({length:n},(_,i)=>"<option>"+(i+1)+"</option>").join("");a.value=v===""&&b!==null?"":Math.min(+v||1,n)};s.addEventListener("change",fill);fill()}})()</script>`;
 
+const DEMOS: [string, string, string][] = [
+  ["from=1:1&to=2:141", "Night 1 · Juz 1", "Al-Fatihah 1 to Al-Baqarah 141"],
+  ["from=2:142&to=2:252", "Night 2 · Juz 2", "Al-Baqarah 142–252"],
+  ["from=2:253&to=3:92", "Night 3 · Juz 3", "Al-Baqarah 253 to Ali 'Imran 92"],
+];
 function home(q: URLSearchParams, error?: string): string {
   const val = (k: string) => esc(q.get(k) ?? "");
   const end = (p: "f" | "t", legend: string) => {
@@ -191,7 +224,7 @@ function home(q: URLSearchParams, error?: string): string {
 <label><span class="hint">Surah</span><select name="${p}s">${surahOptions(s)}</select></label>
 <label><span class="hint">Ayah</span><select name="${p}a">${ayahOptions(q.get(`${p}a`), p === "t" ? "—" : undefined)}</select></label></fieldset>`;
   };
-  return `<h1>Tonight's Tarawih</h1><p class="mut">Make a page and QR code that shows your congregation what will be recited tonight.</p>
+  return `<h1>Make tonight's page</h1><p class="mut">For imams and masjids: enter tonight's range and get a short link and QR code. Your congregation sees a summary of what will be recited, to read before or after salah.</p>
 ${error ? `<p class="err" role="alert">${esc(error)}</p>` : ""}<form action="/go" method="post">
 ${end("f", "Starts at")}${end("t", "Ends at")}<p class="hint" style="margin:-.6rem 0 0">Leave the end ayah as — for a single ayah.</p>
 <fieldset><legend>Optional</legend>
@@ -200,7 +233,7 @@ ${end("f", "Starts at")}${end("t", "Ends at")}<p class="hint" style="margin:-.6r
 <label>Questions to reflect on<textarea name="q" rows="3" placeholder="One per line, up to ${LIMITS.questions}">${val("q")}</textarea><span class="hint">Shown after the summary, for the congregation to think about.</span></label>
 </fieldset>
 <button type="submit">Make tonight's page</button></form>${formScript}
-<h2>Demo nights</h2><ul><li><a href="/n?from=1:1&to=2:141">Night 1 (juz 1)</a></li><li><a href="/n?from=2:142&to=2:252">Night 2 (juz 2)</a></li><li><a href="/n?from=2:253&to=3:92">Night 3 (juz 3)</a></li></ul>`;
+<h2>See what attendees get</h2><div class="demos">${DEMOS.map(([q, n, t]) => `<a class="demo" href="/n?${q}"><b>${n}</b><span>${t}</span></a>`).join("")}</div>`;
 }
 
 const ID_ALPHABET = "23456789abcdefghjkmnpqrstuvwxyz"; // 31 chars, no 0/1/i/l/o; lowercase so a typed link works
@@ -229,7 +262,7 @@ const description = (r: Range) => {
 const nightTitle = (v: Night) => (v.masjid ? `${v.masjid} · ` : "") + title(v.r);
 function renderNight(env: Env, v: Night, url: string, intros: Intro[] | null) {
   return page(nightTitle(v), nightPage(v.r, { masjid: v.masjid, note: v.note, questions: v.questions, intros: intros ?? [], url }), 200,
-    intros ? "public, max-age=3600" : "no-store", { description: description(v.r), url, image: `${env.PUBLIC_ORIGIN}/og.jpg` });
+    intros ? "public, max-age=3600" : "no-store", { description: description(v.r), url, image: `${env.PUBLIC_ORIGIN}/og.jpg` }, DOCK({ questions: v.questions, url }));
 }
 const notFound = (msg: string, status = 404) => page("Not found", `<h1>${esc(msg)}</h1><p><a href="/">Make a night's page</a></p>`, status);
 

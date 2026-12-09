@@ -13,13 +13,8 @@ jobs:
           [ -n "$ID" ] || { echo "::error::QF_CLIENT_ID secret is not set"; exit 1; }
           T=$(curl -sSf -u "$ID:$SECRET" -d 'grant_type=client_credentials&scope=content.quran.read' https://oauth2.quran.foundation/oauth2/token | jq -r .access_token)
           H=(-H "x-auth-token: $T" -H "x-client-id: $ID")
-          echo "== raw (default UA)"; curl -sS -o body.txt -w "%{http_code}\n" "${H[@]}" https://apis.quran.foundation/content/api/v4/chapters/1; head -c 300 body.txt; echo
-          echo "== raw (browser-like UA)"; curl -sS -o body.txt -w "%{http_code}\n" -A "tonights-tarawih/1.0" "${H[@]}" https://apis.quran.foundation/content/api/v4/chapters/1; head -c 300 body.txt; echo
-          echo "== token claims"; echo "$T" | cut -d. -f2 | tr "_-" "/+" | base64 -d 2>/dev/null | jq -c "{scp,scope,aud}" || true
-          echo "== 2:255 by_key"; curl -sSf "${H[@]}" "https://apis.quran.foundation/content/api/v4/verses/by_key/2:255?fields=text_uthmani&translations=20&words=false" | jq -c '{key:.verse.verse_key, ar:.verse.text_uthmani[0:40], tr:.verse.translations[0].text[0:120], rid:.verse.translations[0].resource_id, rname:.verse.translations[0].resource_name}'
-          echo "== chapter info 2"; curl -sS "${H[@]}" "https://apis.quran.foundation/content/api/v4/chapters/2/info" | jq -c '.chapter_info|{source,short_text:.short_text[0:300],len:(.text|length),text:.text[0:600]}'
-          echo "== tafsirs list"; curl -sS -w " %{http_code}" "${H[@]}" "https://apis.quran.foundation/content/api/v4/resources/tafsirs" | head -c 3000; echo
-          for t in 169 168 817 16; do echo "== tafsir $t 2:255"; curl -sS -w " %{http_code}" "${H[@]}" "https://apis.quran.foundation/content/api/v4/tafsirs/$t/by_ayah/2:255" | jq -Rc '.' | head -c 700; echo; done
-          echo "== chapters"; curl -sSf "${H[@]}" https://apis.quran.foundation/content/api/v4/chapters | jq -c '[.chapters[] | [.id, .name_simple, .name_arabic, .verses_count]]' > chapters.json; echo "CHAPTERS $(cat chapters.json)"
+          echo "== chapters revelation"; curl -sSf "${H[@]}" https://apis.quran.foundation/content/api/v4/chapters | jq -c '[.chapters[] | [.id, .revelation_place, .revelation_order]]' > chapters.json; echo "REVELATION $(cat chapters.json)"
+          echo "== verse fields sample"; curl -sSf "${H[@]}" "https://apis.quran.foundation/content/api/v4/verses/by_key/32:15" | jq -c '.verse | del(.words)'
+          echo "== sajdah scan"; for c in $(seq 1 114); do curl -sSf "${H[@]}" "https://apis.quran.foundation/content/api/v4/verses/by_chapter/$c?per_page=300&words=false" | jq -c '[.verses[] | select(.sajdah_number != null) | [.verse_key, .sajdah_number, (.sajdah_type // null)]]'; done | jq -sc 'add' > sajdah.json; echo "SAJDAH $(cat sajdah.json)"
       - uses: actions/upload-artifact@v4
         with: { name: chapters, path: chapters.json }

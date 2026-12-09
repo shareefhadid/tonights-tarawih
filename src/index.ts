@@ -60,7 +60,7 @@ h1{font-size:1.35rem;line-height:1.3;margin:.5rem 0}h2{font-size:1.2rem;line-hei
 .imam{background:var(--card);border-radius:.5rem;padding:.75rem 1rem;margin:1rem 0}.imam b{display:block;font-size:.8rem;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
 .imam p{margin:.25rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 details summary{cursor:pointer;font-weight:600;padding:.25rem 0;color:var(--mut);font-size:.9rem}details[open] summary{margin-bottom:.25rem}details p{margin:.5rem 0}
-.intro{background:var(--card);border-radius:.5rem;padding:.75rem 1rem;margin:0 0 1.25rem}.intro h3{margin:0 0 .25rem;font-size:1rem}.intro p{margin:.4rem 0}.src{font-size:.8rem;color:var(--mut)}
+.intro{background:var(--card);border-radius:.5rem;padding:.75rem 1rem;margin:0 0 1.25rem}details.intro{padding:.4rem 1rem;margin:0 0 .5rem}details.intro:not([open]) summary{margin:0}.intro h3{margin:0 0 .25rem;font-size:1rem}.intro p{margin:.4rem 0}.src{font-size:.8rem;color:var(--mut)}
 h3.sec{font-size:1.1rem;margin:1.5rem 0 .5rem}h3.sec .mut{font-weight:400;font-size:.9rem}.th{margin:0 0 1rem}.th h4{margin:0;font-size:1rem;line-height:1.35}.th h4 .mut{font-weight:400;font-size:.85rem;white-space:nowrap}.th>p{margin:.3rem 0}
 .tr{margin:0}
 ol{list-style:none;padding:0;margin:0}li.g{border-top:1px solid var(--line);padding:.75rem 0}li.g:first-child{border-top:0;padding-top:0}li.g>b{font-size:1.05rem}li.g ul{padding-left:1.1rem;margin:.3rem 0}
@@ -94,8 +94,8 @@ function qrSvg(url: string): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges" role="img" aria-label="QR code for this night's link"><rect width="${size}" height="${size}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
 }
 
-const shareBlock = (url: string, heading = "Share tonight's link", headingId: string | null = "share") =>
-  `<h2${headingId ? ` id="${headingId}"` : ""}>${heading}</h2><div class="share"><div class="qr">${qrSvg(url)}</div><a class="link" href="${esc(url)}">${esc(url)}</a><div class="btns"><button type="button" id="copy" hidden>Copy link</button><button type="button" id="native" hidden>Share…</button></div><p id="copied" role="status"></p></div>` +
+const shareBlock = (url: string, heading = "Share tonight's link") =>
+  `<h2>${heading}</h2><div class="share"><div class="qr">${qrSvg(url)}</div><a class="link" href="${esc(url)}">${esc(url)}</a><div class="btns"><button type="button" id="copy" hidden>Copy link</button><button type="button" id="native" hidden>Share…</button></div><p id="copied" role="status"></p></div>` +
   `<script>${copyJs("copy", ".share .link", "copied")}(()=>{const n=document.getElementById("native"),u=document.querySelector(".share .link").href;if(navigator.share){n.hidden=false;n.onclick=()=>navigator.share({title:document.title,url:u}).catch(()=>{})}})()</script>`;
 /** Shows a hidden copy button that copies an element's link or text, selecting it when the clipboard is unavailable. */
 const copyJs = (btn: string, sel: string, status: string) =>
@@ -144,12 +144,12 @@ const money = (n: number, cur: string) =>
 const hasCard = (p: Profile) => !!p && (!!p.donate_url || (p.goal ?? 0) > 0);
 /** Donation card: progress toward the goal and the app's one external link, labelled with where it goes. */
 const moreLink = (p: Profile) => `<a href="/m/${p.id}">More nights from ${esc(p.name)}</a>`;
-export function donateCard(p: Profile, o: { more?: boolean; heading?: boolean; headingId?: string | null } = {}): string {
+export function donateCard(p: Profile, o: { more?: boolean; heading?: boolean } = {}): string {
   const goal = p.goal ?? 0, raised = p.raised ?? 0;
   const pct = goal > 0 ? Math.min(100, Math.max(0, (raised / goal) * 100)) : 0;
   let host = "";
   try { host = new URL(p.donate_url).hostname; } catch {}
-  return `${o.heading === false ? "" : `<h2${o.headingId === null ? "" : ` id="${o.headingId ?? "donate"}"`}>Support ${esc(p.name)}</h2>`}<div class="give">${goal > 0 ? `<p class="amt"><b>${money(raised, p.currency)}</b> raised of ${money(goal, p.currency)}</p><div class="bar" role="img" aria-label="${Math.round(pct)}% of the goal"><i class="now" style="left:0;width:${pct.toFixed(1)}%"></i></div>` : ""}${
+  return `${o.heading === false ? "" : `<h2>Support ${esc(p.name)}</h2>`}<div class="give">${goal > 0 ? `<p class="amt"><b>${money(raised, p.currency)}</b> raised of ${money(goal, p.currency)}</p><div class="bar" role="img" aria-label="${Math.round(pct)}% of the goal"><i class="now" style="left:0;width:${pct.toFixed(1)}%"></i></div>` : ""}${
     host ? `<a class="btn" href="${esc(p.donate_url)}" target="_blank" rel="noopener noreferrer">Donate at ${esc(host)}</a>` : ""
   }${o.more ? moreLink(p) : ""}</div>`;
 }
@@ -171,7 +171,7 @@ type Tab = [id: string, label: string, html: string];
 // Shows one tab at a time; the hash picks it (a tab id, or any element inside one). Without JS every tab stays stacked.
 const tabsJs = `(()=>{const d=document.documentElement,T=[...document.querySelectorAll(".tab")],D=[...document.querySelectorAll(".dock a")],Y={};let cur;d.classList.add("tabs");` +
   `const show=t=>{if(cur)Y[cur.id]=scrollY;cur=t;T.forEach(x=>x.classList.toggle("on",x===t));D.forEach(a=>a.getAttribute("href")==="#"+t.id?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"))};` +
-  `const go=()=>{const h=decodeURIComponent(location.hash.slice(1)),el=h&&document.getElementById(h),t=el&&(el.classList.contains("tab")?el:el.closest(".tab"))||T[0];show(t);if(el&&el!==t)el.scrollIntoView();else scrollTo(0,Y[t.id]||0)};` +
+  `const go=()=>{const h=location.hash.slice(1),el=h&&document.getElementById(h),t=el&&(el.classList.contains("tab")?el:el.closest(".tab"))||T[0];show(t);if(el&&el!==t)el.scrollIntoView();else scrollTo(0,Y[t.id]||0)};` +
   `D.forEach(a=>a.addEventListener("click",e=>{const t=document.getElementById(a.getAttribute("href").slice(1));if(!t)return;e.preventDefault();if(t===cur){Y[t.id]=0;scrollTo(0,0);return}history.replaceState(null,"","#"+t.id);show(t);scrollTo(0,Y[t.id]||0)}));` +
   `addEventListener("hashchange",go);go()})()`;
 
@@ -185,16 +185,16 @@ export function nightPage(r: Range, x: Extras = {}): string {
     .join("");
   const chips = tl.map((g) => `<a href="#${secId(g)}">${esc(spanText(g.span))}</a>`).join("");
   const intros = x.intros ?? [], collapse = intros.length > 3;
-  const card = x.profile && hasCard(x.profile);
+  const pr = x.profile, card = pr && hasCard(pr);
   const tabs: Tab[] = [
     ["intro", "Intro", `<div id="top">${x.masjid ? `<p class="masjid">${esc(x.masjid)}</p>` : ""}<h1>${esc(title(r))}</h1>${overview(r)}</div>
 ${x.note ? `<div class="imam"><b>From the imam</b><p>${esc(x.note)}</p></div>` : ""}${intros.length ? `<h2>About tonight's surah${intros.length > 1 ? "s" : ""}</h2>${intros.map((it) => introBlock(it, collapse)).join("")}` : ""}${
-      x.profile && !card ? `<p>${moreLink(x.profile)}</p>` : ""}`],
+      pr && !card ? `<p>${moreLink(pr)}</p>` : ""}<p><a class="btn" href="#tafsir">Read what will be recited</a></p>`],
     ["tafsir", "Tafsir", `<h2 id="sections">What will be recited</h2><nav class="chips" aria-label="Sections">${chips}</nav>${groups}<p class="src">Explanations: Al-Mukhtasar (Abridged Explanation of the Quran), via QUL.</p>`],
   ];
   if (x.questions?.length) tabs.push(["reflect", "Reflect", `<h2>Questions to reflect on</h2><ol class="qs">${x.questions.map((q) => `<li>${esc(q)}</li>`).join("")}</ol>`]);
-  if (card) tabs.push(["donate", "Donate", donateCard(x.profile!, { more: true, headingId: null })]);
-  if (x.url) tabs.push(["share", "Share", shareBlock(x.url, undefined, null)]);
+  if (card) tabs.push(["donate", "Donate", donateCard(pr, { more: true })]);
+  if (x.url) tabs.push(["share", "Share", shareBlock(x.url)]);
   return tabs.map(([id, , h]) => `<section class="tab" id="${id}">${h}</section>`).join("") +
     `<nav class="dock" aria-label="Tonight's page">${tabs.map(([id, l]) => `<a href="#${id}">${l}</a>`).join("")}</nav><script>${tabsJs}</script>`;
 }

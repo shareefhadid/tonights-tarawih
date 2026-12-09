@@ -416,7 +416,7 @@ async function masjidRoutes(req: Request, env: Env, u: URL): Promise<Response> {
     });
     const [tonight, ...past] = items;
     const pub = `${env.PUBLIC_ORIGIN}/m/${p.id}`;
-    const body = `<h1>${esc(p.name)}</h1>${tonight ? `<h2>Latest night</h2><a class="demo" href="/t/${tonight.id}"><b>${esc(title(tonight.r))}</b><span>${tonight.r.count} ayah${tonight.r.count === 1 ? "" : "s"} · read the summary</span></a>` : `<p class="mut">No nights posted yet.</p>`}
+    const body = `<h1>${esc(p.name)}</h1>${tonight ? `<h2>Latest night</h2><a class="demo" href="/t/${tonight.id}"><b>${esc(title(tonight.r).replace(/^Tonight: /, ""))}</b><span>${tonight.r.count} ayah${tonight.r.count === 1 ? "" : "s"} · read the summary</span></a>` : `<p class="mut">No nights posted yet.</p>`}
 ${hasCard(p) ? donateCard(p) : ""}${past.length ? `<h2>Earlier nights</h2><div class="nights">${past.map((n) => `<a href="/t/${n.id}">${esc(title(n.r).replace(/^Tonight: /, ""))}</a>`).join("")}</div>` : ""}${shareBlock(pub, "Share this page")}`;
     return page(p.name, body, 200, "public, max-age=300", { description: `Tonight's Quran summary and past nights from ${p.name}.`, url: pub, image: `${env.PUBLIC_ORIGIN}/og.jpg` });
   } catch (err) {

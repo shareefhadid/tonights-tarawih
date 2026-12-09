@@ -196,7 +196,7 @@ describe("form, link and QR", () => {
   it("home page renders the form and demo links", async () => {
     const html = await (await worker.fetch(new Request("https://x.test/"), env)).text();
     expect(html).toContain('action="/go"');
-    expect(html).toContain("Night 3 (juz 3)");
+    expect(html).toContain("Night 3 · Juz 3");
   });
 });
 
@@ -207,14 +207,37 @@ describe("night page layout", () => {
   const html = nightPage(r, { intros: [{ s: 2, paras: ["Themes and purpose:", "INTRO2 ".repeat(20)], source: "Ibn Ashur" }], url: "https://x.test/n?from=1:1&to=2:141" });
   it("summaries come before the share block, and each intro sits before its surah's first section", () => {
     expect(html.indexOf("What will be recited")).toBeLessThan(html.indexOf('id="share"'));
-    expect(html.indexOf("About Al-Baqarah")).toBeLessThan(html.indexOf("Al-Baqarah 1–7"));
-    expect(html.indexOf("Al-Fatihah 1–7")).toBeLessThan(html.indexOf("About Al-Baqarah"));
+    expect(html.indexOf("About Al-Baqarah")).toBeLessThan(html.indexOf('<h3 class="sec">Al-Baqarah 1–7'));
+    expect(html.indexOf('<h3 class="sec">Al-Fatihah 1–7')).toBeLessThan(html.indexOf("About Al-Baqarah"));
+  });
+  it("overview shows juz, counts and progress; chips link to every section", () => {
+    expect(html).toContain('<span class="pill">Juz 1</span>');
+    expect(html).toContain('<span class="pill">148 ayahs</span>');
+    expect(html).toContain("Tonight ends 2% of the way through the Quran.");
+    const chips = html.match(/<a href="#s(\d+)">/g)!.map((a) => a.match(/\d+/)![0]);
+    for (const c of chips) expect(html).toContain(`<section id="s${c}">`);
+    expect(html).toMatch(/<nav class="dock"[^>]*><a href="#top">Top<\/a><a href="#sections">Sections<\/a><a href="#share">Share<\/a><\/nav>/);
     expect(html.match(/About Al-Baqarah/g)).toHaveLength(1);
   });
   it("has copy and share controls and no external links outside the footer", () => {
     expect(html).toContain('id="copy" hidden');
     expect(html).toContain('id="native" hidden');
     expect(html.split("<footer>")[0]).not.toMatch(/href="https?:\/\/(?!x\.test)/);
+  });
+});
+
+describe("overview edges", () => {
+  const R = (a: string, b: string) => makeRange(parseRef(a), parseRef(b)) as Exclude<ReturnType<typeof makeRange>, string>;
+  it("labels juz ranges and never says 0%", () => {
+    expect(nightPage(R("2:141", "2:142"))).toContain('<span class="pill">Juz 1–2</span>');
+    expect(nightPage(R("78:1", "114:6"))).toContain('<span class="pill">Juz 30</span>');
+    expect(nightPage(R("1:1", "1:7"))).toContain("Tonight ends 1% of the way");
+    expect(nightPage(R("78:1", "114:6"))).toContain("Tonight ends 100% of the way");
+  });
+  it("the dock links to Reflect when there are questions", () => {
+    const h = nightPage(R("1:1", "1:7"), { questions: ["q"] });
+    expect(h).toContain('href="#reflect"');
+    expect(h).toContain('id="reflect"');
   });
 });
 

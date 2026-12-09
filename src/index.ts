@@ -292,7 +292,7 @@ function home(q: URLSearchParams, error?: string, key?: Key, cont?: string): str
   const mode = (v: string, label: string) => `<label><input type="radio" name="sm" value="${v}"${sm === v ? " checked" : ""}>${label}</label>`;
   const juzSel = Array.from({ length: 30 }, (_, i) => `<option value="${i + 1}"${q.get("sj") === String(i + 1) ? " selected" : ""}>Juz ${i + 1}</option>`).join("");
   return `${key ? `<h2 id="post">Post tonight's page</h2><p class="mut">It gets its own short link and shows on your masjid page.</p>` : `<section class="hero"><h1>A short guide to tonight's Tarawih</h1><p>For imams: enter what you'll recite tonight and get a link and QR code to share with your congregation. They'll see what each surah is about and a simple explanation, to read before or after salah.</p></section>`}
-${error ? `<p class="err" role="alert">${esc(error)}</p>` : ""}<form class="night" action="/go" method="post">${key ? `<input type="hidden" name="mid" value="${esc(key.mid)}"><input type="hidden" name="k" value="${esc(key.k)}">` : ""}
+${error ? `<p class="err" role="alert">${esc(error)}</p>` : ""}<form class="night" action="/go" method="post" novalidate>${key ? `<input type="hidden" name="mid" value="${esc(key.mid)}"><input type="hidden" name="k" value="${esc(key.k)}">` : ""}
 <fieldset><legend>Where does tonight start?</legend>${cont ? `<p class="hint cont">${esc(cont)}</p>` : ""}
 <div class="seg" role="radiogroup">${mode("juz", "Juz")}${mode("page", "Page")}${mode("ayah", "Ayah")}</div>
 <label class="m-juz"><span class="hint">Juz</span><select name="sj">${juzSel}</select></label>

@@ -345,3 +345,55 @@ describe("edges", () => {
     expect((await worker.fetch(new Request("https://x.test/og.png"), env)).status).toBe(404);
   });
 });
+
+describe("sajdah and revelation", () => {
+  const R = (a: string, b: string) => makeRange(parseRef(a), parseRef(b)) as Exclude<ReturnType<typeof makeRange>, string>;
+  const card = (h: string) => h.match(/<div class="sajdah">.*?<\/div>/s)?.[0] ?? "";
+  it("data: 14 QF sajdah keys, 114 revelation rows with orders 1..114", async () => {
+    const { default: k } = await import("../data/sajdah.json");
+    const { default: rv } = await import("../data/revelation.json");
+    expect(k).toHaveLength(14);
+    for (const x of k as string[]) expect(parseRef(x)).not.toBeNull();
+    expect((rv as [number, string, number][]).map((r) => r[2]).sort((a, b) => a - b)).toEqual(Array.from({ length: 114 }, (_, i) => i + 1));
+  });
+  it("edges: 7:1–205 has nothing, 7:206–8:5 has card, pill and badge", () => {
+    const none = nightPage(R("7:1", "7:205"));
+    expect(none).not.toContain('class="sajdah"');
+    expect(none).not.toContain(">Sajdah<");
+    expect(none).not.toContain('class="badge"');
+    const h = nightPage(R("7:206", "8:5"));
+    expect(card(h)).toContain("Al-A&#39;raf 206");
+    expect(card(h)).toContain("straight down to sujud");
+    expect(card(h)).not.toMatch(/\bwill\b/);
+    expect(h).toContain('<span class="pill">Sajdah</span>');
+    expect(h).toContain('<span class="badge">Sajdah · ayah 206</span>');
+  });
+  it("lists several in order, and a single ayah on a sajdah", () => {
+    expect(card(nightPage(R("78:1", "114:6")))).toMatch(/Al-Inshiqaq 21, Al-&#39;Alaq 19/);
+    expect(card(nightPage(R("32:15", "32:15")))).toContain("As-Sajdah 15");
+  });
+  it("Al-Hajj 77 alone triggers the card with the note, instruction, pill and its own badge", () => {
+    const both = card(nightPage(R("22:1", "22:78")));
+    expect(both).toContain("Al-Hajj 18");
+    expect(both).toContain("Many imams also prostrate at Al-Hajj 77");
+    const h = nightPage(R("22:19", "22:78"));
+    expect(card(h)).toContain("Many imams prostrate at Al-Hajj 77");
+    expect(card(h)).toContain("straight down to sujud");
+    expect(card(h)).not.toContain("Al-Hajj 18");
+    expect(h).toContain('<span class="pill">Sajdah</span>');
+    expect(h).toContain("Sajdah for some imams · ayah 77");
+    expect(h).not.toContain('<span class="badge">Sajdah · ayah');
+  });
+  it("ordinals", async () => {
+    const { revealed } = await import("../src/index");
+    expect([68, 73, 93, 92, 103, 112].map((s) => revealed(s).order)).toEqual(["2nd", "3rd", "11th", "9th", "13th", "22nd"]);
+  });
+  it("intro tags: place and ordinal", () => {
+    const i = (s: number) => ({ s, paras: ["P ".repeat(40)], source: "S" });
+    const h = nightPage(R("2:1", "2:5"), { intros: [i(2)] });
+    expect(h).toContain("Medinan · 87th revealed");
+    expect(nightPage(R("96:1", "96:5"), { intros: [i(96)] })).toContain("Meccan · 1st revealed");
+    const amma = nightPage(R("78:1", "114:6"), { intros: Array.from({ length: 37 }, (_, k) => i(78 + k)) });
+    expect(amma.match(/<summary>About [^<]+<span class="mut">· (Meccan|Medinan)<\/span>/g)).toHaveLength(37);
+  });
+});

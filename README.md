@@ -13,4 +13,6 @@ Local D1: run `npx wrangler d1 migrations apply tonights-tarawih --local` once b
   - `chapters.json`: `[id, name_simple, name_arabic, verses_count]` for each surah, from the Quran Foundation chapters endpoint.
   - `mukhtasar.json`: QUL tafsir 266 (Al-Mukhtasar, English), JSON keyed by `s:a`.
 
-Data sources: [Quranic Universal Library](https://qul.tarteel.ai) (themes, ruku' and Al-Mukhtasar explanations) and [Quran Foundation](https://quran.foundation) (surah names; surah introductions fetched at runtime). The plan is in the project files (`plan/v1-plan.md`).
+Data sources: [Quranic Universal Library](https://qul.tarteel.ai) (themes, ruku' and Al-Mukhtasar explanations) and [Quran Foundation](https://quran.foundation) (surah names, revelation order and sajdah ayahs; surah introductions fetched at runtime). The plan is in the project files (`plan/v1-plan.md`).
+
+`data/sajdah.json` and `data/revelation.json` are maintained by hand (build-data doesn't touch them): run the QF probe workflow and copy the keys from its SAJDAH line and the rows from its REVELATION line (sajdah_type was null for all 14). Al-Hajj 77 is added in code, not data.

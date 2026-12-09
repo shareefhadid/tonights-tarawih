@@ -216,12 +216,28 @@ describe("night page layout", () => {
     expect(html).toContain("Tonight ends 2% of the way through the Quran.");
     const chips = html.match(/<a href="#s(\d+)">/g)!.map((a) => a.match(/\d+/)![0]);
     for (const c of chips) expect(html).toContain(`<section id="s${c}">`);
+    expect(html).toMatch(/<nav class="dock"[^>]*><a href="#top">Top<\/a><a href="#sections">Sections<\/a><a href="#share">Share<\/a><\/nav>/);
     expect(html.match(/About Al-Baqarah/g)).toHaveLength(1);
   });
   it("has copy and share controls and no external links outside the footer", () => {
     expect(html).toContain('id="copy" hidden');
     expect(html).toContain('id="native" hidden');
     expect(html.split("<footer>")[0]).not.toMatch(/href="https?:\/\/(?!x\.test)/);
+  });
+});
+
+describe("overview edges", () => {
+  const R = (a: string, b: string) => makeRange(parseRef(a), parseRef(b)) as Exclude<ReturnType<typeof makeRange>, string>;
+  it("labels juz ranges and never says 0%", () => {
+    expect(nightPage(R("2:141", "2:142"))).toContain('<span class="pill">Juz 1–2</span>');
+    expect(nightPage(R("78:1", "114:6"))).toContain('<span class="pill">Juz 30</span>');
+    expect(nightPage(R("1:1", "1:7"))).toContain("Tonight ends 1% of the way");
+    expect(nightPage(R("78:1", "114:6"))).toContain("Tonight ends 100% of the way");
+  });
+  it("the dock links to Reflect when there are questions", () => {
+    const h = nightPage(R("1:1", "1:7"), { questions: ["q"] });
+    expect(h).toContain('href="#reflect"');
+    expect(h).toContain('id="reflect"');
   });
 });
 

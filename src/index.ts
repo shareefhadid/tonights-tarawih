@@ -1,5 +1,5 @@
 import { makeRange, parseRef, type Range } from "./range";
-import { buildTimeline, type Span } from "./timeline";
+import { buildTimeline, type Group, type Span } from "./timeline";
 import { getSurahIntro, type QfEnv } from "./qf";
 import mukhtasar from "../data/mukhtasar.json";
 import names from "../data/surah-names.json";
@@ -36,22 +36,23 @@ const spanText = (sp: Span) =>
 const ayahsText = (sp: Span) => (sp.from.a === sp.to.a ? `ayah ${sp.from.a}` : `ayahs ${sp.from.a}–${sp.to.a}`);
 
 export type Meta = { description?: string; url?: string; image?: string };
-function page(t: string, body: string, status = 200, cache = "no-store", meta: Meta = {}, dock = "") {
+function page(t: string, body: string, status = 200, cache = "no-store", meta: Meta = {}) {
   const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(t)}</title><meta property="og:title" content="${esc(t)}"><meta property="og:type" content="website"><meta property="og:site_name" content="Tonight's Tarawih">${meta.description ? `<meta name="description" content="${esc(meta.description)}"><meta property="og:description" content="${esc(meta.description)}">` : ""}${meta.url ? `<meta property="og:url" content="${esc(meta.url)}">` : ""}${meta.image ? `<meta property="og:image" content="${esc(meta.image)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">` : ""}<style>
 :root{color-scheme:light dark;--fg:#1b1b1b;--bg:#fbfaf7;--mut:#6b6b6b;--line:#e4e1da;--card:#f2efe8}
 @media (prefers-color-scheme:dark){:root{--fg:#ece9e2;--bg:#141414;--mut:#9a968e;--line:#2c2b29;--card:#1e1d1b}}
 :root{--shadow-color:220 30% 10%;--shadow-md:0 1px 2px hsl(var(--shadow-color)/.06),0 2px 4px hsl(var(--shadow-color)/.06),0 4px 8px hsl(var(--shadow-color)/.05),0 8px 16px hsl(var(--shadow-color)/.05),0 16px 32px hsl(var(--shadow-color)/.04)}
 @media (prefers-color-scheme:dark){:root{--shadow-color:0 0% 0%}}
-.top{display:flex;align-items:center;justify-content:space-between;padding:.25rem 0 .75rem;margin-bottom:.5rem;border-bottom:1px solid var(--line)}.top .brand{font-weight:700;text-decoration:none;letter-spacing:-.01em}.top a.cta{font-size:.9rem;color:var(--mut)}
+.top{display:flex;align-items:center;justify-content:space-between;padding:.25rem 0 .75rem;margin-bottom:.5rem;border-bottom:1px solid var(--line)}.top .brand{font-weight:700;text-decoration:none;letter-spacing:-.01em}
 .ov{display:grid;gap:.5rem;margin:.75rem 0 1rem}.ov .facts{display:flex;flex-wrap:wrap;gap:.35rem}.pill{font-size:.85rem;padding:.15rem .6rem;border-radius:999px;background:var(--card)}
 .bar{position:relative;height:.45rem;border-radius:999px;background:var(--line);overflow:hidden}.bar i{position:absolute;top:0;bottom:0;border-radius:999px}.bar .done{left:0;background:var(--mut);opacity:.45}.bar .now{background:var(--fg)}
 .demos{display:grid;gap:.6rem}.demo{display:grid;gap:.1rem;padding:.8rem 1rem;border-radius:.6rem;background:var(--card);text-decoration:none;box-shadow:var(--shadow-md)}.demo span{color:var(--mut);font-size:.9rem}
 .chips{display:flex;gap:.4rem;overflow-x:auto;padding:.25rem 0 .5rem;margin:0 -1rem;padding-inline:1rem;scrollbar-width:none}.chips a{flex:none;font-size:.85rem;padding:.3rem .7rem;border:1px solid var(--line);border-radius:999px;text-decoration:none;white-space:nowrap}
-section{scroll-margin-top:1rem}h2,#share{scroll-margin-top:1rem}
+h2,section{scroll-margin-top:1rem}
 .dock{position:fixed;left:50%;bottom:calc(.75rem + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:.25rem;padding:.3rem;border-radius:999px;background:color-mix(in oklch,var(--bg) 62%,transparent);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);border:1px solid color-mix(in oklch,var(--fg) 12%,transparent);box-shadow:inset 0 1px 0 color-mix(in oklch,white 35%,transparent),var(--shadow-md);z-index:10}
 .dock a{font-size:.85rem;font-weight:600;padding:.5rem .85rem;border-radius:999px;text-decoration:none;transition:background-color 150ms cubic-bezier(0.16,1,0.3,1)}.dock a:active{background:color-mix(in oklch,var(--fg) 10%,transparent)}
-body.has-dock{padding-bottom:5.5rem}
+body:has(.dock){padding-bottom:5.5rem}html:has(.dock){scroll-padding-bottom:5rem}
+@media (min-width:40rem){.chips{flex-wrap:wrap;overflow:visible;margin:0;padding-inline:0}}
 body{margin:0 auto;max-width:40rem;padding:1rem;font:16px/1.5 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
 h1{font-size:1.35rem;line-height:1.3;margin:.5rem 0}h2{font-size:1.2rem;line-height:1.3;margin:2rem 0 .75rem;padding-bottom:.4rem;border-bottom:2px solid var(--fg)}.mut{color:var(--mut)}a{color:inherit}
 .masjid{margin:0;font-weight:600;color:var(--mut)}
@@ -69,7 +70,7 @@ form input,form select,form textarea{font:inherit;width:100%;box-sizing:border-b
 form{display:grid;gap:1.1rem}form fieldset{border:0;padding:0;margin:0;display:grid;gap:.75rem}form fieldset.ref{grid-template-columns:minmax(0,1fr) 7rem;gap:.5rem}form legend{font-weight:600;margin-bottom:.4rem;font-size:1.05rem}form select{appearance:none;-webkit-appearance:none;padding-right:2.25rem;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:right 1.05rem center,right .75rem center;background-size:.3rem .3rem;background-repeat:no-repeat;text-overflow:ellipsis}form label{display:grid;gap:.25rem}.hint{font-size:.85rem;color:var(--mut)}
 button{font:inherit;font-weight:600;padding:.7rem 1rem;border:0;border-radius:.4rem;background:var(--fg);color:var(--bg)}.err{color:#b3261e}@media (prefers-color-scheme:dark){.err{color:#f2b8b5}}
 footer{margin-top:2rem;padding-top:1rem;border-top:1px solid var(--line);font-size:.85rem;color:var(--mut)}</style>
-<body${dock ? ' class="has-dock"' : ""}><header class="top"><a class="brand" href="/">Tonight's Tarawih</a>${dock ? `<a class="cta" href="/">Make a page</a>` : ""}</header>${body}${dock}<footer>Surah introductions and names: <a href="https://quran.foundation">Quran Foundation</a>. Themes, ruku' divisions and explanations (Al-Mukhtasar): <a href="https://qul.tarteel.ai">Quranic Universal Library (QUL)</a> by Tarteel.</footer>`;
+<body><header class="top"><a class="brand" href="/">Tonight's Tarawih</a></header>${body}<footer>Surah introductions and names: <a href="https://quran.foundation">Quran Foundation</a>. Themes, ruku' divisions and explanations (Al-Mukhtasar): <a href="https://qul.tarteel.ai">Quranic Universal Library (QUL)</a> by Tarteel.</footer>`;
   return new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": cache } });
 }
 
@@ -134,30 +135,31 @@ const juzOf = (i: number) => JUZ.filter((j) => j <= i).length;
 const TOTAL = AYAH_COUNTS.reduce((a, b) => a + b, 0);
 function overview(r: Range): string {
   const lo = idx(r.from), hi = idx(r.to), j1 = juzOf(lo), j2 = juzOf(hi);
-  const pct = (n: number) => `${((n / TOTAL) * 100).toFixed(1)}%`;
+  const pct = (n: number) => `${((n / TOTAL) * 100).toFixed(1)}%`, endPct = hi + 1 === TOTAL ? "100" : Math.min(99, Math.max(1, Math.round(((hi + 1) / TOTAL) * 100))).toString();
   const surahs = r.to.s - r.from.s + 1;
   return `<div class="ov"><div class="facts"><span class="pill">Juz ${j1 === j2 ? j1 : `${j1}–${j2}`}</span><span class="pill">${r.count} ayah${r.count === 1 ? "" : "s"}</span><span class="pill">${surahs} surah${surahs === 1 ? "" : "s"}</span></div>
-<div class="bar" role="img" aria-label="Tonight ends ${Math.round(((hi + 1) / TOTAL) * 100)}% of the way through the Quran"><i class="done" style="width:${pct(lo)}"></i><i class="now" style="left:${pct(lo)};width:max(4px,${pct(hi - lo + 1)})"></i></div>
-<span class="hint">Tonight ends ${Math.round(((hi + 1) / TOTAL) * 100)}% of the way through the Quran.</span></div>`;
+<div class="bar" aria-hidden="true"><i class="done" style="width:${pct(lo)}"></i><i class="now" style="left:min(${pct(lo)},calc(100% - 4px));width:max(4px,${pct(hi - lo + 1)})"></i></div>
+<span class="hint">Tonight ends ${endPct}% of the way through the Quran.</span></div>`;
 }
-const DOCK = (x: { questions?: string[]; url?: string }) =>
+const dock = (x: { questions?: string[]; url?: string }) =>
   `<nav class="dock" aria-label="On this page"><a href="#top">Top</a><a href="#sections">Sections</a>${x.questions?.length ? `<a href="#reflect">Reflect</a>` : ""}${x.url ? `<a href="#share">Share</a>` : ""}</nav>`;
 
 export function nightPage(r: Range, x: Extras = {}): string {
   const sp = (x: Span) => (x.from.s === x.to.s ? ayahsText(x) : spanText(x));
   let prev = 0;
-  const groups = buildTimeline(r)
+  const tl = buildTimeline(r), secId = (g: Group) => `s${idx(g.span.from)}`;
+  const groups = tl
     .map((g) => {
       const s = g.span.from.s, intro = s !== prev ? x.intros?.find((i) => i.s === s) : undefined;
       prev = s;
-      return `${intro ? introBlock(intro) : ""}<section id="s${idx(g.span.from)}"><h3 class="sec">${esc(spanText(g.span))} <span class="mut">· ruku' ${g.n}</span></h3>${g.items
+      return `${intro ? introBlock(intro) : ""}<section id="${secId(g)}"><h3 class="sec">${esc(spanText(g.span))} <span class="mut">· ruku' ${g.n}</span></h3>${g.items
         .map((it) => `<div class="th"><h4>${it.theme ? `${esc(it.theme)} <span class="mut">${sp(it.span)}</span>` : `<span class="mut">${sp(it.span)}</span>`}</h4>${summaryBlock(it.span)}</div>`)
         .join("")}</section>`;
     })
     .join("");
-  const chips = buildTimeline(r).map((g) => `<a href="#s${idx(g.span.from)}">${esc(spanText(g.span))}</a>`).join("");
+  const chips = tl.map((g) => `<a href="#${secId(g)}">${esc(spanText(g.span))}</a>`).join("");
   return `<div id="top">${x.masjid ? `<p class="masjid">${esc(x.masjid)}</p>` : ""}<h1>${esc(title(r))}</h1>${overview(r)}</div>
-${x.note ? `<div class="imam"><b>From the imam</b><p>${esc(x.note)}</p></div>` : ""}<h2 id="sections">What will be recited</h2><nav class="chips" aria-label="Sections">${chips}</nav>${groups}<p class="src">Explanations: Al-Mukhtasar (Abridged Explanation of the Quran), via QUL.</p>${x.questions?.length ? `<h2 id="reflect">Questions to reflect on</h2><ol class="qs">${x.questions.map((q) => `<li>${esc(q)}</li>`).join("")}</ol>` : ""}${x.url ? shareBlock(x.url) : ""}`;
+${x.note ? `<div class="imam"><b>From the imam</b><p>${esc(x.note)}</p></div>` : ""}<h2 id="sections">What will be recited</h2><nav class="chips" aria-label="Sections">${chips}</nav>${groups}<p class="src">Explanations: Al-Mukhtasar (Abridged Explanation of the Quran), via QUL.</p>${x.questions?.length ? `<h2 id="reflect">Questions to reflect on</h2><ol class="qs">${x.questions.map((q) => `<li>${esc(q)}</li>`).join("")}</ol>` : ""}${x.url ? shareBlock(x.url) : ""}${dock(x)}`;
 }
 
 /** "Al-Baqarah has 286 ayahs." for a well-formed ref whose ayah doesn't exist; null otherwise. */
@@ -262,7 +264,7 @@ const description = (r: Range) => {
 const nightTitle = (v: Night) => (v.masjid ? `${v.masjid} · ` : "") + title(v.r);
 function renderNight(env: Env, v: Night, url: string, intros: Intro[] | null) {
   return page(nightTitle(v), nightPage(v.r, { masjid: v.masjid, note: v.note, questions: v.questions, intros: intros ?? [], url }), 200,
-    intros ? "public, max-age=3600" : "no-store", { description: description(v.r), url, image: `${env.PUBLIC_ORIGIN}/og.jpg` }, DOCK({ questions: v.questions, url }));
+    intros ? "public, max-age=3600" : "no-store", { description: description(v.r), url, image: `${env.PUBLIC_ORIGIN}/og.jpg` });
 }
 const notFound = (msg: string, status = 404) => page("Not found", `<h1>${esc(msg)}</h1><p><a href="/">Make a night's page</a></p>`, status);
 

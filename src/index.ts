@@ -1,4 +1,4 @@
-import { makeRange, parseRef, type Range } from "./range";
+import { AMOUNTS, formModes, juzOf, makeRange, TOTAL, parseRef, resolveForm, type Range } from "./range";
 import { buildTimeline, type Group, type Span } from "./timeline";
 import { getSurahIntro, type QfEnv } from "./qf";
 import mukhtasar from "../data/mukhtasar.json";
@@ -6,7 +6,7 @@ import names from "../data/surah-names.json";
 import sajdahKeys from "../data/sajdah.json";
 import revelation from "../data/revelation.json";
 import { encode } from "uqr";
-import { AYAH_COUNTS, idx } from "./quran";
+import { AYAH_COUNTS, fromIdx, idx } from "./quran";
 
 export interface Env extends QfEnv { PUBLIC_ORIGIN: string; DB: D1Database }
 
@@ -73,12 +73,17 @@ ol.qs{list-style:decimal;padding-left:1.4rem}ol.qs li{margin:.4rem 0;overflow-wr
 .share{display:flex;flex-direction:column;gap:.75rem;align-items:flex-start}.qr{width:min(220px,60vw);background:#fff;padding:.5rem;border-radius:.5rem}.qr svg{display:block;width:100%;height:auto}
 .share .link{word-break:break-all;font-size:.9rem}.btns{display:flex;gap:.5rem}.btns button{padding:.55rem 1rem;cursor:pointer}#copied{margin:0;min-height:1.2em;font-size:.9rem}
 form input,form select,form textarea{font:inherit;width:100%;box-sizing:border-box;padding:.5rem;border:1px solid var(--line);border-radius:.4rem;background:var(--bg);color:var(--fg)}
-form textarea{resize:none;field-sizing:content;min-height:4.5rem;max-height:16rem}form{display:grid;gap:1.1rem}form fieldset{border:0;padding:0;margin:0;display:grid;gap:.75rem}form fieldset.ref{grid-template-columns:minmax(0,1fr) 7rem;gap:.5rem}form legend{font-weight:600;margin-bottom:.4rem;font-size:1.05rem}form select{appearance:none;-webkit-appearance:none;padding-right:2.25rem;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:right 1.05rem center,right .75rem center;background-size:.3rem .3rem;background-repeat:no-repeat;text-overflow:ellipsis}form label{display:grid;gap:.25rem}.hint{font-size:.85rem;color:var(--mut)}
+form textarea{resize:none;field-sizing:content;min-height:4.5rem;max-height:16rem}form{display:grid;gap:1.1rem}form fieldset{border:0;padding:0;margin:0;display:grid;gap:.75rem}.ref{display:grid;grid-template-columns:minmax(0,1fr) 7rem;gap:.5rem}form legend{font-weight:600;margin-bottom:.4rem;font-size:1.05rem}form select{appearance:none;-webkit-appearance:none;padding-right:2.25rem;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:right 1.05rem center,right .75rem center;background-size:.3rem .3rem;background-repeat:no-repeat;text-overflow:ellipsis}form label{display:grid;gap:.25rem}.hint{font-size:.85rem;color:var(--mut)}
 button{font:inherit;font-weight:600;padding:.7rem 1rem;border:0;border-radius:.4rem;background:var(--fg);color:var(--bg)}.err{color:#b3261e}@media (prefers-color-scheme:dark){.err{color:#f2b8b5}}
 .give{display:grid;gap:.6rem;background:var(--card);border-radius:.6rem;padding:1rem;box-shadow:var(--shadow-md)}.give .amt{margin:0}.give .bar{height:.6rem}.give .bar .now{background:#2e7d4f}
 .btn{display:inline-block;justify-self:start;font-weight:600;padding:.65rem 1rem;border-radius:.4rem;background:var(--fg);color:var(--bg);text-decoration:none}
 .priv{border:2px dashed var(--line);border-radius:.6rem;padding:.75rem 1rem}.priv code{word-break:break-all;font-size:.85rem}.nights{display:grid;gap:.5rem}
 .sajdah{background:var(--card);border-left:3px solid var(--fg);border-radius:.5rem;padding:.75rem 1rem;margin:1rem 0}.sajdah b{display:block}.sajdah p{margin:.3rem 0 0}.badge{display:inline-block;font-size:.75rem;font-weight:600;padding:.05rem .5rem;border:1px solid var(--fg);border-radius:999px;white-space:nowrap;vertical-align:.1em}.rev{margin:-.1rem 0 .25rem;font-size:.85rem;color:var(--mut)}
+.hero h1{font-size:clamp(1.6rem,1.2rem + 2vw,2.1rem);line-height:1.15;letter-spacing:-.015em;margin:.75rem 0 .5rem}.hero p{margin:0 0 1.25rem;font-size:1.05rem;color:var(--mut)}
+form.night{background:var(--card);padding:1.1rem;border-radius:.75rem;box-shadow:var(--shadow-md)}form.night button{width:100%}form.night details fieldset{margin-top:.75rem}
+.seg{display:flex;gap:.25rem;padding:.25rem;border-radius:999px;background:var(--bg);border:1px solid var(--line)}.seg label{flex:1;display:flex;align-items:center;justify-content:center;padding:.45rem .4rem;border-radius:999px;font-weight:600;font-size:.9rem;cursor:pointer;transition:background-color 150ms cubic-bezier(0.16,1,0.3,1)}.seg input{position:absolute;opacity:0;pointer-events:none}.seg label:has(:checked){background:var(--fg);color:var(--bg)}.seg label:has(:focus-visible){outline:2px solid var(--fg);outline-offset:2px}@supports not selector(:has(*)){.seg input{position:static;opacity:1;margin-right:.35rem}}
+form.night:has([name=sm][value=juz]:checked) :is(.m-page,.m-ayah),form.night:has([name=sm][value=page]:checked) :is(.m-juz,.m-ayah),form.night:has([name=sm][value=ayah]:checked) :is(.m-juz,.m-page){display:none}form.night:not(:has(option[value=end]:checked)) .m-end{display:none}.m-end{display:grid;gap:.35rem}.cont{margin:0}
+.give>span{color:var(--mut)}h2+.demos{margin-bottom:1.5rem}
 footer{margin-top:2rem;padding-top:1rem;border-top:1px solid var(--line);font-size:.85rem;color:var(--mut)}</style>
 <body><header class="top"><a class="brand" href="/">Tonight's Tarawih</a></header>${body}<footer>Surah introductions, names, revelation order and sajdah ayahs: <a href="https://quran.foundation">Quran Foundation</a>. Themes, ruku' divisions and explanations (Al-Mukhtasar): <a href="https://qul.tarteel.ai">Quranic Universal Library (QUL)</a> by Tarteel.</footer>`;
   return new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": cache, ...(NOINDEX ? { "x-robots-tag": "noindex" } : {}) } });
@@ -180,10 +185,6 @@ export function donateCard(p: Profile, o: { more?: boolean; heading?: boolean } 
 }
 
 // First ayah of each juz (standard Hafs division).
-const JUZ = ["1:1","2:142","2:253","3:93","4:24","4:148","5:82","6:111","7:88","8:41","9:93","11:6","12:53","15:1","17:1","18:75","21:1","23:1","25:21","27:56","29:46","33:31","36:28","39:32","41:47","46:1","51:31","58:1","67:1","78:1"]
-  .map((k) => idx(parseRef(k)!));
-const juzOf = (i: number) => JUZ.filter((j) => j <= i).length;
-const TOTAL = AYAH_COUNTS.reduce((a, b) => a + b, 0);
 function overview(r: Range): string {
   const lo = idx(r.from), hi = idx(r.to), j1 = juzOf(lo), j2 = juzOf(hi);
   const pct = (n: number) => `${((n / TOTAL) * 100).toFixed(1)}%`, endPct = hi + 1 === TOTAL ? "100" : Math.min(99, Math.max(1, Math.round(((hi + 1) / TOTAL) * 100))).toString();
@@ -282,25 +283,32 @@ const DEMOS: [string, string, string][] = [
   ["from=2:253&to=3:92", "Night 3 · Juz 3", "Al-Baqarah 253 to Ali 'Imran 92"],
 ];
 type Key = { mid: string; k: string };
-function home(q: URLSearchParams, error?: string, key?: Key): string {
+function home(q: URLSearchParams, error?: string, key?: Key, cont?: string): string {
   const val = (k: string) => esc(q.get(k) ?? "");
-  const end = (p: "f" | "t", legend: string) => {
-    const s = q.get(`${p}s`) ?? (p === "f" ? "1" : null);
-    return `<fieldset class="ref"><legend>${legend}</legend>
-<label><span class="hint">Surah</span><select name="${p}s">${surahOptions(s)}</select></label>
-<label><span class="hint">Ayah</span><select name="${p}a">${ayahOptions(q.get(`${p}a`), p === "t" ? "—" : undefined)}</select></label></fieldset>`;
-  };
-  return `${key ? `<h2 id="post">Post tonight's page</h2><p class="mut">It gets its own short link and shows on your masjid page and donation card.</p>` : `<h1>Make tonight's page</h1><p class="mut">For imams and masjids: enter tonight's range and get a short link and QR code. Your congregation sees a summary of what will be recited, to read before or after salah.</p>`}
-${error ? `<p class="err" role="alert">${esc(error)}</p>` : ""}<form action="/go" method="post">${key ? `<input type="hidden" name="mid" value="${esc(key.mid)}"><input type="hidden" name="k" value="${esc(key.k)}">` : ""}
-${end("f", "Starts at")}${end("t", "Ends at")}<p class="hint" style="margin:-.6rem 0 0">Leave the end ayah as — for a single ayah.</p>
-<fieldset><legend>Optional</legend>
+  const { sm, amt } = formModes(q);
+  const ref = (p: "f" | "t", cls: string) => `<div class="ref ${cls}">
+<label><span class="hint">Surah</span><select name="${p}s">${surahOptions(q.get(`${p}s`) ?? "1")}</select></label>
+<label><span class="hint">Ayah</span><select name="${p}a">${ayahOptions(q.get(`${p}a`), p === "t" ? "—" : undefined)}</select></label></div>`;
+  const mode = (v: string, label: string) => `<label><input type="radio" name="sm" value="${v}"${sm === v ? " checked" : ""}>${label}</label>`;
+  const juzSel = Array.from({ length: 30 }, (_, i) => `<option value="${i + 1}"${q.get("sj") === String(i + 1) ? " selected" : ""}>Juz ${i + 1}</option>`).join("");
+  return `${key ? `<h2 id="post">Post tonight's page</h2><p class="mut">It gets its own short link and shows on your masjid page.</p>` : `<section class="hero"><h1>A short guide to tonight's Tarawih</h1><p>For imams: enter what you'll recite tonight and get a link and QR code to share with your congregation. They'll see what each surah is about and a simple explanation, to read before or after salah.</p></section>`}
+${error ? `<p class="err" role="alert">${esc(error)}</p>` : ""}<form class="night" action="/go" method="post" novalidate>${key ? `<input type="hidden" name="mid" value="${esc(key.mid)}"><input type="hidden" name="k" value="${esc(key.k)}">` : ""}
+<fieldset><legend>Where does tonight start?</legend>${cont ? `<p class="hint cont">${esc(cont)}</p>` : ""}
+<div class="seg" role="radiogroup">${mode("juz", "Juz")}${mode("page", "Page")}${mode("ayah", "Ayah")}</div>
+<label class="m-juz"><span class="hint">Juz</span><select name="sj">${juzSel}</select></label>
+<label class="m-page"><span class="hint">Page number (1–604, Madani mushaf)</span><input type="number" name="sp" inputmode="numeric" value="${esc(q.get("sp") ?? "1")}"></label>
+${ref("f", "m-ayah")}</fieldset>
+<fieldset><legend>How much will be recited?</legend>
+<select name="amt" aria-label="How much will be recited">${AMOUNTS.map(([v, , l]) => `<option value="${v}"${amt === v ? " selected" : ""}>${l}</option>`).join("")}</select>
+<div class="m-end"><span class="hint">Last ayah (choose — to read only the starting ayah)</span>${ref("t", "")}</div></fieldset>
+<details class="opt"${q.get("m") || q.get("note") || q.get("q") ? " open" : ""}><summary>Add ${key ? "" : "your masjid's name, "}a note or questions (optional)</summary><fieldset>
 ${key ? "" : `<label>Masjid name<input name="m" maxlength="${LIMITS.name}" placeholder="e.g. Masjid Al-Noor" value="${val("m")}"></label>`}
 <label>Note from the imam<textarea name="note" rows="3" maxlength="${LIMITS.longNote}" placeholder="e.g. Tonight we finish Al-Baqarah.">${val("note")}</textarea><span class="hint">Up to ${LIMITS.longNote} characters.</span></label>
-<label>Questions to reflect on<textarea name="q" rows="3" placeholder="One per line, up to ${LIMITS.questions}">${val("q")}</textarea><span class="hint">Shown after the summary, for the congregation to think about.</span></label>
-</fieldset>
-<button type="submit">Make tonight's page</button></form>${formScript}${key ? "" : `
-<p class="mut">Run a masjid? <a href="/m">Make a masjid page</a> to post each night and show your donation goal.</p>
-<h2>See what attendees get</h2><div class="demos">${DEMOS.map(([q, n, t]) => `<a class="demo" href="/n?${q}"><b>${n}</b><span>${t}</span></a>`).join("")}</div>`}`;
+<label>Questions to reflect on<textarea name="q" rows="3" placeholder="One per line, up to ${LIMITS.questions}">${val("q")}</textarea><span class="hint">Shown after the explanation, for people to think about.</span></label>
+</fieldset></details>
+<button type="submit">${key ? "Post tonight's page" : "Make tonight's page"}</button></form>${formScript}${key ? "" : `
+<h2>See an example</h2><div class="demos">${DEMOS.map(([q, n, t]) => `<a class="demo" href="/n?${q}"><b>${n}</b><span>${t}</span></a>`).join("")}</div>
+<div class="give"><b>Run a masjid?</b><span>Make a free masjid page: post each night in seconds (it picks up where the last night ended), keep past nights in one place, and show your donation goal.</span><a class="btn" href="/m">Make a masjid page</a></div>`}`;
 }
 
 const ID_ALPHABET = "23456789abcdefghjkmnpqrstuvwxyz"; // 31 chars, no 0/1/i/l/o; lowercase so a typed link works
@@ -325,9 +333,9 @@ const saveNight = (env: Env, v: Night) =>
         .bind(id, ref(v.r.from), ref(v.r.to), v.masjid, v.note, (v.questions ?? []).join("\n"), Date.now(), v.masjidId ?? null).run());
 
 const description = (r: Range) => {
-  const themes = buildTimeline(r).flatMap((g) => g.items.map((it) => it.theme).filter(Boolean)).slice(0, 3);
-  const d = `${r.count} ayah${r.count === 1 ? "" : "s"}${themes.length ? `: ${themes.join(" · ")}` : ""}`;
-  return d.length > 200 ? d.slice(0, 197) + "…" : d;
+  const themes = buildTimeline(r).flatMap((g) => g.items.map((it) => it.theme ?? "")).filter((t) => t && t.length <= 60).slice(0, 2);
+  const j1 = juzOf(idx(r.from)), j2 = juzOf(idx(r.to));
+  return `${r.count} ayah${r.count === 1 ? "" : "s"} · Juz ${j1 === j2 ? j1 : `${j1}–${j2}`}${themes.length ? ` · ${themes.join(" · ")}` : ""}`;
 };
 const nightTitle = (v: Night) => (v.masjid ? `${v.masjid} · ` : "") + title(v.r);
 function renderNight(env: Env, v: Night, url: string, intros: Intro[] | null, profile?: Profile) {
@@ -411,13 +419,28 @@ async function newMasjid(env: Env, m: MasjidForm): Promise<{ id: string; k: stri
   return { id, k };
 }
 
+/** Form defaults that continue after the masjid's latest night; none when there is no night, it ended the Quran, or D1 fails. */
+async function continuation(env: Env, mid: string): Promise<{ q: URLSearchParams; label: string } | null> {
+  try {
+    const n = await env.DB.prepare("SELECT to_ref FROM nights WHERE masjid_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 1").bind(mid).first<{ to_ref: string }>();
+    const last = parseRef(n?.to_ref);
+    if (!last || idx(last) + 1 >= TOTAL) return null;
+    const next = fromIdx(idx(last) + 1);
+    return { q: new URLSearchParams({ sm: "ayah", fs: String(next.s), fa: String(next.a), amt: "p20" }), label: `Continues after your last night, which ended at ${nm(last.s)} ${last.a}.` };
+  } catch (e) {
+    console.error("D1 read failed", e);
+    return null;
+  }
+}
+
 /** On a failed save the details form comes first, refilled with what was typed. */
-function editPage(env: Env, p: Profile, k: string, saved?: string, failed?: { error: string; q: URLSearchParams }): Response {
+async function editPage(env: Env, p: Profile, k: string, saved?: string, failed?: { error: string; q: URLSearchParams }): Promise<Response> {
+  const c = await continuation(env, p.id);
   const self = `/m/${p.id}/edit/${k}`, pub = `${env.PUBLIC_ORIGIN}/m/${p.id}`;
   const details = `<h2 id="profile">Masjid details</h2>${profileForm(self, failed?.q ?? profileQuery(p), "Save details", failed?.error)}`;
   const body = `<h1>${esc(p.name)}</h1>${saved ? `<p role="status"><b>${esc(saved)}</b></p>` : ""}
 <div class="priv"><b>This is your private link.</b> Bookmark it: it's how you post nights and update your goal. Anyone with it can edit your masjid page, so share the public link below instead.<p><code id="plink">${esc(env.PUBLIC_ORIGIN + self)}</code></p><button type="button" id="pcopy" hidden>Copy private link</button><p id="pcopied" role="status"></p></div><script>${copyJs("pcopy", "#plink", "pcopied")}</script>
-${failed ? details : ""}${home(new URLSearchParams(), undefined, { mid: p.id, k })}${failed ? "" : details}
+${failed ? details : ""}${home(c?.q ?? new URLSearchParams(), undefined, { mid: p.id, k }, c?.label)}${failed ? "" : details}
 ${hasCard(p) ? `<h2>How attendees see it</h2>${donateCard(p, { heading: false })}` : ""}
 ${shareBlock(pub, "Share your masjid page")}`;
   return priv(page(`Edit · ${p.name}`, body, failed ? 400 : 200));
@@ -497,8 +520,6 @@ export default {
       const post = req.method === "POST";
       const q = post ? new URLSearchParams((await req.formData().catch(() => new FormData())) as unknown as Record<string, string>) : u.searchParams;
       const f = new URLSearchParams();
-      f.set("from", `${q.get("fs") ?? ""}:${q.get("fa") ?? ""}`);
-      if (q.get("ta")) f.set("to", `${q.get("ts") ?? ""}:${q.get("ta")}`);
       for (const k of ["m", "note", "q"]) f.set(k, q.get(k) ?? "");
       const mid = post ? q.get("mid") : null, key = mid !== null ? { mid, k: q.get("k") ?? "" } : undefined;
       const form = (err: string, status: number) => (key ? priv(page("Post tonight's page", home(q, err, key), status)) : page("Tonight's Tarawih", home(q, err), status));
@@ -513,6 +534,10 @@ export default {
         if (!prof) return form("This masjid link isn't valid. Open your private masjid link again.", 403);
         f.set("m", prof.name);
       }
+      const rf = resolveForm(q);
+      if (typeof rf === "string") return form(rf, 400);
+      f.set("from", rf.from);
+      if (rf.to) f.set("to", rf.to);
       const v = validate(f, { stored: post });
       if (typeof v === "string") return form(v, 400);
       if (prof) v.masjidId = prof.id;
@@ -532,7 +557,7 @@ export default {
     if (u.pathname === "/m" || u.pathname.startsWith("/m/")) return masjidRoutes(req, env, u);
     if (u.pathname !== "/") return notFound("Page not found");
     return page("Tonight's Tarawih", home(new URLSearchParams()), 200, "no-store", {
-      description: "For imams and masjids: enter tonight's range and get a short link and QR code to a summary of what will be recited, to read before or after salah.",
+      description: "For imams: enter what you'll recite tonight and get a link and QR code to share with your congregation. They'll see what each surah is about and a simple explanation, to read before or after salah.",
       url: `${env.PUBLIC_ORIGIN}/`, image: ogImage(env) });
   },
 };

@@ -136,6 +136,26 @@ describe("form, link and QR", () => {
   });
   it("blank end ayah means a single ayah", async () =>
     expect((await go("fs=40&fa=61&ts=1&ta=")).headers.get("location")).toBe("https://x.test/n?from=40:61"));
+  it("start by juz or page plus an amount redirects to the resolved range", async () => {
+    expect((await go("sm=juz&sj=1&amt=p20")).headers.get("location")).toBe("https://x.test/n?from=1:1&to=2:141");
+    expect((await go("sm=page&sp=1&amt=p5")).headers.get("location")).toBe("https://x.test/n?from=1:1&to=2:29");
+    expect((await go("sm=juz&sj=2&amt=end&fs=9&fa=9&ts=2&ta=150")).headers.get("location")).toBe("https://x.test/n?from=2:142&to=2:150");
+  });
+  it("a bad page keeps the chosen mode, page and amount", async () => {
+    const res = await go("sm=page&sp=605&amt=p10");
+    const html = await res.text();
+    expect(res.status).toBe(400);
+    expect(html).toContain("Enter a page from 1 to 604.");
+    expect(html).toContain('value="page" checked');
+    expect(html).toContain('name="sp" inputmode="numeric" value="605"');
+    expect(html).toContain('<option value="p10" selected>');
+  });
+  it("home defaults to Juz 1, 1 juz, with optional fields folded away", async () => {
+    const html = await (await worker.fetch(new Request("https://x.test/"), env)).text();
+    expect(html).toContain('value="juz" checked');
+    expect(html).toContain('<option value="p20" selected>');
+    expect(html).toMatch(/<details class="opt">/);
+  });
   it("a rejected form keeps every typed value, escaped", async () => {
     const res = await go(`fs=1&fa=200&ts=3&ta=5&m=${encodeURIComponent('A"<b>')}&note=keep%20me`);
     const html = await res.text();
@@ -297,7 +317,7 @@ describe("shortlinks", () => {
     expect(html).toContain("<li>Second?</li>");
     expect(html).toContain(`class="link" href="${loc}"`);
     expect(html).toContain('<meta property="og:image" content="https://x.test/og.jpg">');
-    expect(html).toMatch(/<meta property="og:description" content="1 ayah: [^"]+">/);
+    expect(html).toMatch(/<meta property="og:description" content="1 ayah · Juz \d+[^"]*">/);
   });
   it("retries when an id is taken", async () => {
     const db = fakeDb({ taken: 1 }), e = { ...env, DB: db as unknown as D1Database };

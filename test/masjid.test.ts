@@ -163,6 +163,23 @@ describe("nights attached to a masjid", () => {
     expect(html).not.toContain('id="donate"');
     expect(externals(html)).toEqual([]);
   });
+  it("the edit page continues after the latest night, or starts at juz 1", async () => {
+    const db = sqliteDb(), e = mkEnv(db);
+    vi.stubGlobal("fetch", vi.fn(async (u: string) => ok(String(u))));
+    const { id, k } = await create(e);
+    let html = await (await req(e, `/m/${id}/edit/${k}`)).text();
+    expect(html).toContain('value="juz" checked');
+    expect(html).not.toContain("Continues after");
+    await req(e, "/go", { mid: id, k, sm: "juz", sj: "1", amt: "p20" });
+    html = await (await req(e, `/m/${id}/edit/${k}`)).text();
+    expect(html).toContain("Continues after your last night, which ended at Al-Baqarah 141.");
+    expect(html).toContain('value="ayah" checked');
+    expect(html).toMatch(/<option value="2" selected>2\. Al-Baqarah/);
+    expect(html).toContain("<option selected>142</option>");
+    db.sql.prepare("UPDATE nights SET to_ref = '114:6'").run();
+    html = await (await req(e, `/m/${id}/edit/${k}`)).text();
+    expect(html).not.toContain("Continues after");
+  });
   it("errors keep mid/k in the form, never fall back to /n, and a bad key is refused", async () => {
     const db = sqliteDb(), e = mkEnv(db);
     const { id, k } = await create(e);

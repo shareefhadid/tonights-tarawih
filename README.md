@@ -17,6 +17,8 @@ Data sources: [Quranic Universal Library](https://qul.tarteel.ai) (themes, ruku'
 
 `data/sajdah.json` and `data/revelation.json` are maintained by hand (build-data doesn't touch them): run the QF probe workflow and copy the keys from its SAJDAH line and the rows from its REVELATION line (sajdah_type was null for all 14). Al-Hajj 77 is added in code, not data.
 
+`data/pages.json` (first ayah of each of the 604 Madani mushaf pages) is also maintained by hand: copy the array from the QF probe's PAGES line. Juz starts are typed in `src/range.ts` and matched its JUZS line on 2026-12-09.
+
 ## Indexing
 
 The site is kept out of search results for now: `NOINDEX` in `src/index.ts` (page header and robots meta) and `public/_headers` (static assets). To allow indexing, flip both, and add `<link rel="canonical">` at the same time.

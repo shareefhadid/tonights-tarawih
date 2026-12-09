@@ -6,14 +6,15 @@ export interface QfEnv {
   QF_API_BASE: string; // https://apis.quran.foundation
 }
 
-let token: { value: Promise<string>; exp: number } | null = null; // per isolate; a shared promise avoids parallel token calls
+let token: { value: Promise<string>; exp: number; born: number; done?: boolean } | null = null; // per isolate; a shared promise avoids parallel token calls
 
 /** `stale` is the token a request just got a 401 with; only that one is replaced, so parallel 401s share one refresh. */
 function getToken(env: QfEnv, stale?: Promise<string>): Promise<string> {
-  if (token && token.value !== stale && token.exp > Date.now()) return token.value;
-  const t = { value: fetchToken(env), exp: Date.now() + 50 * 60 * 1000 }; // tokens last 1h
+  // A pending token older than its 4 s timeout belongs to a cancelled request and will never settle: replace it.
+  if (token && token.value !== stale && token.exp > Date.now() && (token.done || Date.now() - token.born < 5000)) return token.value;
+  const t: NonNullable<typeof token> = { value: fetchToken(env), exp: Date.now() + 50 * 60 * 1000, born: Date.now() }; // tokens last 1h
   token = t;
-  t.value.catch(() => { if (token === t) token = null; });
+  t.value.then(() => { t.done = true; }, () => { if (token === t) token = null; });
   return t.value;
 }
 
@@ -54,11 +55,14 @@ const decode = (s: string) =>
 /** A surah's introduction (QF chapter info) as plain-text paragraphs; headings become their own short paragraphs. */
 // Intros don't change: keep them per isolate, so even a 48-surah night (the most a 1,000-ayah range touches)
 // stays inside the Worker subrequest limit after its first load.
-const intros = new Map<number, Promise<{ paras: string[]; source: string }>>();
-export function getSurahIntro(env: QfEnv, s: number): Promise<{ paras: string[]; source: string }> {
-  let p = intros.get(s);
-  if (!p) { p = fetchSurahIntro(env, s); intros.set(s, p); p.catch(() => intros.delete(s)); }
-  return p;
+// Only resolved values are shared across requests: a request cancelled mid-fetch must not leave a pending promise behind.
+const intros = new Map<number, { paras: string[]; source: string }>();
+export async function getSurahIntro(env: QfEnv, s: number): Promise<{ paras: string[]; source: string }> {
+  const hit = intros.get(s);
+  if (hit) return hit;
+  const v = await fetchSurahIntro(env, s);
+  intros.set(s, v);
+  return v;
 }
 async function fetchSurahIntro(env: QfEnv, s: number): Promise<{ paras: string[]; source: string }> {
   const { chapter_info: ci } = await qfGet<{ chapter_info: { text: string; source: string } }>(env, `chapters/${s}/info`);

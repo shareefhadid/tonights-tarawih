@@ -32,27 +32,26 @@ const spanText = (sp: Span) =>
     ? `${nm(sp.from.s)} ${sp.from.a === sp.to.a ? `${sp.from.a}` : `${sp.from.a}–${sp.to.a}`}`
     : `${nm(sp.from.s)} ${sp.from.a} – ${nm(sp.to.s)} ${sp.to.a}`;
 const ayahsText = (sp: Span) => (sp.from.a === sp.to.a ? `ayah ${sp.from.a}` : `ayahs ${sp.from.a}–${sp.to.a}`);
-const link = (sp: Span) =>
-  `https://quran.com/${sp.from.s}/${sp.from.a}${sp.from.s === sp.to.s && sp.to.a !== sp.from.a ? `-${sp.to.a}` : ""}`;
 
-function page(t: string, body: string, status = 200, cache = "no-store", preloadFont = false) {
+function page(t: string, body: string, status = 200, cache = "no-store") {
   const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(t)}</title>${preloadFont ? `<link rel="preload" href="/fonts/UthmanicHafs_V22.woff2" as="font" type="font/woff2" crossorigin>` : ""}<style>
+<title>${esc(t)}</title><style>
 @font-face{font-family:Hafs;src:url(/fonts/UthmanicHafs_V22.woff2) format("woff2");font-display:swap}
 :root{color-scheme:light dark;--fg:#1b1b1b;--bg:#fbfaf7;--mut:#6b6b6b;--line:#e4e1da;--card:#f2efe8}
 @media (prefers-color-scheme:dark){:root{--fg:#ece9e2;--bg:#141414;--mut:#9a968e;--line:#2c2b29;--card:#1e1d1b}}
 body{margin:0 auto;max-width:40rem;padding:1rem;font:16px/1.5 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
-h1{font-size:1.35rem;line-height:1.3;margin:.5rem 0}h2{font-size:1rem;margin:1.5rem 0 .5rem}.mut{color:var(--mut)}a{color:inherit}
+h1{font-size:1.35rem;line-height:1.3;margin:.5rem 0}h2{font-size:1.2rem;line-height:1.3;margin:2rem 0 .75rem;padding-bottom:.4rem;border-bottom:2px solid var(--fg)}.mut{color:var(--mut)}a{color:inherit}
 .masjid{margin:0;font-weight:600;color:var(--mut)}
 .imam{background:var(--card);border-radius:.5rem;padding:.75rem 1rem;margin:1rem 0}.imam b{display:block;font-size:.8rem;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
 .imam p{margin:.25rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
-.ayah{margin:.75rem 0 1.25rem}.ayah .k{font-size:.85rem;color:var(--mut)}
+.ayah{margin:.75rem 0 1.25rem}.ayah .k{font-weight:600}details summary{cursor:pointer;font-weight:600;padding:.5rem 0}
 .ar{font-family:Hafs,serif;font-size:1.75rem;line-height:2.2;direction:rtl;text-align:right;margin:.25rem 0}
 .tr{margin:0}
-ol{list-style:none;padding:0;margin:0}li.g{border-top:1px solid var(--line);padding:.6rem 0}li.g ul{padding-left:1.1rem;margin:.3rem 0}
-li.g li{margin:.15rem 0}li.g a{text-decoration-color:var(--line);text-underline-offset:.2em}
+ol{list-style:none;padding:0;margin:0}li.g{border-top:1px solid var(--line);padding:.75rem 0}li.g:first-child{border-top:0;padding-top:0}li.g>b{font-size:1.05rem}li.g ul{padding-left:1.1rem;margin:.3rem 0}
+li.g li{margin:.2rem 0}li.g li .mut{font-size:.85rem;white-space:nowrap}
 .share{display:flex;flex-direction:column;gap:.75rem;align-items:flex-start}.qr{width:min(220px,60vw);background:#fff;padding:.5rem;border-radius:.5rem}.qr svg{display:block;width:100%;height:auto}
-.share input,form input,form select,form textarea{font:inherit;width:100%;box-sizing:border-box;padding:.5rem;border:1px solid var(--line);border-radius:.4rem;background:var(--bg);color:var(--fg)}
+.share .link{word-break:break-all;font-size:.9rem}.btns{display:flex;gap:.5rem}.btns button{padding:.55rem 1rem;cursor:pointer}#copied{margin:0;min-height:1.2em;font-size:.9rem}
+form input,form select,form textarea{font:inherit;width:100%;box-sizing:border-box;padding:.5rem;border:1px solid var(--line);border-radius:.4rem;background:var(--bg);color:var(--fg)}
 form{display:grid;gap:.9rem}form fieldset{border:0;padding:0;margin:0;display:grid;grid-template-columns:1fr 6rem;gap:.5rem}form legend{font-weight:600;margin-bottom:.3rem}form label{display:grid;gap:.25rem}.hint{font-size:.85rem;color:var(--mut)}
 button{font:inherit;font-weight:600;padding:.7rem 1rem;border:0;border-radius:.4rem;background:var(--fg);color:var(--bg)}.err{color:#b3261e}@media (prefers-color-scheme:dark){.err{color:#f2b8b5}}
 footer{margin-top:2rem;padding-top:1rem;border-top:1px solid var(--line);font-size:.85rem;color:var(--mut)}</style>
@@ -77,7 +76,10 @@ function qrSvg(url: string): string {
 }
 
 const shareBlock = (url: string) =>
-  `<h2 id="share">Share tonight's link</h2><div class="share"><div class="qr">${qrSvg(url)}</div><input readonly value="${esc(url)}" aria-label="Link to this night"></div>`;
+  `<h2 id="share">Share tonight's link</h2><div class="share"><div class="qr">${qrSvg(url)}</div><a class="link" href="${esc(url)}">${esc(url)}</a><div class="btns"><button type="button" id="copy" hidden>Copy link</button><button type="button" id="native" hidden>Share…</button></div><p id="copied" role="status"></p></div>` +
+  `<script>(()=>{const c=document.getElementById("copy"),n=document.getElementById("native"),s=document.getElementById("copied"),l=document.querySelector(".share .link"),u=l.href;c.hidden=false;` +
+  `c.onclick=async()=>{try{await navigator.clipboard.writeText(u);s.textContent="Copied!"}catch{const r=document.createRange();r.selectNodeContents(l);const g=getSelection();g.removeAllRanges();g.addRange(r);s.textContent="Link selected, copy it from the menu"}setTimeout(()=>s.textContent="",3000)};` +
+  `if(navigator.share){n.hidden=false;n.onclick=()=>navigator.share({title:document.title,url:u}).catch(()=>{})}})()</script>`;
 
 const ayahBlock = (label: string, a: Ayah) =>
   `<div class="ayah"><div class="k">${label} · ${esc(a.key)}</div><p class="ar" lang="ar">${esc(a.arabic)}</p><p class="tr">${esc(a.translation)}</p></div>`;
@@ -85,19 +87,20 @@ const ayahBlock = (label: string, a: Ayah) =>
 export type Extras = { masjid?: string; note?: string; ayahs?: [Ayah, Ayah] | null; url?: string };
 
 export function nightPage(r: Range, x: Extras = {}): string {
+  const sp = (x: Span) => (x.from.s === x.to.s ? ayahsText(x) : spanText(x));
   const groups = buildTimeline(r)
     .map((g) => `<li class="g"><b>${nm(g.span.from.s)}, ruku' ${g.n}</b> <span class="mut">${g.span.from.s === g.span.to.s ? ayahsText(g.span) : spanText(g.span)}</span><ul>${g.items
-      .map((it) => `<li><a href="${link(it.span)}">${it.theme ? esc(it.theme) : `<span class="mut">${spanText(it.span)}</span>`}</a></li>`)
+      .map((it) => `<li>${it.theme ? `${esc(it.theme)} <span class="mut">${sp(it.span)}</span>` : `<span class="mut">${sp(it.span)}</span>`}</li>`)
       .join("")}</ul></li>`)
     .join("");
   const ayahs =
     x.ayahs === null
-      ? `<p class="mut">The opening and closing ayahs couldn't be loaded right now.</p>`
+      ? ""
       : x.ayahs
         ? ayahBlock(r.count > 1 ? "Opens with" : "Ayah", x.ayahs[0]) + (r.count > 1 ? ayahBlock("Closes with", x.ayahs[1]) : "")
         : "";
   return `${x.masjid ? `<p class="masjid">${esc(x.masjid)}</p>` : ""}<h1>${esc(title(r))}</h1><p class="mut">${r.count} ayah${r.count === 1 ? "" : "s"}${x.url ? ` · <a href="#share">QR code and link</a>` : ""}</p>
-${x.note ? `<div class="imam"><b>From the imam</b><p>${esc(x.note)}</p></div>` : ""}${ayahs}<h2>What will be recited</h2><ol>${groups}</ol>${x.url ? shareBlock(x.url) : ""}`;
+${x.note ? `<div class="imam"><b>From the imam</b><p>${esc(x.note)}</p></div>` : ""}<h2>What will be recited</h2><ol>${groups}</ol>${x.url ? shareBlock(x.url) : ""}${ayahs ? `<details><summary>${r.count > 1 ? "Opening and closing ayahs" : "The ayah"}</summary>${ayahs}</details>` : ""}`;
 }
 
 /** "Al-Baqarah has 286 ayahs." for a well-formed ref whose ayah doesn't exist; null otherwise. */
@@ -156,7 +159,7 @@ export default {
       if (typeof v === "string") return page("Not a valid night", `<h1>Not a valid night</h1><p>${esc(v)}</p><p><a href="/">Back</a></p>`, 400);
       const ayahs = await loadAyahs(env, v.r);
       const url = canonicalUrl(env.PUBLIC_ORIGIN, v);
-      return page(title(v.r), nightPage(v.r, { masjid: v.masjid, note: v.note, ayahs, url }), 200, ayahs ? "public, max-age=3600" : "no-store", true);
+      return page(title(v.r), nightPage(v.r, { masjid: v.masjid, note: v.note, ayahs, url }), 200, ayahs ? "public, max-age=3600" : "no-store");
     }
     if (u.pathname === "/go") {
       const q = u.searchParams, f = new URLSearchParams();

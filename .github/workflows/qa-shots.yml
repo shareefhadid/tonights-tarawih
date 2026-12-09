@@ -7,6 +7,9 @@ on:
       paths:
         description: "Space-separated paths, e.g. / /n?from=2:253&to=3:92"
         required: true
+      assets:
+        description: "Optional space-separated asset paths to HEAD-check"
+        required: false
 jobs:
   shots:
     runs-on: ubuntu-latest
@@ -14,6 +17,7 @@ jobs:
       - run: npm i playwright@1 jsqr pngjs && npx playwright install --with-deps chromium
       - env:
           PATHS: ${{ inputs.paths }}
+          ASSETS: ${{ inputs.assets }}
           ORIGIN: https://tonights-tarawih.shareefhadid.workers.dev
         run: |
           cat > shot.mjs <<'JS'
@@ -22,7 +26,14 @@ jobs:
           import { PNG } from "pngjs";
           const b = await chromium.launch();
           const views = [["phone", { width: 390, height: 844 }], ["desktop", { width: 1280, height: 800 }]];
+          if (process.env.ASSETS) for (const a of process.env.ASSETS.split(" ").filter(Boolean)) {
+            const r = await fetch(process.env.ORIGIN + a, { method: "HEAD" });
+            console.log(`ASSET ${a} ${r.status} type=${r.headers.get("content-type")} robots=${r.headers.get("x-robots-tag")}`);
+          }
           for (const path of process.env.PATHS.split(" ").filter(Boolean)) {
+            const t0 = Date.now(), r = await fetch(process.env.ORIGIN + path), ttfb = Date.now() - t0, html = await r.text();
+              const head = [...html.matchAll(/<(meta|link)\b[^>]*(og:|twitter:|robots|description|icon|theme-color)[^>]*>/g)].map((m) => m[0]);
+              console.log(`HEAD ${path} ${r.status} ttfb=${ttfb}ms total=${Date.now() - t0}ms robots=${r.headers.get("x-robots-tag")} ${JSON.stringify(head)}`);
             for (const [name, viewport] of views) for (const scheme of ["light", "dark"]) {
               if (name === "desktop" && scheme === "dark") continue;
               const ctx = await b.newContext({ viewport, colorScheme: scheme, permissions: ["clipboard-read", "clipboard-write"] });

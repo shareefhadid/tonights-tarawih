@@ -1,0 +1,3 @@
+# Keep assets out of search results until indexing is turned on (see README "Indexing"; also NOINDEX in src/index.ts).
+/*
+  X-Robots-Tag: noindex

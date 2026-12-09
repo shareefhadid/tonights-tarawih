@@ -16,3 +16,7 @@ Local D1: run `npx wrangler d1 migrations apply tonights-tarawih --local` once b
 Data sources: [Quranic Universal Library](https://qul.tarteel.ai) (themes, ruku' and Al-Mukhtasar explanations) and [Quran Foundation](https://quran.foundation) (surah names, revelation order and sajdah ayahs; surah introductions fetched at runtime). The plan is in the project files (`plan/v1-plan.md`).
 
 `data/sajdah.json` and `data/revelation.json` are maintained by hand (build-data doesn't touch them): run the QF probe workflow and copy the keys from its SAJDAH line and the rows from its REVELATION line (sajdah_type was null for all 14). Al-Hajj 77 is added in code, not data.
+
+## Indexing
+
+The site is kept out of search results for now: `NOINDEX` in `src/index.ts` (page header and robots meta) and `public/_headers` (static assets). To allow indexing, flip both, and add `<link rel="canonical">` at the same time.

@@ -38,9 +38,11 @@ const spanText = (sp: Span) =>
 const ayahsText = (sp: Span) => (sp.from.a === sp.to.a ? `ayah ${sp.from.a}` : `ayahs ${sp.from.a}–${sp.to.a}`);
 
 export type Meta = { description?: string; url?: string; image?: string };
+/** Keeps every page out of search results until a domain is settled. Also public/_headers; see README "Indexing". */
+const NOINDEX = true;
 function page(t: string, body: string, status = 200, cache = "no-store", meta: Meta = {}) {
   const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(t)}</title><meta property="og:title" content="${esc(t)}"><meta property="og:type" content="website"><meta property="og:site_name" content="Tonight's Tarawih">${meta.description ? `<meta name="description" content="${esc(meta.description)}"><meta property="og:description" content="${esc(meta.description)}">` : ""}${meta.url ? `<meta property="og:url" content="${esc(meta.url)}">` : ""}${meta.image ? `<meta property="og:image" content="${esc(meta.image)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">` : ""}<style>
+<title>${esc(t)}</title>${NOINDEX ? `<meta name="robots" content="noindex">` : ""}<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.ico" sizes="32x32"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#141414" media="(prefers-color-scheme: dark)"><meta property="og:title" content="${esc(t)}"><meta property="og:type" content="website"><meta property="og:site_name" content="Tonight's Tarawih">${meta.description ? `<meta name="description" content="${esc(meta.description)}"><meta property="og:description" content="${esc(meta.description)}">` : ""}${meta.url ? `<meta property="og:url" content="${esc(meta.url)}">` : ""}${meta.image ? `<meta property="og:image" content="${esc(meta.image)}"><meta property="og:image:alt" content="Tonight's Tarawih: a summary of tonight's recitation"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">` : ""}<style>
 :root{color-scheme:light dark;--fg:#1b1b1b;--bg:#fbfaf7;--mut:#6b6b6b;--line:#e4e1da;--card:#f2efe8}
 @media (prefers-color-scheme:dark){:root{--fg:#ece9e2;--bg:#141414;--mut:#9a968e;--line:#2c2b29;--card:#1e1d1b}}
 :root{--shadow-color:220 30% 10%;--shadow-md:0 1px 2px hsl(var(--shadow-color)/.06),0 2px 4px hsl(var(--shadow-color)/.06),0 4px 8px hsl(var(--shadow-color)/.05),0 8px 16px hsl(var(--shadow-color)/.05),0 16px 32px hsl(var(--shadow-color)/.04)}
@@ -78,7 +80,7 @@ button{font:inherit;font-weight:600;padding:.7rem 1rem;border:0;border-radius:.4
 .sajdah{background:var(--card);border-left:3px solid var(--fg);border-radius:.5rem;padding:.75rem 1rem;margin:1rem 0}.sajdah b{display:block}.sajdah p{margin:.3rem 0 0}.badge{display:inline-block;font-size:.75rem;font-weight:600;padding:.05rem .5rem;border:1px solid var(--fg);border-radius:999px;white-space:nowrap;vertical-align:.1em}.rev{margin:-.1rem 0 .25rem;font-size:.85rem;color:var(--mut)}
 footer{margin-top:2rem;padding-top:1rem;border-top:1px solid var(--line);font-size:.85rem;color:var(--mut)}</style>
 <body><header class="top"><a class="brand" href="/">Tonight's Tarawih</a></header>${body}<footer>Surah introductions, names, revelation order and sajdah ayahs: <a href="https://quran.foundation">Quran Foundation</a>. Themes, ruku' divisions and explanations (Al-Mukhtasar): <a href="https://qul.tarteel.ai">Quranic Universal Library (QUL)</a> by Tarteel.</footer>`;
-  return new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": cache } });
+  return new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": cache, ...(NOINDEX ? { "x-robots-tag": "noindex" } : {}) } });
 }
 
 /** QR as one path of horizontal runs (uqr's renderSVG draws every module, ~3x larger). */
@@ -425,7 +427,7 @@ async function masjidRoutes(req: Request, env: Env, u: URL): Promise<Response> {
   const form = async () => new URLSearchParams((await req.formData().catch(() => new FormData())) as unknown as Record<string, string>);
   try {
     if (u.pathname === "/m") {
-      if (!post) return page("Make a masjid page", `<h1>Make a masjid page</h1><p class="mut">One page for your masjid: tonight's summary for attendees, past nights, and your donation goal. No account needed: you get a private link to edit it.</p>${profileForm("/m", new URLSearchParams(), "Make masjid page")}`);
+      if (!post) return page("Make a masjid page", `<h1>Make a masjid page</h1><p class="mut">One page for your masjid: tonight's summary for attendees, past nights, and your donation goal. No account needed: you get a private link to edit it.</p>${profileForm("/m", new URLSearchParams(), "Make masjid page")}`, 200, "no-store", { description: "One page for your masjid: tonight's Quran summary for attendees, past nights and your donation goal.", url: `${env.PUBLIC_ORIGIN}/m`, image: `${env.PUBLIC_ORIGIN}/og.jpg` });
       const q = await form(), m = validateMasjid(q);
       if (typeof m === "string") return page("Make a masjid page", `<h1>Make a masjid page</h1>${profileForm("/m", q, "Make masjid page", m)}`, 400);
       const { id, k } = await newMasjid(env, m);
@@ -528,6 +530,8 @@ export default {
     }
     if (u.pathname === "/m" || u.pathname.startsWith("/m/")) return masjidRoutes(req, env, u);
     if (u.pathname !== "/") return notFound("Page not found");
-    return page("Tonight's Tarawih", home(new URLSearchParams()));
+    return page("Tonight's Tarawih", home(new URLSearchParams()), 200, "no-store", {
+      description: "Make a short link and QR code for tonight's Tarawih: a summary of what will be recited, to read before or after salah.",
+      url: `${env.PUBLIC_ORIGIN}/`, image: `${env.PUBLIC_ORIGIN}/og.jpg` });
   },
 };

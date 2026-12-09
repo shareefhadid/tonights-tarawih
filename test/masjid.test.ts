@@ -189,3 +189,35 @@ describe("nights attached to a masjid", () => {
     expect((await req(e, "/m")).status).toBe(200);
   });
 });
+
+describe("previews and noindex", () => {
+  it("every page carries noindex in the header and the meta", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (u: string) => ok(u)));
+    const db = sqliteDb(), e = mkEnv(db);
+    const { edit } = await create(e);
+    const r = await req(e, "/go", { fs: "1", fa: "1", ts: "1", ta: "7" });
+    const t = new URL(r.headers.get("location")!).pathname;
+    const down = mkEnv({ prepare: () => ({ bind: () => ({ first: async () => { throw new Error("D1_ERROR: down"); } }) }) });
+    const cases: [Env, string, Record<string, string>?][] = [
+      [e, "/"], [e, "/m"], [e, "/m", { name: "" }], [e, "/n?from=1:1&to=1:7"], [e, "/n?from=1:999"], [e, t], [down, "/t/abcdef"],
+      [e, "/go", { fs: "1", fa: "999", ts: "", ta: "" }], [e, "/nope"], [e, edit],
+    ];
+    for (const [env, path, body] of cases) {
+      const res = await req(env, path, body);
+      expect(res.headers.get("x-robots-tag"), path).toBe("noindex");
+      expect(await res.text(), path).toContain('<meta name="robots" content="noindex">');
+    }
+  });
+  it("home and /m have preview tags, icons and theme colours", async () => {
+    const e = mkEnv(sqliteDb());
+    for (const path of ["/", "/m"]) {
+      const h = await (await req(e, path)).text();
+      expect(h).toMatch(/<meta name="description" content="[^"]+">/);
+      expect(h).toContain(`<meta property="og:url" content="https://x.test${path}">`);
+      expect(h).toContain('<meta property="og:image" content="https://x.test/og.jpg">');
+      expect(h).toContain('<meta name="twitter:card" content="summary_large_image">');
+      expect(h).toContain('<link rel="apple-touch-icon" href="/apple-touch-icon.png">');
+      expect(h).toContain('<meta name="theme-color" content="#141414" media="(prefers-color-scheme: dark)">');
+    }
+  });
+});

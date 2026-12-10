@@ -54,9 +54,10 @@ function page(t: string, body: string, status = 200, cache = "no-store", meta: M
 .demos{display:grid;gap:.6rem}.demo{display:grid;gap:.1rem;padding:.8rem 1rem;border-radius:.6rem;background:var(--card);text-decoration:none;box-shadow:var(--shadow-md)}.demo span{color:var(--mut);font-size:.9rem}
 .chips{display:flex;gap:.4rem;overflow-x:auto;padding:.25rem 0 .5rem;margin:0 -1rem;padding-inline:1rem;scrollbar-width:none}.chips a{flex:none;font-size:.85rem;padding:.3rem .7rem;border:1px solid var(--line);border-radius:999px;text-decoration:none;white-space:nowrap}
 h2,section{scroll-margin-top:1rem}
-.dock{position:fixed;left:50%;bottom:calc(.75rem + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:.25rem;padding:.3rem;border-radius:999px;background:color-mix(in oklab,var(--bg) 62%,transparent);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);border:1px solid color-mix(in oklab,var(--fg) 12%,transparent);box-shadow:inset 0 1px 0 color-mix(in oklab,white 35%,transparent),var(--shadow-md);z-index:10}
-.dock .dsep{width:1px;margin:.45rem .15rem;background:color-mix(in oklab,var(--fg) 15%,transparent)}.dock a.ic{display:flex;align-items:center;padding:.5rem .6rem}.dock a{-webkit-tap-highlight-color:transparent;font-size:.85rem;font-weight:600;padding:.5rem .85rem;border-radius:999px;text-decoration:none;transition:background-color var(--dur) var(--ease-fade)}.dock a:active{background:color-mix(in oklab,var(--fg) 10%,transparent)}
-html.tabs .tab:not(.on){display:none}@media (max-width:25rem){.dock{gap:.1rem}.dock a{padding:.5rem .55rem;font-size:.8rem}}.dock a[aria-current]{background:color-mix(in oklab,var(--fg) 12%,transparent)}
+.tabbar{position:sticky;top:0;z-index:10;display:flex;margin:-.5rem 0 1rem;background:var(--bg);border-bottom:1px solid var(--line)}.tabbar a{flex:1;text-align:center;padding:.75rem .5rem;font-weight:600;text-decoration:none;color:var(--mut);border-bottom:2px solid transparent;margin-bottom:-1px;-webkit-tap-highlight-color:transparent;transition:color var(--dur) var(--ease-fade),border-color var(--dur) var(--ease-fade)}.tabbar a[aria-current]{color:var(--fg);border-bottom-color:var(--fg)}
+html:has(.tabbar){scroll-padding-top:3.5rem}html.tabs .tab:not(.on){display:none}
+dialog.sheet{box-sizing:border-box;margin:auto auto 0;width:100%;max-width:min(32rem,100%);max-height:85vh;border-radius:1rem 1rem 0 0;padding:1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom))}dialog.sheet h2{margin-top:0}dialog.sheet .give p{color:inherit}dialog.sheet>.btns{margin-top:1rem}@media (min-width:40rem){dialog.sheet{margin:auto;border-radius:.75rem}}
+.dock{position:fixed;left:50%;bottom:calc(.75rem + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:.5rem;z-index:10}.dock :is(button,.btn){border-radius:999px;padding:.6rem 1.35rem;box-shadow:var(--shadow-md);-webkit-tap-highlight-color:transparent}.dock :is(button,.btn).btn-2{--fill:var(--bg);border-color:var(--line)}
 body:has(.dock){padding-bottom:5.5rem}html:has(.dock){scroll-padding-bottom:5rem}
 @media (min-width:40rem){.chips{flex-wrap:wrap;overflow:visible;margin:0;padding-inline:0}}
 body{margin:0 auto;max-width:40rem;padding:1rem;font:16px/1.5 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
@@ -85,7 +86,7 @@ form textarea{resize:none;field-sizing:content;min-height:4.5rem;max-height:16re
 /* State layers: the ink colour laid over the fill, 10% on hover and 16% on press. */
 :is(button,.btn).btn-2{--fill:transparent;--ink:var(--fg);border-color:var(--line)}
 @media (hover:hover){:is(button,.btn):not(:disabled):hover{background:color-mix(in oklab,var(--ink) var(--state-hover),var(--fill))}:is(button,.btn).btn-2:not(:disabled):hover{border-color:color-mix(in oklab,var(--fg) 30%,var(--bg))}
-.demo:hover{background:color-mix(in oklab,var(--card) 70%,var(--line))}.chips a:hover{border-color:color-mix(in oklab,var(--fg) 35%,var(--bg))}.dock a:not([aria-current]):hover{background:color-mix(in oklab,var(--fg) 7%,transparent)}.top .brand:hover,footer a:hover{text-decoration:underline}}
+.demo:hover{background:color-mix(in oklab,var(--card) 70%,var(--line))}.chips a:hover{border-color:color-mix(in oklab,var(--fg) 35%,var(--bg))}.tabbar a:not([aria-current]):hover{color:var(--fg)}.top .brand:hover,footer a:hover{text-decoration:underline}}
 .demo,.chips a{transition:background-color var(--dur) var(--ease-fade),border-color var(--dur) var(--ease-fade)}
 :is(button,a,summary):focus-visible{outline:2px solid var(--fg);outline-offset:2px}
 :is(button,.btn):not(:disabled):active{background:color-mix(in oklab,var(--ink) var(--state-press),var(--fill))}
@@ -232,12 +233,15 @@ function overview(r: Range): string {
 }
 type Tab = [id: string, label: string, html: string];
 // Shows one tab at a time; the hash picks it (a tab id, or any element inside one). Without JS every tab stays stacked.
-const tabsJs = `(()=>{const d=document.documentElement,T=[...document.querySelectorAll(".tab")],D=[...document.querySelectorAll(".dock a:not(.ic)")],Y={};let cur;d.classList.add("tabs");` +
+const tabsJs = `(()=>{const d=document.documentElement,T=[...document.querySelectorAll(".tab")],D=[...document.querySelectorAll(".tabbar a")],Y={};let cur;d.classList.add("tabs");` +
   `const show=t=>{if(cur)Y[cur.id]=scrollY;cur=t;T.forEach(x=>x.classList.toggle("on",x===t));D.forEach(a=>a.getAttribute("href")==="#"+t.id?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"))};` +
   `const go=f=>{const h=location.hash.slice(1),el=h&&document.getElementById(h),t=el?(el.classList.contains("tab")?el:el.closest(".tab"))||cur||T[0]:T[0];show(t);if(el&&el!==t)el.scrollIntoView();else scrollTo(0,Y[t.id]||0);if(f&&el===t)t.focus({preventScroll:true})};` +
   `D.forEach(a=>a.addEventListener("click",e=>{const t=document.getElementById(a.getAttribute("href").slice(1));if(!t)return;e.preventDefault();if(t===cur){Y[t.id]=0;scrollTo(0,0);return}history.replaceState(null,"","#"+t.id);show(t);scrollTo(0,Y[t.id]||0);t.focus({preventScroll:true})}));` +
-  `document.querySelectorAll(".dock .ic").forEach(a=>a.addEventListener("click",()=>{if(location.hash===a.getAttribute("href"))go()}));addEventListener("hashchange",()=>go(1));go()})()`;
+  `addEventListener("hashchange",()=>go(1));go()})()`;
 
+/** Opens [data-sheet] dialogs (Share prefers the system share sheet); an old #share/#donate link opens its sheet. */
+const sheetJs = `(()=>{const T=()=>document.querySelector(".toast"),o=id=>{const d=document.getElementById(id);if(d&&!d.open){d.showModal();const t=T();if(t)d.append(t)}};document.querySelectorAll("[data-sheet]").forEach(b=>{b.hidden=false;b.onclick=()=>{const id=b.dataset.sheet;if(id==="share"&&navigator.share){navigator.share({title:document.title,url:document.querySelector(".share .link").href}).catch(()=>{});return}o(id)}});` +
+  `document.querySelectorAll("dialog.sheet").forEach(d=>{d.querySelector(".no").onclick=()=>d.close();d.onclick=e=>{const r=d.getBoundingClientRect();if(e.target===d&&(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right))d.close()};d.onclose=()=>{const t=T();if(t)document.body.append(t);if(location.hash==="#"+d.id)history.replaceState(null,"",location.pathname+location.search)}});addEventListener("DOMContentLoaded",()=>{const h=location.hash.slice(1);if(h==="share"||h==="donate")o(h)})})();`;
 export function nightPage(r: Range, x: Extras = {}): string {
   const sp = (x: Span) => (x.from.s === x.to.s ? ayahsText(x) : spanText(x));
   const tl = buildTimeline(r), secId = (g: Group) => `s${idx(g.span.from)}`;
@@ -249,21 +253,24 @@ export function nightPage(r: Range, x: Extras = {}): string {
     .join("");
   const chips = tl.map((g) => `<a href="#${secId(g)}">${esc(spanText(g.span))}</a>`).join("");
   const intros = x.intros ?? [], collapse = intros.length > 3;
-  const pr = x.profile, card = pr && hasCard(pr);
+  const pr = x.profile, card = pr && hasCard(pr), give = card && !!pr.donate_url;
+  // Without JS the sheets can't open, so their content sits at the end of Intro instead.
+  const noJs = (give || x.url) ? `<noscript>${give ? donateCard(pr, { more: true }) : ""}${x.url ? shareBlock(x.url) : ""}</noscript>` : "";
   const tabs: Tab[] = [
     ["intro", "Intro", `<div id="top">${x.masjid ? `<p class="masjid"><bdi>${esc(x.masjid)}</bdi>${x.night ? ` · Night ${x.night}` : ""}</p>` : ""}<h1>${esc(title(r))}</h1>${overview(r)}</div>${sajdahCard(r)}
 ${x.note ? `<div class="imam"><b>Notes</b><p dir="auto">${esc(x.note)}</p></div>` : ""}${intros.length ? `<h2>About tonight's surah${intros.length > 1 ? "s" : ""}</h2>${intros.map((it) => introBlock(it, collapse)).join("")}` : ""}${
       pr && !card ? `<p>${moreLink(pr)}</p>` : ""}<p><a class="btn" href="#tafsir">Read tonight's tafsir</a></p>${
-      card ? `<div id="donate">${donateCard(pr, { more: true })}</div>` : ""}${x.url ? `<div id="share">${shareBlock(x.url)}</div>` : ""}`],
+      card && !give ? donateCard(pr, { more: true }) : ""}${noJs}`],
     ["tafsir", "Tafsir", `<h2 id="sections">What will be recited</h2><nav class="chips" aria-label="Sections">${chips}</nav>${groups}${x.questions?.length ? `<h2 id="reflect">Questions to reflect on</h2><ol class="qs">${x.questions.map((q) => `<li dir="auto">${esc(q)}</li>`).join("")}</ol>` : ""}<p class="src">Explanations: Al-Mukhtasar (Abridged Explanation of the Quran), via QUL.</p>`],
   ];
-  const svg = (d: string) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-  const acts = [
-    card ? `<a class="ic" href="#donate" aria-label="Donate" title="Donate">${svg('<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 12 5a5.5 5.5 0 0 0-10 3.5c0 2.3 1.5 4 3 5.5l7 7Z"/>')}</a>` : "",
-    x.url ? `<a class="ic" href="#share" aria-label="Share" title="Share">${svg('<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>')}</a>` : "",
-  ].join("");
-  return tabs.map(([id, l, h]) => `<section class="tab" id="${id}" tabindex="-1" aria-label="${l}">${h}</section>`).join("") +
-    `<nav class="dock" aria-label="Tonight's page">${tabs.map(([id, l]) => `<a href="#${id}">${l}</a>`).join("")}${acts ? `<span class="dsep" aria-hidden="true"></span>${acts}` : ""}</nav><script>${tabsJs}</script>`;
+  // Page-wide actions act in place: Share opens the share sheet (the QR card for a stored night, as on the masjid page), else a sheet with the QR; Donate opens a sheet.
+  const tid = x.url && /\/t\/([^/?#]+)$/.exec(x.url)?.[1];
+  const sheet = (id: string, label: string, body: string) => `<dialog id="${id}" class="sheet" aria-label="${label}">${body}<div class="btns"><button type="button" class="btn-2 no">Close</button></div></dialog>`;
+  const acts = (tid ? shareBtn({ id: tid, night: x.night ?? null, r }, x.masjid || "Tonight's Tarawih", "btn-2") : x.url ? `<button type="button" class="btn-2" data-sheet="share" hidden>Share</button>` : "") +
+    (give ? `<button type="button" data-sheet="donate" hidden>Donate</button>` : "");
+  const sheets = (x.url ? sheet("share", "Share", shareBlock(x.url)) : "") + (give ? sheet("donate", "Donate", donateCard(pr, { more: true })) : "");
+  return `<nav class="tabbar" aria-label="Tonight's page">${tabs.map(([id, l]) => `<a href="#${id}">${l}</a>`).join("")}</nav>` + tabs.map(([id, l, h]) => `<section class="tab" id="${id}" tabindex="-1" aria-label="${l}">${h}</section>`).join("") +
+    (acts ? `<div class="dock">${acts}</div>${sheets}<script>${sheetJs}${tid ? shareJs : ""}</script>` : "") + `<script>${tabsJs}</script>`;
 }
 
 /** "Al-Baqarah has 286 ayahs." for a well-formed ref whose ayah doesn't exist; null otherwise. */

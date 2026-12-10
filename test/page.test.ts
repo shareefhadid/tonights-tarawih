@@ -229,7 +229,7 @@ describe("night page layout", () => {
   const html = nightPage(r, { intros: [{ s: 2, paras: ["Themes and purpose:", "INTRO2 ".repeat(20)], source: "Ibn Ashur" }], url: "https://x.test/n?from=1:1&to=2:141" });
   it("tabs in order, intros in Intro (expanded for few surahs), each id once", () => {
     const ids = [...html.matchAll(/<section class="tab" id="(\w+)"/g)].map((m) => m[1]);
-    expect(ids).toEqual(["intro", "tafsir", "share"]);
+    expect(ids).toEqual(["intro", "tafsir"]);
     expect(html.indexOf("<h3>About Al-Baqarah")).toBeLessThan(html.indexOf('id="tafsir"'));
     for (const id of ["intro", "tafsir", "share", "sections", "top"]) expect(html.match(new RegExp(`id="${id}"`, "g"))).toHaveLength(1);
   });
@@ -239,7 +239,9 @@ describe("night page layout", () => {
     expect(html).toContain("Tonight ends 2% of the way through the Quran.");
     const chips = html.match(/<a href="#s(\d+)">/g)!.map((a) => a.match(/\d+/)![0]);
     for (const c of chips) expect(html).toContain(`<section id="s${c}">`);
-    expect(html).toMatch(/<nav class="dock"[^>]*><a href="#intro">Intro<\/a><a href="#tafsir">Tafsir<\/a><a href="#share">Share<\/a><\/nav>/);
+    expect(html).toMatch(/<nav class="dock"[^>]*><a href="#intro">Intro<\/a><a href="#tafsir">Tafsir<\/a><\/nav>/);
+    expect(html).toContain('<a class="btn btn-2 btn-sm" href="#share">Share</a>');
+    expect(html.match(/id="share"/g)).toHaveLength(1);
     expect(html.match(/About Al-Baqarah/g)).toHaveLength(1);
   });
   it("has copy and share controls and no external links outside the footer", () => {

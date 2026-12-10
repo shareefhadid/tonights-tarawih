@@ -48,14 +48,14 @@ function page(t: string, body: string, status = 200, cache = "no-store", meta: M
 @media (prefers-color-scheme:dark){:root{--fg:#ece9e2;--bg:#141414;--mut:#9a968e;--line:#2c2b29;--card:#1e1d1b}}
 :root{--shadow-color:220 30% 10%;--shadow-md:0 1px 2px hsl(var(--shadow-color)/.06),0 2px 4px hsl(var(--shadow-color)/.06),0 4px 8px hsl(var(--shadow-color)/.05),0 8px 16px hsl(var(--shadow-color)/.05),0 16px 32px hsl(var(--shadow-color)/.04)}
 @media (prefers-color-scheme:dark){:root{--shadow-color:0 0% 0%}}
-.top{display:flex;align-items:center;justify-content:space-between;padding:.25rem 0 .75rem;margin-bottom:.5rem;border-bottom:1px solid var(--line)}.top .brand{font-weight:700;text-decoration:none;letter-spacing:-.01em}
+.kick{display:flex;align-items:center;justify-content:space-between;gap:.75rem}.kick .masjid{margin:0}.top{display:flex;align-items:center;justify-content:space-between;padding:.25rem 0 .75rem;margin-bottom:.5rem;border-bottom:1px solid var(--line)}.top .brand{font-weight:700;text-decoration:none;letter-spacing:-.01em}
 .ov{display:grid;gap:.5rem;margin:.75rem 0 1rem}.ov .facts{display:flex;flex-wrap:wrap;gap:.35rem}.pill{font-size:.85rem;padding:.15rem .6rem;border-radius:999px;background:var(--card)}
 .bar{position:relative;height:.45rem;border-radius:999px;background:var(--line);overflow:hidden}.bar i{position:absolute;top:0;bottom:0;border-radius:999px}.bar .done{left:0;background:var(--mut);opacity:.45}.bar .now{background:var(--fg)}
 .demos{display:grid;gap:.6rem}.demo{display:grid;gap:.1rem;padding:.8rem 1rem;border-radius:.6rem;background:var(--card);text-decoration:none;box-shadow:var(--shadow-md)}.demo span{color:var(--mut);font-size:.9rem}
 .chips{display:flex;gap:.4rem;overflow-x:auto;padding:.25rem 0 .5rem;margin:0 -1rem;padding-inline:1rem;scrollbar-width:none}.chips a{flex:none;font-size:.85rem;padding:.3rem .7rem;border:1px solid var(--line);border-radius:999px;text-decoration:none;white-space:nowrap}
 h2,section{scroll-margin-top:1rem}
 .dock{position:fixed;left:50%;bottom:calc(.75rem + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:.25rem;padding:.3rem;border-radius:999px;background:color-mix(in oklab,var(--bg) 62%,transparent);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);border:1px solid color-mix(in oklab,var(--fg) 12%,transparent);box-shadow:inset 0 1px 0 color-mix(in oklab,white 35%,transparent),var(--shadow-md);z-index:10}
-.dock a{font-size:.85rem;font-weight:600;padding:.5rem .85rem;border-radius:999px;text-decoration:none;transition:background-color var(--dur) var(--ease-fade)}.dock a:active{background:color-mix(in oklab,var(--fg) 10%,transparent)}
+.dock a{-webkit-tap-highlight-color:transparent;font-size:.85rem;font-weight:600;padding:.5rem .85rem;border-radius:999px;text-decoration:none;transition:background-color var(--dur) var(--ease-fade)}.dock a:active{background:color-mix(in oklab,var(--fg) 10%,transparent)}
 html.tabs .tab:not(.on){display:none}@media (max-width:25rem){.dock{gap:.1rem}.dock a{padding:.5rem .55rem;font-size:.8rem}}.dock a[aria-current]{background:color-mix(in oklab,var(--fg) 12%,transparent)}
 body:has(.dock){padding-bottom:5.5rem}html:has(.dock){scroll-padding-bottom:5rem}
 @media (min-width:40rem){.chips{flex-wrap:wrap;overflow:visible;margin:0;padding-inline:0}}
@@ -251,14 +251,13 @@ export function nightPage(r: Range, x: Extras = {}): string {
   const intros = x.intros ?? [], collapse = intros.length > 3;
   const pr = x.profile, card = pr && hasCard(pr);
   const tabs: Tab[] = [
-    ["intro", "Intro", `<div id="top">${x.masjid ? `<p class="masjid"><bdi>${esc(x.masjid)}</bdi>${x.night ? ` · Night ${x.night}` : ""}</p>` : ""}<h1>${esc(title(r))}</h1>${overview(r)}</div>${sajdahCard(r)}
+    ["intro", "Intro", `<div id="top">${x.masjid || x.url ? `<div class="kick">${x.masjid ? `<p class="masjid"><bdi>${esc(x.masjid)}</bdi>${x.night ? ` · Night ${x.night}` : ""}</p>` : "<span></span>"}${x.url ? `<a class="btn btn-2 btn-sm" href="#share">Share</a>` : ""}</div>` : ""}<h1>${esc(title(r))}</h1>${overview(r)}</div>${sajdahCard(r)}
 ${x.note ? `<div class="imam"><b>From the imam</b><p dir="auto">${esc(x.note)}</p></div>` : ""}${intros.length ? `<h2>About tonight's surah${intros.length > 1 ? "s" : ""}</h2>${intros.map((it) => introBlock(it, collapse)).join("")}` : ""}${
-      pr && !card ? `<p>${moreLink(pr)}</p>` : ""}<p><a class="btn" href="#tafsir">Read tonight's tafsir</a></p>`],
+      pr && !card ? `<p>${moreLink(pr)}</p>` : ""}<p><a class="btn" href="#tafsir">Read tonight's tafsir</a></p>${
+      card ? `<div id="donate">${donateCard(pr, { more: true })}</div>` : ""}${x.url ? `<div id="share">${shareBlock(x.url)}</div>` : ""}`],
     ["tafsir", "Tafsir", `<h2 id="sections">What will be recited</h2><nav class="chips" aria-label="Sections">${chips}</nav>${groups}<p class="src">Explanations: Al-Mukhtasar (Abridged Explanation of the Quran), via QUL.</p>`],
   ];
   if (x.questions?.length) tabs.push(["reflect", "Reflect", `<h2>Questions to reflect on</h2><ol class="qs">${x.questions.map((q) => `<li dir="auto">${esc(q)}</li>`).join("")}</ol>`]);
-  if (card) tabs.push(["donate", "Donate", donateCard(pr, { more: true })]);
-  if (x.url) tabs.push(["share", "Share", shareBlock(x.url)]);
   return tabs.map(([id, l, h]) => `<section class="tab" id="${id}" tabindex="-1" aria-label="${l}">${h}</section>`).join("") +
     `<nav class="dock" aria-label="Tonight's page">${tabs.map(([id, l]) => `<a href="#${id}">${l}</a>`).join("")}</nav><script>${tabsJs}</script>`;
 }

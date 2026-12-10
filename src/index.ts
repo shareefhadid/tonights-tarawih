@@ -96,7 +96,7 @@ form textarea{resize:none;field-sizing:content;min-height:4.5rem;max-height:16re
 .priv{border:2px dashed var(--line);border-radius:.6rem;padding:.75rem 1rem}.priv code{word-break:break-all;font-size:.85rem}.nights{display:grid;gap:.5rem}.demo+.nights{margin-top:.75rem}.mynights{list-style:none;padding:0;margin:0 0 1rem}.mynights li{display:flex;flex-wrap:wrap;gap:.25rem 1rem;align-items:center;justify-content:space-between;padding:.6rem 0;border-bottom:1px solid var(--line)}.mynights .acts{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}.mynights form{margin:0}dialog{border:0;border-radius:.75rem;padding:1.25rem;width:min(24rem,calc(100vw - 2rem));background:var(--bg);color:var(--fg);box-shadow:var(--shadow-md)}dialog.sheet{width:min(26rem,calc(100vw - 2rem))}/* Every dialog is a bottom sheet on phones and a centred modal on wider screens. */@media (max-width:39.99rem){dialog,dialog.sheet{box-sizing:border-box;margin:auto auto 0;width:100%;max-width:100%;max-height:85vh;border-radius:1rem 1rem 0 0;padding-bottom:calc(1.25rem + env(safe-area-inset-bottom))}dialog .btns{flex-wrap:wrap}dialog .btns>*{flex:1 1 0}}dialog::backdrop{background:hsl(0 0% 0%/.45)}dialog h3{margin:0 0 .4rem}dialog p{margin:0 0 1.1rem;color:var(--mut)}dialog .btns{justify-content:flex-end}@media (prefers-color-scheme:dark){dialog{background:var(--card);border:1px solid var(--line)}}dialog[open]{animation:dlg-in var(--dur) var(--ease-out)}@keyframes dlg-in{from{opacity:0;transform:translateY(.5rem) scale(.98)}}@media (prefers-reduced-motion:reduce){dialog[open]{animation:none}}
 .sajdah{background:var(--card);border-left:3px solid var(--fg);border-radius:.5rem;padding:.75rem 1rem;margin:1rem 0}.sajdah b{display:block}.sajdah p{margin:.3rem 0 0}.badge{display:inline-block;font-size:.75rem;font-weight:600;padding:.05rem .5rem;border:1px solid var(--fg);border-radius:999px;white-space:nowrap;vertical-align:.1em}.rev{margin:-.1rem 0 .25rem;font-size:.85rem;color:var(--mut)}
 .hero h1{font-size:clamp(1.6rem,1.2rem + 2vw,2.1rem);line-height:1.15;letter-spacing:-.015em;margin:.75rem 0 .5rem}.hero p{margin:0 0 1.25rem;font-size:1.05rem;color:var(--mut)}
-form.night{background:var(--card);padding:1.1rem;border-radius:.75rem;box-shadow:var(--shadow-md)}form.night button{width:100%}
+form.night{background:var(--card);padding:1.1rem;border-radius:.75rem;box-shadow:var(--shadow-md)}form.night button{width:100%}form.details{margin-top:1rem}dl.summary{margin:0 0 1rem}dl.summary div{display:flex;flex-wrap:wrap;gap:.25rem 1rem;padding:.5rem 0;border-bottom:1px solid var(--line)}dl.summary dt{flex:0 0 9rem;color:var(--mut)}dl.summary dd{margin:0;flex:1;word-break:break-all}.form-btns{flex-direction:column;margin-top:.25rem}.form-btns .btn{text-align:center}a.back{display:inline-block;margin:0 0 .75rem;font-size:.95rem}a.back::before{content:"‹ " / ""}
 .seg{display:flex;gap:.25rem;padding:.25rem;border-radius:999px;background:var(--bg);border:1px solid var(--line)}.seg label{position:relative;flex:1;display:flex;align-items:center;justify-content:center;padding:.45rem .4rem;border-radius:999px;font-weight:600;font-size:.9rem;cursor:pointer;transition:background-color var(--dur) var(--ease-fade)}.seg input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}.seg label:has(:checked){background:var(--fg);color:var(--bg)}.seg label:has(:focus-visible){outline:2px solid var(--fg);outline-offset:2px}@supports not selector(:has(*)){.seg input{position:static;opacity:1;margin-right:.35rem}}
 form.night:has([name=sm][value=juz]:checked) :is(.m-page,.m-ayah),form.night:has([name=sm][value=page]:checked) :is(.m-juz,.m-ayah),form.night:has([name=sm][value=ayah]:checked) :is(.m-juz,.m-page){display:none}form.night:not(:has(option[value=end]:checked)) .m-end{display:none}.m-end{display:grid;gap:.35rem}.cont{margin:0}
 .give>span{color:var(--mut)}h2+.demos{margin-bottom:1.5rem}
@@ -337,7 +337,7 @@ const DEMOS: [string, string, string][] = [
   ["from=2:253&to=3:92", "Night 3 · Juz 3", "Al-Baqarah 253 to Ali 'Imran 92"],
 ];
 type Key = { mid: string; k: string };
-type Cont = { label: string; fix?: { href: string; text: string } };
+type Cont = { label: string };
 function home(q: URLSearchParams, error?: string, key?: Key, cont?: Cont): string {
   const val = (k: string) => esc(q.get(k) ?? "");
   const { sm, amt } = formModes(q);
@@ -351,9 +351,10 @@ function home(q: URLSearchParams, error?: string, key?: Key, cont?: Cont): strin
     ? `<input type="hidden" name="night" value="${esc(rep)}"><input type="hidden" name="replace" value="${esc(rep)}">`
     : `<fieldset><legend>Which night is this?</legend><label><span class="hint">Night</span><input type="number" name="night" min="1" max="30" inputmode="numeric" value="${val("night")}"></label>${
         q.get("confirm") ? `<input type="hidden" name="confirm" value="${val("confirm")}">` : ""}</fieldset>`;
-  return `${key ? rep ? `<h2 id="post">Change Night ${esc(rep)}</h2><p class="mut">Same link as before: anyone who opens it sees the corrected night. <a href="/m/${esc(key.mid)}/edit/${esc(key.k)}#post">Cancel</a></p>` : `<h2 id="post">Post tonight's page</h2><p class="mut">It gets its own short link and shows on your masjid page.</p>` : `<section class="hero"><h1>A short guide to tonight's Tarawih</h1><p>For imams: enter what you'll recite tonight and get a link and QR code to share with your congregation. They'll see what each surah is about and a simple explanation, to read before or after salah.</p></section>`}
+  const back = key ? `/m/${esc(key.mid)}/edit/${esc(key.k)}#nights` : "";
+  return `${key ? rep ? `<a class="back" href="${back}">Back to your masjid page</a><h1 id="post">Change Night ${esc(rep)}</h1><p class="mut">Same link as before: anyone who opens it sees the corrected night.</p>` : `<h2 id="post">Post tonight's page</h2><p class="mut">It gets its own short link and shows on your masjid page.</p>` : `<section class="hero"><h1>A short guide to tonight's Tarawih</h1><p>For imams: enter what you'll recite tonight and get a link and QR code to share with your congregation. They'll see what each surah is about and a simple explanation, to read before or after salah.</p></section>`}
 ${error ? `<p class="err" role="alert">${esc(error)}</p>` : ""}<form class="night" action="/go" method="post" novalidate>${key ? `<input type="hidden" name="mid" value="${esc(key.mid)}"><input type="hidden" name="k" value="${esc(key.k)}">` : ""}${nightField}
-<fieldset><legend>Where does tonight start?</legend>${cont ? `<p class="hint cont">${esc(cont.label)}${cont.fix ? ` <a href="${esc(cont.fix.href)}">${esc(cont.fix.text)}</a>` : ""}</p>` : ""}
+<fieldset><legend>Where does ${rep ? "this night" : "tonight"} start?</legend>${cont ? `<p class="hint cont">${esc(cont.label)}</p>` : ""}
 <div class="seg">${mode("juz", "Juz")}${mode("page", "Page")}${mode("ayah", "Ayah")}</div>
 <label class="m-juz"><span class="hint">Juz</span><select name="sj">${juzSel}</select></label>
 <label class="m-page"><span class="hint">Page number (1–604, Madani mushaf)</span><input type="number" name="sp" inputmode="numeric" value="${esc(q.get("sp") ?? "1")}"></label>
@@ -364,7 +365,7 @@ ${ref("f", "m-ayah")}</fieldset>
 ${key ? "" : `<label>${field("Masjid name", true)}<input name="m" maxlength="${LIMITS.name}" placeholder="e.g. Masjid Al-Noor" value="${val("m")}"></label>`}
 <label>${field("Notes for attendees", true)}<textarea name="note" rows="3" maxlength="${LIMITS.longNote}" placeholder="e.g. Parking is behind the school. Tonight we finish Al-Baqarah.">${val("note")}</textarea><span class="hint">Up to ${LIMITS.longNote} characters.</span></label>${
   key ? `<input type="hidden" name="keepf" value="${esc(q.get("keepf") ?? (q.get("keep") ? "1" : "0"))}"><label class="chk"><input type="checkbox" name="keep" value="1"${q.get("keep") ? " checked" : ""}>Use this note for future nights</label>` : ""}
-<button type="submit">${rep ? `Update Night ${esc(rep)}` : key ? "Post tonight's page" : "Make tonight's page"}</button></form>${formScript}${key ? "" : `
+${rep ? `<div class="btns form-btns"><button type="submit">Save Night ${esc(rep)}</button><a class="btn btn-2" href="${back}">Cancel</a></div>` : `<button type="submit">${key ? "Post tonight's page" : "Make tonight's page"}</button>`}</form>${formScript}${key ? "" : `
 <h2>See an example</h2><div class="demos">${DEMOS.map(([q, n, t]) => `<a class="demo" href="/n?${q}"><b>${n}</b><span>${t}</span></a>`).join("")}</div>
 <div class="give"><b>Run a masjid?</b><span>Make a free masjid page: post each night in seconds (it picks up where the last night ended), keep past nights in one place, and show your donation goal.</span><a class="btn" href="/m">Make a masjid page</a></div>`}`;
 }
@@ -477,17 +478,17 @@ async function saveDefaultNote(env: Env, prof: Profile, q: URLSearchParams, note
   await env.DB.prepare("UPDATE masjids SET default_note = ? WHERE id = ?").bind(dn, prof.id).run().catch((e) => console.error("default note save failed", e));
 }
 
-function profileForm(action: string, q: URLSearchParams, button: string, error?: string): string {
+function profileForm(action: string, q: URLSearchParams, button: string, error?: string, cancelHref?: string): string {
   const val = (k: string) => esc(q.get(k) ?? "");
   const cur = q.get("currency") ?? "USD";
-  return `${error ? `<p class="err" role="alert">${esc(error)}</p>` : ""}<form action="${esc(action)}" method="post">
+  return `${error ? `<p class="err" role="alert">${esc(error)}</p>` : ""}<form${cancelHref ? ` class="details"` : ""} action="${esc(action)}" method="post">
 <label>${field("Masjid name")}<input name="name" required maxlength="${LIMITS.name}" placeholder="e.g. Masjid Al-Noor" value="${val("name")}"></label>
 <label>${field("Donation link", true)}<input name="donate" type="url" inputmode="url" placeholder="https://…" value="${val("donate")}"><span class="hint">Your masjid's own donation page; attendees see where it goes before they tap.</span></label>
 <fieldset class="ref"><legend>Ramadan goal <span class="opt-tag">(optional)</span></legend>
 <label><span class="hint">Goal</span><input name="goal" inputmode="numeric" autocomplete="off" data-money placeholder="50,000" value="${val("goal")}"></label>
 <label><span class="hint">Currency</span><select name="currency">${CURRENCIES.map((c) => `<option${c === cur ? " selected" : ""}>${c}</option>`).join("")}</select></label></fieldset>
 <label>${field("Raised so far", true)}<input name="raised" inputmode="numeric" autocomplete="off" data-money placeholder="12,000" value="${val("raised")}"><span class="hint">Update it as donations come in.</span></label>
-<button type="submit">${button}</button></form><script>${moneyJs}</script>`;
+${cancelHref ? `<div class="btns form-btns"><button type="submit">${button}</button><a class="btn btn-2" href="${esc(cancelHref)}">Cancel</a></div>` : `<button type="submit">${button}</button>`}</form><script>${moneyJs}</script>`;
 }
 const profileQuery = (p: MasjidForm) =>
   new URLSearchParams({ name: p.name, donate: p.donate_url, goal: p.goal?.toLocaleString("en") ?? "", raised: p.raised?.toLocaleString("en") ?? "", currency: CURRENCIES.includes(p.currency) ? p.currency : "USD" });
@@ -524,15 +525,15 @@ function continuation(ns: MNight[]): { q: URLSearchParams; cont?: Cont } {
   if (!top || idx(top.r.to) + 1 >= TOTAL) return { q };
   const next = fromIdx(idx(top.r.to) + 1);
   for (const [k, v] of Object.entries({ sm: "ayah", fs: String(next.s), fa: String(next.a), amt: "p20" })) q.set(k, v);
-  const last = top.r.to, which = top.night ? `Night ${top.night}` : "your last night";
-  return { q, cont: { label: `Starts after ${which}, which ended at ${nm(last.s)} ${last.a}.`, fix: top.night ? { href: `?night=${top.night}#post`, text: `Fix ${which} instead` } : undefined } };
+  const which = top.night ? `Night ${top.night}` : "your last night";
+  return { q, cont: { label: `Filled in to start at ${nm(next.s)} ${next.a}, right after ${which}.` } };
 }
 
 const REMOVED = (v: string) => (v === "" ? "That night was already removed." : v === "x" ? "Removed that night." : `Removed Night ${v}.`);
 /** Each Remove posts on its own; with JS a shared dialog confirms first (Cancel has focus, Escape closes). */
 const removeJs = `(()=>{const d=document.getElementById("rmdlg");if(!d||!d.showModal)return;let f;document.querySelectorAll("form.rm").forEach(x=>x.addEventListener("submit",e=>{if(x.dataset.ok)return;e.preventDefault();f=x;d.querySelector("h3").textContent="Remove "+x.dataset.label+"?";d.showModal()}));d.querySelector(".no").onclick=()=>d.close();d.querySelector(".yes").onclick=()=>{f.dataset.ok=1;d.close();f.requestSubmit()}})()`;
 const yourNights = (ns: MNight[], self: string, masjid: string) => !ns.length ? "" : `<h2 id="nights">Your nights</h2><ul class="mynights">${ns.map((n) => { const l = n.night ? `Night ${n.night}` : esc(rangeText(n.r)); return `<li><span class="nl">${esc(nightLabel(n))}</span><span class="acts">${shareBtn(n, masjid)}<a class="btn btn-2 btn-sm" href="/t/${n.id}" target="_blank" rel="noopener" aria-label="View ${l}">View</a>${
-  n.night ? `<a class="btn btn-2 btn-sm" href="?night=${n.night}#post" aria-label="Change Night ${n.night}">Change</a>` : ""}<form class="rm" method="post" action="${esc(self)}/remove" data-label="${n.night ? `Night ${n.night}` : "this night"}"><input type="hidden" name="nid" value="${n.id}"><button type="submit" class="btn-2 btn-danger btn-sm" aria-label="Remove ${l}">Remove</button></form></span></li>`; }).join("")}</ul>
+  n.night ? `<a class="btn btn-2 btn-sm" href="${esc(self)}/night/${n.night}" aria-label="Change Night ${n.night}">Change</a>` : ""}<form class="rm" method="post" action="${esc(self)}/remove" data-label="${n.night ? `Night ${n.night}` : "this night"}"><input type="hidden" name="nid" value="${n.id}"><button type="submit" class="btn-2 btn-danger btn-sm" aria-label="Remove ${l}">Remove</button></form></span></li>`; }).join("")}</ul>
 <dialog id="rmdlg" aria-labelledby="rmt"><h3 id="rmt">Remove this night?</h3><p>Its link will stop working for anyone who has it. This can't be undone.</p><div class="btns"><button type="button" class="btn-2 no" autofocus>Cancel</button><button type="button" class="btn-danger yes">Remove</button></div></dialog><script>${removeJs}</script>`;
 
 const postedUrl = (env: Env, mid: string, k: string, id: string, updated: boolean) => `${env.PUBLIC_ORIGIN}/m/${mid}/edit/${k}?posted=${id}${updated ? "&updated=1" : ""}#nights`;
@@ -540,25 +541,30 @@ const postedUrl = (env: Env, mid: string, k: string, id: string, updated: boolea
 const postedDialog = (n: MNight, msg: string, masjid: string) =>
   `<dialog id="postdlg" aria-labelledby="pdt"><h3 id="pdt">${esc(msg.replace(/\.$/, ""))}</h3><p>${esc(rangeText(n.r))}. Share it with your congregation, or preview what they'll see.</p><div class="btns"><a class="btn btn-2" href="/t/${n.id}" target="_blank" rel="noopener">Preview</a>${shareBtn(n, masjid, "")}<button type="button" class="btn-2 no">Done</button></div></dialog>` +
   `<script>(()=>{const d=document.getElementById("postdlg");history.replaceState(null,"",location.pathname+"#nights");if(!d.showModal)return;d.querySelector(".no").onclick=()=>d.close();d.showModal()})()</script>`;
-/** On a failed save the details form comes first, refilled with what was typed. */
-async function editPage(env: Env, p: Profile, k: string, saved?: string, failed?: { error: string; q: URLSearchParams }, change?: string | null, posted?: { id: string; updated: boolean }): Promise<Response> {
+/** Change masjid details: its own page (GOV.UK check answers: Change opens the question on its own page). On a failed save it's refilled with what was typed. */
+function detailsPage(p: Profile, k: string, failed?: { error: string; q: URLSearchParams }): Response {
+  const self = `/m/${p.id}/edit/${k}`;
+  const form = profileForm(self, failed?.q ?? profileQuery(p), "Save details", failed?.error, `${self}#profile`);
+  return priv(page(`Change details · ${p.name}`, `<a class="back" href="${esc(self)}#profile">Back to your masjid page</a><h1>Change masjid details</h1>${form}`, failed ? 400 : 200));
+}
+const moneyOr = (n: number | null, cur: string) => (n === null ? "Not set" : money(n, cur));
+async function editPage(env: Env, p: Profile, k: string, saved?: string, posted?: { id: string; updated: boolean }): Promise<Response> {
   let ns: MNight[] = [];
   try { ns = await listNights(env, p.id); } catch (e) { console.error("D1 read failed", e); }
-  const editing = change ? ns.find((n) => n.night !== null && String(n.night) === change) : undefined;
-  const c = editing ? { q: changeQuery(editing), cont: undefined } : continuation(ns);
+  const c = continuation(ns);
   const dn = p.default_note;
-  if (!editing && dn) c.q.set("note", dn); // a new night starts from the masjid's standing note
+  if (dn) c.q.set("note", dn); // a new night starts from the masjid's standing note
   if (dn && c.q.get("note") === dn) c.q.set("keep", "1");
   const done = posted && ns.find((n) => n.id === posted.id);
   if (done) saved = `${done.night ? `Night ${done.night}` : "Your night"} is ${posted!.updated ? "updated" : "posted"}.`;
   const self = `/m/${p.id}/edit/${k}`, pub = `${env.PUBLIC_ORIGIN}/m/${p.id}`;
-  const details = `<h2 id="profile">Masjid details</h2>${profileForm(self, failed?.q ?? profileQuery(p), "Save details", failed?.error)}`;
+  const details = `<h2 id="profile">Masjid details</h2><dl class="summary"><div><dt>Name</dt><dd>${esc(p.name)}</dd></div><div><dt>Donation link</dt><dd>${p.donate_url ? esc(p.donate_url) : "Not set"}</dd></div><div><dt>Ramadan goal</dt><dd>${moneyOr(p.goal, p.currency)}</dd></div><div><dt>Raised so far</dt><dd>${moneyOr(p.raised, p.currency)}</dd></div></dl><a class="btn btn-2" href="${esc(self)}/details">Change details</a>`;
   const body = `<h1>${esc(p.name)}</h1>${saved ? `<p role="status"><b>${esc(saved)}</b></p>` : ""}
 <div class="priv"><b>This is your private link.</b> Bookmark it: it's how you post nights and update your goal. Anyone with it can edit your masjid page, so share the public link below instead.<p><code id="plink">${esc(env.PUBLIC_ORIGIN + self)}</code></p><button type="button" class="btn-2" id="pcopy" hidden>Copy private link</button></div><script>${copyJs("pcopy", "#plink")}</script>
-${done ? postedDialog(done, saved!, p.name) : ""}${failed ? details : ""}${yourNights(ns, self, p.name)}${home(c.q, undefined, { mid: p.id, k }, c.cont)}${failed ? "" : details}
+${done ? postedDialog(done, saved!, p.name) : ""}${yourNights(ns, self, p.name)}${home(c.q, undefined, { mid: p.id, k }, c.cont)}${details}
 ${hasCard(p) ? `<h2>How attendees see it</h2>${donateCard(p, { heading: false })}` : ""}
 ${shareBlock(pub, "Share your masjid page")}<script>${shareJs}</script>`;
-  return priv(page(`Edit · ${p.name}`, body, failed ? 400 : 200));
+  return priv(page(`Edit · ${p.name}`, body));
 }
 
 async function masjidRoutes(req: Request, env: Env, u: URL): Promise<Response> {
@@ -580,15 +586,31 @@ async function masjidRoutes(req: Request, env: Env, u: URL): Promise<Response> {
       const row = ID_RE.test(nid) ? await env.DB.prepare("DELETE FROM nights WHERE id = ? AND masjid_id = ? RETURNING night").bind(nid, p.id).first<{ night: number | null }>() : null;
       return priv(new Response(null, { status: 303, headers: { location: `${env.PUBLIC_ORIGIN}/m/${p.id}/edit/${rm[2]}?removed=${row ? (row.night ?? "x") : ""}#nights` } }));
     }
+    const dt = /^\/m\/([^/]+)\/edit\/([^/]+)\/details$/.exec(u.pathname);
+    if (dt) {
+      const p = post ? null : await checkKey(env, dt[1], dt[2]);
+      return p ? detailsPage(p, dt[2]) : priv(notFound("This masjid link isn't valid"));
+    }
+    const cn = /^\/m\/([^/]+)\/edit\/([^/]+)\/night\/([^/]+)$/.exec(u.pathname);
+    if (cn) { // Change one night: its own page, back to the private page on Save or Cancel
+      const p = post ? null : await checkKey(env, cn[1], cn[2]);
+      if (!p) return priv(notFound("This masjid link isn't valid"));
+      const n = (await listNights(env, p.id)).find((x) => x.night !== null && String(x.night) === cn[3]);
+      if (!n) return priv(notFound("That night isn't posted"));
+      const q = changeQuery(n);
+      if (p.default_note && q.get("note") === p.default_note) q.set("keep", "1");
+      return priv(page(`Change Night ${n.night} · ${p.name}`, home(q, undefined, { mid: p.id, k: cn[2] })));
+    }
     const e = /^\/m\/([^/]+)\/edit\/([^/]+)$/.exec(u.pathname);
     if (e) {
       const p = await checkKey(env, e[1], e[2]);
       if (!p) return priv(notFound("This masjid link isn't valid"));
       const sp = u.searchParams;
-      if (!post) return editPage(env, p, e[2], sp.has("new") ? "Your masjid page is ready." : sp.has("saved") ? "Saved." : sp.has("removed") ? REMOVED(sp.get("removed")!) : undefined, undefined, sp.get("night"),
+      if (!post && sp.get("night")) return priv(new Response(null, { status: 301, headers: { location: `${env.PUBLIC_ORIGIN}/m/${p.id}/edit/${e[2]}/night/${encodeURIComponent(sp.get("night")!)}` } })); // old Change links
+      if (!post) return editPage(env, p, e[2], sp.has("new") ? "Your masjid page is ready." : sp.has("saved") ? "Saved." : sp.has("removed") ? REMOVED(sp.get("removed")!) : undefined,
         sp.get("posted") ? { id: sp.get("posted")!, updated: sp.has("updated") } : undefined);
       const q = await form(), m = validateMasjid(q);
-      if (typeof m === "string") return editPage(env, p, e[2], undefined, { error: m, q });
+      if (typeof m === "string") return detailsPage(p, e[2], { error: m, q });
       await env.DB.prepare("UPDATE masjids SET name = ?, donate_url = ?, goal = ?, raised = ?, currency = ? WHERE id = ?")
         .bind(m.name, m.donate_url, m.goal, m.raised, m.currency, p.id).run();
       return priv(new Response(null, { status: 303, headers: { location: `${env.PUBLIC_ORIGIN}/m/${p.id}/edit/${e[2]}?saved=1#profile` } }));
@@ -660,7 +682,7 @@ export default {
       const f = new URLSearchParams();
       for (const k of ["m", "note"]) f.set(k, q.get(k) ?? "");
       const mid = post ? q.get("mid") : null, key = mid !== null ? { mid, k: q.get("k") ?? "" } : undefined;
-      const form = (err: string, status: number) => (key ? priv(page("Post tonight's page", home(q, err, key), status)) : page("Tonight's Tarawih", home(q, err), status));
+      const form = (err: string, status: number) => (key ? priv(page(q.get("replace") ? `Change Night ${q.get("replace")}` : "Post tonight's page", home(q, err, key), status)) : page("Tonight's Tarawih", home(q, err), status));
       let prof: Profile | null = null;
       if (key) {
         try {

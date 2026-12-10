@@ -341,6 +341,10 @@ describe("numbered nights: fix, replace, remove", () => {
     const list = await (await req(e, edit)).text();
     expect(list).toContain("Your nights");
     expect(list).toContain(`name="nid" value="${nid}"`);
+    expect(list).toContain('<button type="submit" class="btn-2 btn-danger btn-sm">Remove</button>');
+    expect(list).toContain('data-label="Night 1"');
+    expect(list).toContain('<dialog id="rmdlg"');
+    expect(list).not.toContain("<summary>Remove");
     expect((await req(e, `/m/${b.id}/edit/${b.k}/remove`, { nid })).status).toBe(303);
     expect(count(db, id)).toBe(1); // another masjid's key can't remove it
     expect((await req(e, `/m/${id}/edit/${"A".repeat(24)}/remove`, { nid })).status).toBe(404);

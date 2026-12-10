@@ -138,7 +138,7 @@ describe("nights attached to a masjid", () => {
     const n = await req(e, night);
     expect(n.headers.get("cache-control")).toBe("no-cache");
     const html = await n.text();
-    expect(html).toContain('<p class="masjid">Masjid Al-Noor · Night 1</p>');
+    expect(html).toContain('<p class="masjid" dir="auto">Masjid Al-Noor · Night 1</p>');
     expect(html).toContain('<a href="#donate">Donate</a><a href="#share">Share</a></nav>');
     expect(html.match(/id="donate"/g)).toHaveLength(1);
     expect(html).toContain("CA$12,000");

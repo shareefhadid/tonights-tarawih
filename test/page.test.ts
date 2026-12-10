@@ -314,7 +314,7 @@ describe("shortlinks", () => {
     expect(html).toContain(arabicName);
     expect(html).toContain("1 ayah");
     expect(html).toContain("Questions to reflect on");
-    expect(html).toContain("<li>Second?</li>");
+    expect(html).toContain("<li dir="auto">Second?</li>");
     expect(html).toContain(`class="link" href="${loc}"`);
     expect(html).toContain('<meta property="og:image" content="https://x.test/og.jpg">');
     expect(html).toMatch(/<meta property="og:description" content="1 ayah · Juz \d+[^"]*">/);

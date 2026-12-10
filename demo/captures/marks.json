@@ -1,6 +1,6 @@
 {
- "night": "https://tonights-tarawih.shareefhadid.workers.dev/t/887sj8",
- "masjid": "https://tonights-tarawih.shareefhadid.workers.dev/m/2s8sb5",
+ "night": "https://tonights-tarawih.shareefhadid.workers.dev/t/w4dhfc",
+ "masjid": "https://tonights-tarawih.shareefhadid.workers.dev/m/5t6k26",
  "marks": {
   "01-home-desktop": [
    [
@@ -9,101 +9,101 @@
    ],
    [
     "form",
-    5.625
+    5.624
    ],
    [
     "examples",
-    10.091
+    10.09
    ]
   ],
   "02-make-masjid": [
    [
     "loaded",
-    0.583
+    0.645
    ],
    [
     "filled",
-    7.841
+    7.968
    ],
    [
     "created",
-    9.059
+    9.495
    ]
   ],
   "03-post-night": [
    [
     "loaded",
-    0.766
+    0.716
    ],
    [
     "form",
-    3.339
+    3.308
    ],
    [
     "filled",
-    20.314
+    20.322
    ],
    [
     "posted",
-    23.01
+    22.864
    ],
    [
     "share",
-    25.841
+    25.693
    ],
    [
     "copied",
-    31.339
+    31.192
    ]
   ],
   "04-attendee": [
    [
     "intro",
-    0.964
+    1.283
    ],
    [
     "sajdah",
-    6.226
+    6.554
    ],
    [
     "intro-text",
-    11.593
+    11.921
    ],
    [
     "tafsir",
-    14.415
+    14.762
    ],
    [
     "chip",
-    30.246
+    30.594
    ],
    [
     "reflect",
-    38.511
+    38.856
    ]
   ],
   "05-masjid-page": [
    [
     "loaded",
-    0.663
+    0.753
    ],
    [
     "donate",
-    6.122
+    6.222
    ],
    [
     "share",
-    11.389
+    11.488
    ]
   ],
   "06-night-desktop": [
    [
     "loaded",
-    0.602
+    2.118
    ],
    [
     "tafsir",
-    3.154
+    4.683
    ]
   ]
  }

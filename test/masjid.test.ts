@@ -5,7 +5,7 @@ import worker, { donateCard, validateMasjid, type Env } from "../src/index";
 import { _resetToken } from "../src/qf";
 
 /** Real SQL: in-memory SQLite with the repo's migrations, behind D1's prepare/bind/first/all/run. */
-const MIGRATIONS = ["0001_nights.sql", "0002_masjid_nights_index.sql", "0003_night_numbers.sql", "0004_default_note.sql"];
+const MIGRATIONS = ["0001_nights.sql", "0002_masjid_nights_index.sql", "0003_night_numbers.sql", "0004_default_note.sql", "0005_drop_questions.sql"];
 function sqliteDb(upto = MIGRATIONS.length) {
   const db = new Database(":memory:");
   for (const f of MIGRATIONS.slice(0, upto)) db.exec(readFileSync(`migrations/${f}`, "utf8"));
@@ -437,6 +437,18 @@ describe("numbered nights: fix, replace, remove", () => {
     const n = await req(e, loc(r));
     expect(n.headers.get("cache-control")).toBe("public, max-age=3600");
     expect(await n.text()).not.toContain("· Night");
+  });
+});
+
+describe("migration 0005: questions move into notes", () => {
+  it("appends questions under a heading, and leaves nights without questions alone", () => {
+    const db = sqliteDb(4);
+    db.sql.exec("INSERT INTO nights (id, from_ref, to_ref, masjid, note, questions, created_at) VALUES ('aaaaaa','1:1','1:7','','Park out back.','Why?\nHow?',1),('bbbbbb','1:1','1:7','','','Q1',1),('cccccc','1:1','1:7','','Just a note','',1)");
+    db.sql.exec(readFileSync("migrations/0005_drop_questions.sql", "utf8"));
+    const get = (id: string) => db.sql.prepare("SELECT note, questions FROM nights WHERE id = ?").get(id);
+    expect(get("aaaaaa")).toEqual({ note: "Park out back.\n\nQuestions to reflect on:\nWhy?\nHow?", questions: "" });
+    expect(get("bbbbbb")).toEqual({ note: "Questions to reflect on:\nQ1", questions: "" });
+    expect(get("cccccc")).toEqual({ note: "Just a note", questions: "" });
   });
 });
 

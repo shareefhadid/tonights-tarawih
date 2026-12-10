@@ -22,3 +22,10 @@ Data sources: [Quranic Universal Library](https://qul.tarteel.ai) (themes, ruku'
 ## Indexing
 
 The site is kept out of search results for now: `NOINDEX` in `src/index.ts` (page header and robots meta) and `public/_headers` (static assets). To allow indexing, flip both, and add `<link rel="canonical">` at the same time.
+
+## License
+
+The code is MIT licensed (see `LICENSE`). The MIT licence does not cover the files in `data/`, which are derived from third-party sources and remain theirs:
+
+- `themes.json`, `ruku.json` and `mukhtasar.json`: [Quranic Universal Library](https://qul.tarteel.ai) (Ayah Theme, Quran metadata, and Al-Mukhtasar English tafsir). Some of these licences are not yet confirmed on QUL; check each resource's page before reusing them.
+- `surah-names.json`, `ayah-counts.json`, `pages.json`, `revelation.json` and `sajdah.json`: [Quran Foundation](https://quran.foundation) API.

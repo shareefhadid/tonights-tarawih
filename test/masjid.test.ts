@@ -446,6 +446,12 @@ describe("after posting: back to the private page, posted dialog, share card", (
     expect(fu.searchParams.get("posted")).toBe(nid);
     expect(await (await req(e, fu.pathname + fu.search)).text()).toContain("Night 3 is updated");
     expect(await (await req(e, edit)).text()).not.toContain('id="postdlg"');
+    // a 409 warning, then a new number: that's a new night, so "posted"
+    await req(e, "/go", { mid: id, k, night: "3", sm: "ayah", amt: "end", fs: "2", fa: "1", ts: "2", ta: "30" });
+    const four = await req(e, "/go", { mid: id, k, night: "4", confirm: "3", sm: "ayah", amt: "end", fs: "2", fa: "1", ts: "2", ta: "30" });
+    const ku = new URL(four.headers.get("location")!);
+    expect(ku.searchParams.has("updated")).toBe(false);
+    expect(await (await req(e, ku.pathname + ku.search)).text()).toContain("Night 4 is posted");
     expect(await (await req(e, `${edit}?posted=zzzzzz`)).text()).not.toContain('id="postdlg"');
   });
 
@@ -461,6 +467,8 @@ describe("after posting: back to the private page, posted dialog, share card", (
     expect(svg).toContain(">Night 2 · Al-Baqarah 142–252</text>");
     expect(svg).toContain('<svg x="330" y="500" width="420" height="420" viewBox=');
     expect((await req(e, "/t/zzzzzz/card.svg")).status).toBe(404);
+    const down = mkEnv({ prepare: () => ({ bind: () => ({ first: async () => { throw new Error("D1_ERROR: down"); } }) }) });
+    expect((await req(down, `/t/${nid}/card.svg`)).status).toBe(503);
     db.sql.prepare("UPDATE masjids SET name = ? WHERE id = ?").run('A <b>&"', id);
     expect(await (await req(e, `/t/${nid}/card.svg`)).text()).toContain(">A &lt;b&gt;&amp;&quot;</text>");
   });

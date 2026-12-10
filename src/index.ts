@@ -136,11 +136,11 @@ export function cardSvg(url: string, top: string, sub: string): string {
     `<text x="540" y="1110" ${font} font-size="34" fill="#fff">Scan to read what's recited tonight</text>` +
     `<text x="540" y="1160" ${font} font-size="34" fill="#fff">and what it means</text></svg>`;
 }
-/** Share buttons ([data-share], hidden until JS): the QR card as a PNG through the share sheet, else download it and copy the link. Cards are prepared on load so the share call keeps the tap's user activation. */
+/** Share buttons ([data-share], hidden until JS): the QR card as a PNG through the share sheet, else download it and copy the link. The posted dialog's card is prepared on load and list cards on pointerdown/focus; a card not ready within a second is skipped (text and link only) so the share call keeps the tap's user activation. */
 const shareJs = `(()=>{const ready={};const card=async id=>{const s=await(await fetch("/t/"+id+"/card.svg")).text(),i=new Image();i.src=URL.createObjectURL(new Blob([s],{type:"image/svg+xml"}));await i.decode();const c=document.createElement("canvas");c.width=1080;c.height=1350;c.getContext("2d").drawImage(i,0,0);return new Promise(r=>c.toBlob(r,"image/png"))};` +
-  `const bs=[...document.querySelectorAll("[data-share]")];bs.forEach(b=>{const id=b.dataset.id;ready[id]??=card(id).catch(()=>null);b.hidden=false;b.onclick=async()=>{const u=location.origin+"/t/"+id,t=b.dataset.text,blob=await ready[id];` +
+  `const prep=id=>ready[id]??=card(id).catch(()=>null);document.querySelectorAll("[data-share]").forEach(b=>{const id=b.dataset.id;if(b.closest("dialog"))prep(id);else{b.onpointerdown=b.onfocus=()=>prep(id)}b.hidden=false;b.onclick=async()=>{const u=location.origin+"/t/"+id,t=b.dataset.text,blob=await Promise.race([prep(id),new Promise(r=>setTimeout(r,1000,null))]);` +
   `const f=blob&&new File([blob],"tarawih-"+b.dataset.n+".png",{type:"image/png"});try{if(f&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:t+" "+u});return}if(navigator.share&&!f){await navigator.share({text:t,url:u});return}}catch(e){if(e.name==="AbortError")return}` +
-  `if(f){const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click()}try{await navigator.clipboard.writeText(t+" "+u);toast(f?"QR image saved and link copied":"Link copied")}catch{toast(f?"QR image saved":"Open the night to copy its link")}}})})()`;
+  `b.closest("dialog")?.close();if(f){const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click()}try{await navigator.clipboard.writeText(t+" "+u);toast(f?"QR image saved and link copied":"Link copied")}catch{toast(f?"QR image saved":"Open the night to copy its link")}}})})()`;
 const shareBtn = (n: { id: string; night: number | null; r: Range }, masjid: string, cls = "btn-2 btn-sm") =>
   `<button type="button" class="${cls}" data-share data-id="${n.id}" data-n="${n.night ?? ""}" data-text="${esc(`${masjid} · ${n.night ? `Night ${n.night}: ` : ""}${rangeText(n.r)}. A short guide to what's recited tonight:`)}" aria-label="Share ${n.night ? `Night ${n.night}` : esc(rangeText(n.r))}" hidden>Share</button>`;
 /** Shared toast: one live region per page, rendered empty so screen readers announce changes. Call toast("message"). */
@@ -593,7 +593,8 @@ export default {
     const cd = /^\/t\/([^/]+)\/card\.svg$/.exec(u.pathname);
     if (cd && ID_RE.test(cd[1])) {
       const n = await env.DB.prepare("SELECT n.from_ref, n.to_ref, n.night, n.masjid, m.name AS m_name FROM nights n LEFT JOIN masjids m ON m.id = n.masjid_id WHERE n.id = ?")
-        .bind(cd[1]).first<Record<string, string | number | null>>().catch(() => null);
+        .bind(cd[1]).first<Record<string, string | number | null>>().catch((e) => { console.error("D1 read failed", e); return undefined; });
+      if (n === undefined) return notFound("Couldn't load this card. Please try again.", 503);
       const r = n && makeRange(parseRef(String(n.from_ref)), parseRef(String(n.to_ref)));
       if (!r || typeof r === "string") return notFound("No night at this link");
       const who = String(n!.m_name ?? n!.masjid ?? "") || "Tonight's Tarawih";
@@ -643,6 +644,7 @@ export default {
       if (rf.to) f.set("to", rf.to);
       const v = validate(f, { stored: post });
       if (typeof v === "string") return form(v, 400);
+      let replaced = false; // an existing night was overwritten: the dialog says "updated"
       if (prof) {
         let ns: MNight[];
         try {
@@ -660,19 +662,20 @@ export default {
         if (rep && rep !== String(n)) return form(`To change a night's number, remove Night ${rep} and post Night ${n}.`, 400);
         const ex = ns.find((x) => x.night === n);
         if (ex && ref(ex.r.from) === ref(v.r.from) && ref(ex.r.to) === ref(v.r.to) && ex.note === v.note && ex.questions === (v.questions ?? []).join("\n"))
-          return new Response(null, { status: 303, headers: { location: postedUrl(env, prof.id, key!.k, ex.id, !!ex && !!rep) } }); // a double tap: it's already posted
+          return new Response(null, { status: 303, headers: { location: postedUrl(env, prof.id, key!.k, ex.id, !!rep) } }); // a double tap: it's already posted
         if (ex && rep !== String(n) && q.get("confirm") !== String(n)) {
           q.set("confirm", String(n));
           return form(`Night ${n} is already posted (${rangeText(ex.r)}). Post again to replace it, or change the number.`, 409);
         }
         v.masjidId = prof.id;
         v.night = n;
+        replaced = !!ex;
       }
       if (post) {
         try {
           const id = await saveNight(env, v);
           // A masjid night goes back to the private page, which confirms it and offers Preview and Share.
-          return priv(new Response(null, { status: 303, headers: { location: prof ? postedUrl(env, prof.id, key!.k, id, !!q.get("replace") || !!q.get("confirm")) : `${env.PUBLIC_ORIGIN}/t/${id}` } }));
+          return priv(new Response(null, { status: 303, headers: { location: prof ? postedUrl(env, prof.id, key!.k, id, replaced) : `${env.PUBLIC_ORIGIN}/t/${id}` } }));
         } catch (e) {
           console.error("D1 write failed", e);
           // Fall back to the stateless link only when it carries everything the imam typed.

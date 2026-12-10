@@ -1,12 +1,12 @@
 // Records the demo video's screen captures against the live site (run by .github/workflows/demo-capture.yml).
 // Creates a demo masjid with three numbered nights; the private edit link is blurred and never written out.
 import { chromium } from "playwright";
-import { mkdirSync, renameSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 const O = "https://tonights-tarawih.shareefhadid.workers.dev", OUT = "demo/captures";
 mkdirSync(OUT, { recursive: true });
 const b = await chromium.launch();
-const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, recordVideo: { dir: OUT, size: { width: 780, height: 1688 } } };
-const DESK = { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1.5, recordVideo: { dir: OUT, size: { width: 1920, height: 1200 } } };
+const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, permissions: ["clipboard-read", "clipboard-write"] };
+const DESK = { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1.5 };
 const marks = {};
 // Tap ripple so viewers see where each tap lands; blur the private edit link.
 const INIT = `addEventListener("DOMContentLoaded",()=>{const s=document.createElement("style");s.textContent="#plink,.priv code{filter:blur(6px)}.__tap{position:fixed;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(120,120,120,.35);pointer-events:none;z-index:99999;animation:__t .55s ease-out forwards}@keyframes __t{from{transform:scale(.4);opacity:1}to{transform:scale(1.3);opacity:0}}";document.head.append(s)});
@@ -16,16 +16,35 @@ const glide = async (p, dy, ms = 1400) => { await p.evaluate(([dy, ms]) => new P
 const toEl = async (p, sel, off = 90) => { const y = await p.$eval(sel, (e, off) => e.getBoundingClientRect().top - off, off); await glide(p, y, Math.min(1800, 500 + Math.abs(y))); };
 const tap = async (p, sel) => { await p.locator(sel).first().scrollIntoViewIfNeeded(); await wait(p, 250); await p.locator(sel).first().tap(); };
 const type = async (p, sel, text) => { await tap(p, sel); await p.locator(sel).first().pressSequentially(text, { delay: 55 }); await wait(p, 300); };
+// Records with a CDP screencast (device pixels, so phone clips stay sharp at 2x); frames + timestamps go to an ffconcat list.
 async function clip(name, opts, fn) {
   const ctx = await b.newContext({ ...opts, colorScheme: "light" });
   await ctx.addInitScript(INIT);
-  const p = await ctx.newPage(), t0 = Date.now(), m = [];
-  const mark = (label) => m.push([label, (Date.now() - t0) / 1000]);
+  const p = await ctx.newPage(), m = [], dir = `${OUT}/${name}`, list = [];
+  mkdirSync(dir, { recursive: true });
+  const cdp = await ctx.newCDPSession(p);
+  let t0 = null, last = null;
+  cdp.on("Page.screencastFrame", ({ data, metadata, sessionId }) => {
+    cdp.send("Page.screencastFrameAck", { sessionId }).catch(() => {});
+    const t = metadata.timestamp; if (t0 === null) t0 = t;
+    const f = `${String(list.length).padStart(5, "0")}.jpg`;
+    writeFileSync(`${dir}/${f}`, Buffer.from(data, "base64"));
+    list.push([f, t - t0]); last = t;
+  });
+  const w = opts.viewport.width * opts.deviceScaleFactor, h = opts.viewport.height * opts.deviceScaleFactor;
+  await cdp.send("Page.startScreencast", { format: "jpeg", quality: 92, maxWidth: w, maxHeight: h, everyNthFrame: 1 });
+  const start = Date.now();
+  const mark = (label) => m.push([label, (Date.now() - start) / 1000]);
   const ret = await fn(p, mark, ctx);
   await wait(p, 800);
-  const v = p.video(); await ctx.close();
-  renameSync(await v.path(), `${OUT}/${name}.webm`);
-  marks[name] = m; console.log("CLIP", name, JSON.stringify(m));
+  await cdp.send("Page.stopScreencast");
+  const end = (Date.now() - start) / 1000;
+  let txt = "ffconcat version 1.0\n";
+  list.forEach(([f, t], i) => { txt += `file ${f}\nduration ${((i + 1 < list.length ? list[i + 1][1] : Math.max(t + 0.04, end)) - t).toFixed(3)}\n`; });
+  txt += `file ${list.at(-1)[0]}\n`;
+  writeFileSync(`${dir}/frames.txt`, txt);
+  await ctx.close();
+  marks[name] = m; console.log("CLIP", name, list.length, "frames", JSON.stringify(m));
   return ret;
 }
 

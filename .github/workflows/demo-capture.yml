@@ -13,7 +13,11 @@ jobs:
       - uses: actions/checkout@v4
       - run: npm i --no-save playwright@1 && npx playwright install --with-deps chromium
       - run: node demo/capture.mjs
+      - name: Encode clips (frames with real timing to constant 30 fps H.264)
+        run: |
+          cd demo/captures
+          for d in */; do n=${d%/}; ffmpeg -loglevel error -y -f concat -i $n/frames.txt -vf "fps=30,scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p" -c:v libx264 -crf 16 -preset slow $n.mp4; done
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add demo/captures && git commit -m "Demo captures [skip ci]" && git push
+          git rm -rq --cached --ignore-unmatch demo/captures && git add demo/captures/*.mp4 demo/captures/marks.json && git commit -m "Demo captures [skip ci]" && git push

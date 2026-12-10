@@ -87,7 +87,9 @@ describe("masjid profile", () => {
     expect(r.status).toBe(400);
     const h = await r.text();
     expect(h).toContain('value="New Name"');
-    expect(h.indexOf('role="alert"')).toBeLessThan(h.indexOf("Post tonight"));
+    expect(h).toContain("Change masjid details");
+    expect(h).not.toContain("Post tonight");
+    expect((await req(e, `${edit}/details`)).status).toBe(200);
   });
   it("retries when a masjid id is taken", async () => {
     let taken = 1;

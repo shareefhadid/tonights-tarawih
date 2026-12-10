@@ -54,11 +54,12 @@ function page(t: string, body: string, status = 200, cache = "no-store", meta: M
 .demos{display:grid;gap:.6rem}.demo{display:grid;gap:.1rem;padding:.8rem 1rem;border-radius:.6rem;background:var(--card);text-decoration:none;box-shadow:var(--shadow-md)}.demo span{color:var(--mut);font-size:.9rem}
 .chips{display:flex;gap:.4rem;overflow-x:auto;padding:.25rem 0 .5rem;margin:0 -1rem;padding-inline:1rem;scrollbar-width:none}.chips a{flex:none;font-size:.85rem;padding:.3rem .7rem;border:1px solid var(--line);border-radius:999px;text-decoration:none;white-space:nowrap}
 h2,section{scroll-margin-top:1rem}
-.tabbar{position:sticky;top:0;z-index:10;display:flex;margin:-.5rem 0 1rem;background:var(--bg);border-bottom:1px solid var(--line)}.tabbar a{flex:1;text-align:center;padding:.75rem .5rem;font-weight:600;text-decoration:none;color:var(--mut);border-bottom:2px solid transparent;margin-bottom:-1px;-webkit-tap-highlight-color:transparent;transition:color var(--dur) var(--ease-fade),border-color var(--dur) var(--ease-fade)}.tabbar a[aria-current]{color:var(--fg);border-bottom-color:var(--fg)}
-html:has(.tabbar){scroll-padding-top:3.5rem}html.tabs .tab:not(.on){display:none}
-dialog.sheet{box-sizing:border-box;margin:auto auto 0;width:100%;max-width:min(32rem,100%);max-height:85vh;border-radius:1rem 1rem 0 0;padding:1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom))}dialog.sheet h2{margin-top:0}dialog.sheet .give p{color:inherit}dialog.sheet>.btns{margin-top:1rem}@media (min-width:40rem){dialog.sheet{margin:auto;border-radius:.75rem}}
-.dock{position:fixed;left:50%;bottom:calc(.75rem + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:.5rem;z-index:10}.dock :is(button,.btn){border-radius:999px;padding:.6rem 1.35rem;box-shadow:var(--shadow-md);-webkit-tap-highlight-color:transparent}.dock :is(button,.btn).btn-2{--fill:var(--bg);border-color:var(--line)}
-body:has(.dock){padding-bottom:5.5rem}html:has(.dock){scroll-padding-bottom:5rem}
+html.tabs .tab:not(.on){display:none}
+dialog.sheet{box-sizing:border-box;margin:auto auto 0;width:100%;max-width:min(32rem,100%);max-height:85vh;border-radius:1rem 1rem 0 0;padding:1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom))}dialog.sheet .sh{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:-.25rem -.5rem .75rem 0}dialog.sheet .sh h2{margin:0;padding:0;border:0;font-size:1.15rem}dialog.sheet .x{padding:.625rem;border-radius:999px;--fill:transparent;--ink:var(--mut)}@media (hover:hover){dialog.sheet .x:hover{--fill:color-mix(in oklab,var(--fg) 8%,transparent);--ink:var(--fg)}}dialog.sheet .give{background:none;box-shadow:none;padding:0;gap:.75rem}dialog.sheet .give p{color:inherit}dialog.sheet:focus-visible{outline:none}dialog.sheet .give .btn,dialog.sheet .share .btns button{box-sizing:border-box}dialog.sheet .give .btn{width:100%;margin-top:.5rem;padding:.8rem 1rem}dialog.sheet .give>a:not(.btn){justify-self:center;color:var(--mut);font-size:.9rem}dialog.sheet .share{align-items:stretch;gap:.75rem}dialog.sheet .qr{align-self:center;width:min(200px,55vw)}dialog.sheet .share .link{text-align:center;color:var(--mut);font-size:.85rem;word-break:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}dialog.sheet #copy{--fill:var(--fg);--ink:var(--bg);border-color:transparent}dialog.sheet .share .btns{flex-direction:column}dialog.sheet .share .btns button{width:100%;padding:.8rem 1rem}@media (min-width:40rem){dialog.sheet{margin:auto;border-radius:.75rem}}
+.dockbar{position:fixed;left:50%;bottom:calc(.75rem + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:.5rem;z-index:10}.dock{display:flex;gap:.25rem;padding:.3rem;border-radius:999px;background:color-mix(in oklab,var(--bg) 62%,transparent);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);border:1px solid color-mix(in oklab,var(--fg) 12%,transparent);box-shadow:inset 0 1px 0 color-mix(in oklab,white 35%,transparent),var(--shadow-md)}button.sharec{flex:none;width:2.75rem;height:2.75rem;padding:0;border-radius:50%;--fill:color-mix(in oklab,var(--bg) 62%,transparent);--ink:var(--fg);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);border:1px solid color-mix(in oklab,var(--fg) 12%,transparent);box-shadow:inset 0 1px 0 color-mix(in oklab,white 35%,transparent),var(--shadow-md);-webkit-tap-highlight-color:transparent}button.sharec:active{transform:scale(.96)}@media (hover:hover){button.sharec:hover{--fill:color-mix(in oklab,var(--bg) 62%,var(--fg) 8%)}}
+.dock :is(a,button){-webkit-tap-highlight-color:transparent;font:inherit;font-size:.85rem;font-weight:600;line-height:1.25;padding:.5rem .9rem;border:0;border-radius:999px;--fill:transparent;--ink:var(--fg);background:var(--fill);color:var(--ink);text-decoration:none;white-space:nowrap;transition:background-color var(--dur) var(--ease-fade)}.dock :is(a,button):active{background:color-mix(in oklab,var(--fg) 10%,transparent);transform:none}.dock a[aria-current]{background:color-mix(in oklab,var(--fg) 12%,transparent)}@media (prefers-color-scheme:dark){.dock a[aria-current]{background:color-mix(in oklab,var(--fg) 18%,transparent)}}
+@media (max-width:22rem){.dock{gap:.1rem}.dock :is(a,button){padding:.5rem .7rem}}
+body:has(.dock){padding-bottom:5.5rem}.dock a{-webkit-tap-highlight-color:transparent}html:has(.dock){scroll-padding-bottom:5rem}
 @media (min-width:40rem){.chips{flex-wrap:wrap;overflow:visible;margin:0;padding-inline:0}}
 body{margin:0 auto;max-width:40rem;padding:1rem;font:16px/1.5 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
 h1{font-size:1.35rem;line-height:1.3;margin:.5rem 0}h2{font-size:1.2rem;line-height:1.3;margin:2rem 0 .75rem;padding-bottom:.4rem;border-bottom:2px solid var(--fg)}.mut{color:var(--mut)}a{color:inherit}
@@ -86,7 +87,7 @@ form textarea{resize:none;field-sizing:content;min-height:4.5rem;max-height:16re
 /* State layers: the ink colour laid over the fill, 10% on hover and 16% on press. */
 :is(button,.btn).btn-2{--fill:transparent;--ink:var(--fg);border-color:var(--line)}
 @media (hover:hover){:is(button,.btn):not(:disabled):hover{background:color-mix(in oklab,var(--ink) var(--state-hover),var(--fill))}:is(button,.btn).btn-2:not(:disabled):hover{border-color:color-mix(in oklab,var(--fg) 30%,var(--bg))}
-.demo:hover{background:color-mix(in oklab,var(--card) 70%,var(--line))}.chips a:hover{border-color:color-mix(in oklab,var(--fg) 35%,var(--bg))}.tabbar a:not([aria-current]):hover{color:var(--fg)}.top .brand:hover,footer a:hover{text-decoration:underline}}
+.demo:hover{background:color-mix(in oklab,var(--card) 70%,var(--line))}.chips a:hover{border-color:color-mix(in oklab,var(--fg) 35%,var(--bg))}.dock :is(a:not([aria-current]),button):hover{background:color-mix(in oklab,var(--fg) 7%,transparent)}.top .brand:hover,footer a:hover{text-decoration:underline}}
 .demo,.chips a{transition:background-color var(--dur) var(--ease-fade),border-color var(--dur) var(--ease-fade)}
 :is(button,a,summary):focus-visible{outline:2px solid var(--fg);outline-offset:2px}
 :is(button,.btn):not(:disabled):active{background:color-mix(in oklab,var(--ink) var(--state-press),var(--fill))}
@@ -122,7 +123,7 @@ function qrSvg(url: string): string {
 }
 
 const shareBlock = (url: string, heading = "Share tonight's link") =>
-  `<h2>${heading}</h2><div class="share"><div class="qr">${qrSvg(url)}</div><a class="link" href="${esc(url)}">${esc(url)}</a><div class="btns"><button type="button" class="btn-2" id="copy" hidden>Copy link</button><button type="button" class="btn-2" id="native" hidden>Share…</button></div></div>` +
+  `${heading ? `<h2>${heading}</h2>` : ""}<div class="share"><div class="qr">${qrSvg(url)}</div><a class="link" href="${esc(url)}">${esc(url)}</a><div class="btns"><button type="button" class="btn-2" id="copy" hidden>Copy link</button><button type="button" class="btn-2" id="native" hidden>Share…</button></div></div>` +
   `<script>${copyJs("copy", ".share .link")}(()=>{const n=document.getElementById("native"),u=document.querySelector(".share .link").href;if(navigator.share){n.hidden=false;n.onclick=()=>navigator.share({title:document.title,url:u}).catch(()=>{})}})()</script>`;
 /** The share image: a WhatsApp-style QR card (1080x1350) with the masjid, the night and a line of context. */
 export function cardSvg(url: string, top: string, sub: string): string {
@@ -233,15 +234,15 @@ function overview(r: Range): string {
 }
 type Tab = [id: string, label: string, html: string];
 // Shows one tab at a time; the hash picks it (a tab id, or any element inside one). Without JS every tab stays stacked.
-const tabsJs = `(()=>{const d=document.documentElement,T=[...document.querySelectorAll(".tab")],D=[...document.querySelectorAll(".tabbar a")],Y={};let cur;d.classList.add("tabs");` +
+const tabsJs = `(()=>{const d=document.documentElement,T=[...document.querySelectorAll(".tab")],D=[...document.querySelectorAll(".dock a")],Y={};let cur;d.classList.add("tabs");` +
   `const show=t=>{if(cur)Y[cur.id]=scrollY;cur=t;T.forEach(x=>x.classList.toggle("on",x===t));D.forEach(a=>a.getAttribute("href")==="#"+t.id?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"))};` +
   `const go=f=>{const h=location.hash.slice(1),el=h&&document.getElementById(h),t=el?(el.classList.contains("tab")?el:el.closest(".tab"))||cur||T[0]:T[0];show(t);if(el&&el!==t)el.scrollIntoView();else scrollTo(0,Y[t.id]||0);if(f&&el===t)t.focus({preventScroll:true})};` +
   `D.forEach(a=>a.addEventListener("click",e=>{const t=document.getElementById(a.getAttribute("href").slice(1));if(!t)return;e.preventDefault();if(t===cur){Y[t.id]=0;scrollTo(0,0);return}history.replaceState(null,"","#"+t.id);show(t);scrollTo(0,Y[t.id]||0);t.focus({preventScroll:true})}));` +
   `addEventListener("hashchange",()=>go(1));go()})()`;
 
 /** Opens [data-sheet] dialogs (Share prefers the system share sheet); an old #share/#donate link opens its sheet. */
-const sheetJs = `(()=>{const T=()=>document.querySelector(".toast"),o=id=>{const d=document.getElementById(id);if(d&&!d.open){d.showModal();const t=T();if(t)d.append(t)}};document.querySelectorAll("[data-sheet]").forEach(b=>{b.hidden=false;b.onclick=()=>{const id=b.dataset.sheet;if(id==="share"&&navigator.share){navigator.share({title:document.title,url:document.querySelector(".share .link").href}).catch(()=>{});return}o(id)}});` +
-  `document.querySelectorAll("dialog.sheet").forEach(d=>{d.querySelector(".no").onclick=()=>d.close();d.onclick=e=>{const r=d.getBoundingClientRect();if(e.target===d&&(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right))d.close()};d.onclose=()=>{const t=T();if(t)document.body.append(t);if(location.hash==="#"+d.id)history.replaceState(null,"",location.pathname+location.search)}});addEventListener("DOMContentLoaded",()=>{const h=location.hash.slice(1);if(h==="share"||h==="donate")o(h)})})();`;
+const sheetJs = `(()=>{const T=()=>document.querySelector(".toast"),o=id=>{const d=document.getElementById(id);if(d&&d.showModal&&!d.open){d.showModal();const t=T();if(t)d.append(t)}};document.querySelectorAll("[data-sheet]").forEach(b=>{b.hidden=false;b.onclick=()=>{const id=b.dataset.sheet;if(id==="share"&&navigator.share){navigator.share({title:document.title,url:document.querySelector(".share .link").href}).catch(()=>{});return}o(id)}});` +
+  `document.querySelectorAll("dialog.sheet").forEach(d=>{d.querySelector(".no").onclick=()=>d.close();d.onclick=e=>{const r=d.getBoundingClientRect();if(e.target===d&&(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right))d.close()};d.onclose=()=>{const t=T();if(t)document.body.append(t);if(location.hash==="#"+d.id)history.replaceState(null,"",location.pathname+location.search)}});addEventListener("DOMContentLoaded",()=>{const h=location.hash.slice(1);if(h==="share")o(h)})})();`;
 export function nightPage(r: Range, x: Extras = {}): string {
   const sp = (x: Span) => (x.from.s === x.to.s ? ayahsText(x) : spanText(x));
   const tl = buildTimeline(r), secId = (g: Group) => `s${idx(g.span.from)}`;
@@ -253,24 +254,25 @@ export function nightPage(r: Range, x: Extras = {}): string {
     .join("");
   const chips = tl.map((g) => `<a href="#${secId(g)}">${esc(spanText(g.span))}</a>`).join("");
   const intros = x.intros ?? [], collapse = intros.length > 3;
-  const pr = x.profile, card = pr && hasCard(pr), give = card && !!pr.donate_url;
-  // Without JS the sheets can't open, so their content sits at the end of Intro instead.
-  const noJs = (give || x.url) ? `<noscript>${give ? donateCard(pr, { more: true }) : ""}${x.url ? shareBlock(x.url) : ""}</noscript>` : "";
+  const pr = x.profile, card = pr && hasCard(pr);
+  // Without JS the share sheet can't open, so its content sits at the end of Intro instead.
+  const noJs = x.url ? `<noscript>${shareBlock(x.url)}</noscript>` : "";
   const tabs: Tab[] = [
     ["intro", "Intro", `<div id="top">${x.masjid ? `<p class="masjid"><bdi>${esc(x.masjid)}</bdi>${x.night ? ` · Night ${x.night}` : ""}</p>` : ""}<h1>${esc(title(r))}</h1>${overview(r)}</div>${sajdahCard(r)}
 ${x.note ? `<div class="imam"><b>Notes</b><p dir="auto">${esc(x.note)}</p></div>` : ""}${intros.length ? `<h2>About tonight's surah${intros.length > 1 ? "s" : ""}</h2>${intros.map((it) => introBlock(it, collapse)).join("")}` : ""}${
-      pr && !card ? `<p>${moreLink(pr)}</p>` : ""}<p><a class="btn" href="#tafsir">Read tonight's tafsir</a></p>${
-      card && !give ? donateCard(pr, { more: true }) : ""}${noJs}`],
+      pr && !card ? `<p>${moreLink(pr)}</p>` : ""}<p><a class="btn" href="#tafsir">Read tonight's tafsir</a></p>${noJs}`],
     ["tafsir", "Tafsir", `<h2 id="sections">What will be recited</h2><nav class="chips" aria-label="Sections">${chips}</nav>${groups}${x.questions?.length ? `<h2 id="reflect">Questions to reflect on</h2><ol class="qs">${x.questions.map((q) => `<li dir="auto">${esc(q)}</li>`).join("")}</ol>` : ""}<p class="src">Explanations: Al-Mukhtasar (Abridged Explanation of the Quran), via QUL.</p>`],
   ];
-  // Page-wide actions act in place (Share is primary unless Donate is there to take that role): Share opens the share sheet (the QR card for a stored night, as on the masjid page), else a sheet with the QR; Donate opens a sheet.
+  if (card) tabs.push(["donate", "Donate", donateCard(pr, { more: true })]);
+  // Share is a round button beside the dock (a page action, not a view) and acts in place: the system share sheet (the QR card for a stored night, as on the masjid page), else a sheet with the QR.
   const tid = x.url && /\/t\/([^/?#]+)$/.exec(x.url)?.[1];
-  const sheet = (id: string, label: string, body: string) => `<dialog id="${id}" class="sheet" aria-label="${label}">${body}<div class="btns"><button type="button" class="btn-2 no">Close</button></div></dialog>`;
-  const acts = (tid ? shareBtn({ id: tid, night: x.night ?? null, r }, x.masjid || "Tonight's Tarawih", give ? "btn-2" : "") : x.url ? `<button type="button"${give ? ' class="btn-2"' : ""} data-sheet="share" hidden>Share</button>` : "") +
-    (give ? `<button type="button" data-sheet="donate" hidden>Donate</button>` : "");
-  const sheets = (x.url ? sheet("share", "Share", shareBlock(x.url)) : "") + (give ? sheet("donate", "Donate", donateCard(pr, { more: true })) : "");
-  return `<nav class="tabbar" aria-label="Tonight's page">${tabs.map(([id, l]) => `<a href="#${id}">${l}</a>`).join("")}</nav>` + tabs.map(([id, l, h]) => `<section class="tab" id="${id}" tabindex="-1" aria-label="${l}">${h}</section>`).join("") +
-    (acts ? `<div class="dock">${acts}</div>${sheets}<script>${sheetJs}${tid ? shareJs : ""}</script>` : "") + `<script>${tabsJs}</script>`;
+  const sheet = (id: string, title: string, body: string) => `<dialog id="${id}" class="sheet" aria-labelledby="${id}-t"><div class="sh"><h2 id="${id}-t">${title}</h2><button type="button" class="x no" aria-label="Close"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>${body}</dialog>`;
+  const icon = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>`; // Lucide share-2
+  const share = tid ? shareBtn({ id: tid, night: x.night ?? null, r }, x.masjid || "Tonight's Tarawih", "sharec").replace(">Share</button>", `>${icon}</button>`)
+    : x.url ? `<button type="button" class="sharec" data-sheet="share" aria-label="Share" hidden>${icon}</button>` : "";
+  const sheets = x.url ? sheet("share", "Share tonight's link", shareBlock(x.url, "")) : "";
+  return tabs.map(([id, l, h]) => `<section class="tab" id="${id}" tabindex="-1" aria-label="${l}">${h}</section>`).join("") +
+    `<div class="dockbar"><nav class="dock" aria-label="Tonight's page">${tabs.map(([id, l]) => `<a href="#${id}">${l}</a>`).join("")}</nav>${share}</div>${sheets}<script>${sheetJs}${tid ? shareJs : ""}</script><script>${tabsJs}</script>`;
 }
 
 /** "Al-Baqarah has 286 ayahs." for a well-formed ref whose ayah doesn't exist; null otherwise. */

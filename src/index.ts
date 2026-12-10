@@ -96,7 +96,7 @@ form textarea{resize:none;field-sizing:content;min-height:4.5rem;max-height:16re
 .priv{border:2px dashed var(--line);border-radius:.6rem;padding:.75rem 1rem}.priv code{word-break:break-all;font-size:.85rem}.nights{display:grid;gap:.5rem}.demo+.nights{margin-top:.75rem}.mynights{list-style:none;padding:0;margin:0 0 1rem}.mynights li{display:flex;flex-wrap:wrap;gap:.25rem 1rem;align-items:center;justify-content:space-between;padding:.6rem 0;border-bottom:1px solid var(--line)}.mynights .acts{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}.mynights form{margin:0}dialog{border:0;border-radius:.75rem;padding:1.25rem;width:min(24rem,calc(100vw - 2rem));background:var(--bg);color:var(--fg);box-shadow:var(--shadow-md)}dialog.sheet{width:min(26rem,calc(100vw - 2rem))}/* Every dialog is a bottom sheet on phones and a centred modal on wider screens. */@media (max-width:39.99rem){dialog,dialog.sheet{box-sizing:border-box;margin:auto auto 0;width:100%;max-width:100%;max-height:85vh;border-radius:1rem 1rem 0 0;padding-bottom:calc(1.25rem + env(safe-area-inset-bottom))}dialog .btns{flex-wrap:wrap}dialog .btns>*{flex:1 1 0}}dialog::backdrop{background:hsl(0 0% 0%/.45)}dialog h3{margin:0 0 .4rem}dialog p{margin:0 0 1.1rem;color:var(--mut)}dialog .btns{justify-content:flex-end}@media (prefers-color-scheme:dark){dialog{background:var(--card);border:1px solid var(--line)}}dialog[open]{animation:dlg-in var(--dur) var(--ease-out)}@keyframes dlg-in{from{opacity:0;transform:translateY(.5rem) scale(.98)}}@media (prefers-reduced-motion:reduce){dialog[open]{animation:none}}
 .sajdah{background:var(--card);border-left:3px solid var(--fg);border-radius:.5rem;padding:.75rem 1rem;margin:1rem 0}.sajdah b{display:block}.sajdah p{margin:.3rem 0 0}.badge{display:inline-block;font-size:.75rem;font-weight:600;padding:.05rem .5rem;border:1px solid var(--fg);border-radius:999px;white-space:nowrap;vertical-align:.1em}.rev{margin:-.1rem 0 .25rem;font-size:.85rem;color:var(--mut)}
 .hero h1{font-size:clamp(1.6rem,1.2rem + 2vw,2.1rem);line-height:1.15;letter-spacing:-.015em;margin:.75rem 0 .5rem}.hero p{margin:0 0 1.25rem;font-size:1.05rem;color:var(--mut)}
-form.night{background:var(--card);padding:1.1rem;border-radius:.75rem;box-shadow:var(--shadow-md)}form.night button{width:100%}form.details{display:grid;gap:1rem;margin-top:1rem}form.details>.btn{justify-self:stretch;text-align:center}dl.summary{margin:0 0 1rem}dl.summary div{display:flex;flex-wrap:wrap;gap:.25rem 1rem;padding:.5rem 0;border-bottom:1px solid var(--line)}dl.summary dt{flex:0 0 9rem;color:var(--mut)}dl.summary dd{margin:0;flex:1;word-break:break-all}.form-btns{flex-direction:column;margin-top:.25rem}.form-btns .btn{text-align:center}a.back{display:inline-block;margin:0 0 .75rem;font-size:.95rem}a.back::before{content:"‹ "}
+form.night{background:var(--card);padding:1.1rem;border-radius:.75rem;box-shadow:var(--shadow-md)}form.night button{width:100%}form.details{margin-top:1rem}dl.summary{margin:0 0 1rem}dl.summary div{display:flex;flex-wrap:wrap;gap:.25rem 1rem;padding:.5rem 0;border-bottom:1px solid var(--line)}dl.summary dt{flex:0 0 9rem;color:var(--mut)}dl.summary dd{margin:0;flex:1;word-break:break-all}.form-btns{flex-direction:column;margin-top:.25rem}.form-btns .btn{text-align:center}a.back{display:inline-block;margin:0 0 .75rem;font-size:.95rem}a.back::before{content:"‹ " / ""}
 .seg{display:flex;gap:.25rem;padding:.25rem;border-radius:999px;background:var(--bg);border:1px solid var(--line)}.seg label{position:relative;flex:1;display:flex;align-items:center;justify-content:center;padding:.45rem .4rem;border-radius:999px;font-weight:600;font-size:.9rem;cursor:pointer;transition:background-color var(--dur) var(--ease-fade)}.seg input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}.seg label:has(:checked){background:var(--fg);color:var(--bg)}.seg label:has(:focus-visible){outline:2px solid var(--fg);outline-offset:2px}@supports not selector(:has(*)){.seg input{position:static;opacity:1;margin-right:.35rem}}
 form.night:has([name=sm][value=juz]:checked) :is(.m-page,.m-ayah),form.night:has([name=sm][value=page]:checked) :is(.m-juz,.m-ayah),form.night:has([name=sm][value=ayah]:checked) :is(.m-juz,.m-page){display:none}form.night:not(:has(option[value=end]:checked)) .m-end{display:none}.m-end{display:grid;gap:.35rem}.cont{margin:0}
 .give>span{color:var(--mut)}h2+.demos{margin-bottom:1.5rem}
@@ -478,17 +478,17 @@ async function saveDefaultNote(env: Env, prof: Profile, q: URLSearchParams, note
   await env.DB.prepare("UPDATE masjids SET default_note = ? WHERE id = ?").bind(dn, prof.id).run().catch((e) => console.error("default note save failed", e));
 }
 
-function profileForm(action: string, q: URLSearchParams, button: string, error?: string): string {
+function profileForm(action: string, q: URLSearchParams, button: string, error?: string, cancelHref?: string): string {
   const val = (k: string) => esc(q.get(k) ?? "");
   const cur = q.get("currency") ?? "USD";
-  return `${error ? `<p class="err" role="alert">${esc(error)}</p>` : ""}<form action="${esc(action)}" method="post">
+  return `${error ? `<p class="err" role="alert">${esc(error)}</p>` : ""}<form${cancelHref ? ` class="details"` : ""} action="${esc(action)}" method="post">
 <label>${field("Masjid name")}<input name="name" required maxlength="${LIMITS.name}" placeholder="e.g. Masjid Al-Noor" value="${val("name")}"></label>
 <label>${field("Donation link", true)}<input name="donate" type="url" inputmode="url" placeholder="https://…" value="${val("donate")}"><span class="hint">Your masjid's own donation page; attendees see where it goes before they tap.</span></label>
 <fieldset class="ref"><legend>Ramadan goal <span class="opt-tag">(optional)</span></legend>
 <label><span class="hint">Goal</span><input name="goal" inputmode="numeric" autocomplete="off" data-money placeholder="50,000" value="${val("goal")}"></label>
 <label><span class="hint">Currency</span><select name="currency">${CURRENCIES.map((c) => `<option${c === cur ? " selected" : ""}>${c}</option>`).join("")}</select></label></fieldset>
 <label>${field("Raised so far", true)}<input name="raised" inputmode="numeric" autocomplete="off" data-money placeholder="12,000" value="${val("raised")}"><span class="hint">Update it as donations come in.</span></label>
-<button type="submit">${button}</button></form><script>${moneyJs}</script>`;
+${cancelHref ? `<div class="btns form-btns"><button type="submit">${button}</button><a class="btn btn-2" href="${esc(cancelHref)}">Cancel</a></div>` : `<button type="submit">${button}</button>`}</form><script>${moneyJs}</script>`;
 }
 const profileQuery = (p: MasjidForm) =>
   new URLSearchParams({ name: p.name, donate: p.donate_url, goal: p.goal?.toLocaleString("en") ?? "", raised: p.raised?.toLocaleString("en") ?? "", currency: CURRENCIES.includes(p.currency) ? p.currency : "USD" });
@@ -544,10 +544,10 @@ const postedDialog = (n: MNight, msg: string, masjid: string) =>
 /** Change masjid details: its own page (GOV.UK check answers: Change opens the question on its own page). On a failed save it's refilled with what was typed. */
 function detailsPage(p: Profile, k: string, failed?: { error: string; q: URLSearchParams }): Response {
   const self = `/m/${p.id}/edit/${k}`;
-  const form = profileForm(self, failed?.q ?? profileQuery(p), "Save details", failed?.error).replace("</button></form>", `</button><a class="btn btn-2" href="${esc(self)}#profile">Cancel</a></form>`).replace('<form action=', '<form class="details" action=');
+  const form = profileForm(self, failed?.q ?? profileQuery(p), "Save details", failed?.error, `${self}#profile`);
   return priv(page(`Change details · ${p.name}`, `<a class="back" href="${esc(self)}#profile">Back to your masjid page</a><h1>Change masjid details</h1>${form}`, failed ? 400 : 200));
 }
-const moneyOr = (n: number | null, cur: string) => (n ? money(n, cur) : "Not set");
+const moneyOr = (n: number | null, cur: string) => (n === null ? "Not set" : money(n, cur));
 async function editPage(env: Env, p: Profile, k: string, saved?: string, posted?: { id: string; updated: boolean }): Promise<Response> {
   let ns: MNight[] = [];
   try { ns = await listNights(env, p.id); } catch (e) { console.error("D1 read failed", e); }

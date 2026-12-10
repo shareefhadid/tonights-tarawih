@@ -72,6 +72,7 @@ describe("masjid profile", () => {
     expect((await req(e, `/m/${id}/edit/${"A".repeat(24)}`)).status).toBe(404);
     expect((await req(e, `/m/${id}/edit/nope`)).status).toBe(404);
     expect((await req(e, `/m/${id}/edit/${"A".repeat(24)}`, profile)).status).toBe(404);
+    expect((await req(e, `/m/${id}/edit/${"A".repeat(24)}/details`)).status).toBe(404);
   });
   it("saving details updates the row", async () => {
     const db = sqliteDb(), e = mkEnv(db);
@@ -90,6 +91,7 @@ describe("masjid profile", () => {
     expect(h).toContain("Change masjid details");
     expect(h).not.toContain("Post tonight");
     expect((await req(e, `${edit}/details`)).status).toBe(200);
+    expect(h).toContain(`<a class="btn btn-2" href="${edit}#profile">Cancel</a>`);
   });
   it("retries when a masjid id is taken", async () => {
     let taken = 1;
@@ -294,6 +296,9 @@ describe("numbered nights: fix, replace, remove", () => {
   it("Change updates the night in place: same link, new range, one row", async () => {
     const { db, e, id, k, edit } = await setup();
     const first = await post(e, id, k, "1", "1", "20");
+    const bad = await req(e, `/m/${id}/edit/${"A".repeat(24)}/night/1`);
+    expect(bad.status).toBe(404);
+    expect(bad.headers.get("cache-control")).toContain("no-store");
     const old = await req(e, `${edit}?night=1`);
     expect(old.status).toBe(301);
     expect(old.headers.get("location")).toContain(`${edit}/night/1`);

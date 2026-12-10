@@ -77,7 +77,7 @@ jobs:
                   await p.setViewportSize(viewport); return r;
                 });
               }
-              if (tabbed) { await p.evaluate(() => { location.hash = "share"; }); await p.waitForFunction(() => document.querySelector("#share.on")).catch(() => {}); }
+              await p.evaluate(() => { const d = document.querySelector("dialog#share"); if (d && !d.open) d.showModal(); });
               const qr = await p.$(".qr svg");
               if (qr) {
                 const img = PNG.sync.read(await qr.screenshot());

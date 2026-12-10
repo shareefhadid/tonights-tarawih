@@ -99,7 +99,7 @@ describe("night page", () => {
     mockFetch(ok);
     const evil = `"><script>alert(1)</script>`;
     const html = await (await get(`from=1:1&m=${encodeURIComponent(evil)}&note=${encodeURIComponent(evil)}`)).text();
-    expect(html.match(/<script/g)?.length ?? 0).toBe(4); // share block + sheets + tabs + toast
+    expect(html.match(/<script/g)?.length ?? 0).toBe(5); // share block (sheet and noscript) + sheets + tabs + toast
     expect(html).toContain("&lt;script&gt;");
     expect(html).toContain("<b>Notes</b>");
   });

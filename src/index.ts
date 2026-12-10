@@ -263,10 +263,10 @@ ${x.note ? `<div class="imam"><b>Notes</b><p dir="auto">${esc(x.note)}</p></div>
       card && !give ? donateCard(pr, { more: true }) : ""}${noJs}`],
     ["tafsir", "Tafsir", `<h2 id="sections">What will be recited</h2><nav class="chips" aria-label="Sections">${chips}</nav>${groups}${x.questions?.length ? `<h2 id="reflect">Questions to reflect on</h2><ol class="qs">${x.questions.map((q) => `<li dir="auto">${esc(q)}</li>`).join("")}</ol>` : ""}<p class="src">Explanations: Al-Mukhtasar (Abridged Explanation of the Quran), via QUL.</p>`],
   ];
-  // Page-wide actions act in place: Share opens the share sheet (the QR card for a stored night, as on the masjid page), else a sheet with the QR; Donate opens a sheet.
+  // Page-wide actions act in place (Share is primary unless Donate is there to take that role): Share opens the share sheet (the QR card for a stored night, as on the masjid page), else a sheet with the QR; Donate opens a sheet.
   const tid = x.url && /\/t\/([^/?#]+)$/.exec(x.url)?.[1];
   const sheet = (id: string, label: string, body: string) => `<dialog id="${id}" class="sheet" aria-label="${label}">${body}<div class="btns"><button type="button" class="btn-2 no">Close</button></div></dialog>`;
-  const acts = (tid ? shareBtn({ id: tid, night: x.night ?? null, r }, x.masjid || "Tonight's Tarawih", "btn-2") : x.url ? `<button type="button" class="btn-2" data-sheet="share" hidden>Share</button>` : "") +
+  const acts = (tid ? shareBtn({ id: tid, night: x.night ?? null, r }, x.masjid || "Tonight's Tarawih", give ? "btn-2" : "") : x.url ? `<button type="button"${give ? ' class="btn-2"' : ""} data-sheet="share" hidden>Share</button>` : "") +
     (give ? `<button type="button" data-sheet="donate" hidden>Donate</button>` : "");
   const sheets = (x.url ? sheet("share", "Share", shareBlock(x.url)) : "") + (give ? sheet("donate", "Donate", donateCard(pr, { more: true })) : "");
   return `<nav class="tabbar" aria-label="Tonight's page">${tabs.map(([id, l]) => `<a href="#${id}">${l}</a>`).join("")}</nav>` + tabs.map(([id, l, h]) => `<section class="tab" id="${id}" tabindex="-1" aria-label="${l}">${h}</section>`).join("") +

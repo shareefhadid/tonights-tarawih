@@ -240,7 +240,7 @@ describe("night page layout", () => {
     const chips = html.match(/<a href="#s(\d+)">/g)!.map((a) => a.match(/\d+/)![0]);
     for (const c of chips) expect(html).toContain(`<section id="s${c}">`);
     expect(html).toMatch(/<nav class="tabbar"[^>]*><a href="#intro">Intro<\/a><a href="#tafsir">Tafsir<\/a><\/nav>/);
-    expect(html).toContain('<div class="dock"><button type="button" class="btn-2" data-sheet="share" hidden>Share</button></div><dialog id="share" class="sheet"');
+    expect(html).toContain('<div class="dock"><button type="button" data-sheet="share" hidden>Share</button></div><dialog id="share" class="sheet"');
     expect(html.match(/id="share"/g)).toHaveLength(1);
     expect(html.match(/About Al-Baqarah/g)).toHaveLength(1);
   });

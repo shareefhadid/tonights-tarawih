@@ -319,9 +319,9 @@ const ayahOptions = (sel: string | null, blank?: string) => {
   for (let a = 1; a <= max; a++) o += `<option${sel === String(a) ? " selected" : ""}>${a}</option>`;
   return o;
 };
-// Narrows each ayah list to its surah; keeps the pick when it still exists, else the last ayah; "" (Just this ayah) stays.
 /** A question's label text, marked "(optional)" when it is (GOV.UK: mark the optional ones, since most are required). */
 const field = (label: string, optional = false) => `<span class="ql">${label}${optional ? ` <span class="opt-tag">(optional)</span>` : ""}</span>`;
+// Narrows each ayah list to its surah; keeps the pick when it still exists, else the last ayah; "" (Just this ayah) stays.
 const formScript = `<script>(()=>{const C=${JSON.stringify(AYAH_COUNTS)};for(const p of["f","t"]){const s=document.querySelector("[name="+p+"s]"),a=document.querySelector("[name="+p+"a]");const fill=()=>{const n=C[s.value-1]||286,v=a.value,b=a.options[0]&&a.options[0].value===""?a.options[0].text:null;a.innerHTML=(b!==null?'<option value="">'+b+"</option>":"")+Array.from({length:n},(_,i)=>"<option>"+(i+1)+"</option>").join("");a.value=v===""&&b!==null?"":Math.min(+v||1,n)};s.addEventListener("change",fill);fill()}})()</script>`;
 
 const DEMOS: [string, string, string][] = [

@@ -236,10 +236,13 @@ describe("night page layout", () => {
     expect(html.indexOf("<h3>About Al-Baqarah")).toBeLessThan(html.indexOf('id="tafsir"'));
     for (const id of ["intro", "tafsir", "share", "sections", "top"]) expect(html.match(new RegExp(`id="${id}"`, "g"))).toHaveLength(1);
   });
+  it("a link-only night names its masjid as plain text, with no link to a masjid page", () => {
+    expect(html).not.toContain('class="back"');
+  });
   it("overview shows juz, counts and progress; chips link to every section", () => {
     expect(html).toContain('<span class="pill">Juz 1</span>');
     expect(html).toContain('<span class="pill">148 ayahs</span>');
-    expect(html).toContain("Tonight ends 2% of the way through the Quran.");
+    expect(html).toContain("Tonight ends in Juz 1 of 30.");
     const chips = html.match(/<a href="#s(\d+)">/g)!.map((a) => a.match(/\d+/)![0]);
     for (const c of chips) expect(html).toContain(`<section id="s${c}">`);
     expect(html).toMatch(/<nav class="dock"[^>]*><a href="#intro">Intro<\/a><a href="#tafsir">Tafsir<\/a><\/nav><button type="button" class="sharec" data-share data-card="\/n\/card\.svg\?from=[^"]+" data-url="[^"]+" data-sheet="share" [^>]*hidden><svg/);
@@ -259,8 +262,15 @@ describe("overview edges", () => {
   it("labels juz ranges and never says 0%", () => {
     expect(nightPage(R("2:141", "2:142"))).toContain('<span class="pill">Juz 1–2</span>');
     expect(nightPage(R("78:1", "114:6"))).toContain('<span class="pill">Juz 30</span>');
-    expect(nightPage(R("1:1", "1:7"))).toContain("Tonight ends 1% of the way");
-    expect(nightPage(R("78:1", "114:6"))).toContain("Tonight ends 100% of the way");
+    expect(nightPage(R("1:1", "1:7"))).toContain("Tonight ends in Juz 1 of 30.");
+    expect(nightPage(R("78:1", "114:6"))).toContain("Tonight ends in Juz 30 of 30.");
+    // the bar is sized by mushaf page, so it ends in the juz the sentence names
+    for (const [a, b, j] of [["18:1", "18:74", 15], ["1:1", "1:7", 1], ["78:1", "114:6", 30]] as const) {
+      const m = /<i class="now" style="left:min\(([\d.]+)%,calc\(100% - 4px\)\);width:max\(4px,([\d.]+)%\)"/.exec(nightPage(R(a, b)))!;
+      const end = +m[1] + +m[2];
+      expect(end).toBeGreaterThanOrEqual(((j - 1) / 30) * 100 - 1);
+      expect(end).toBeLessThanOrEqual((j / 30) * 100 + 1);
+    }
   });
 });
 
@@ -361,7 +371,7 @@ describe("form selects", () => {
     const html = await (await worker.fetch(new Request("https://x.test/"), env)).text();
     expect(html).toMatch(/<select name="fa" aria-label="Start ayah">(<option>\d+<\/option>){286}<\/select>/);
     expect(html).toContain('const C=[7,286,200,');
-    expect(html).toContain('<select name="ta" aria-label="Last ayah"><option value="">—</option>');
+    expect(html).toContain('<select name="ta" aria-label="Last ayah"><option value="">One ayah only</option>');
     expect(html).toContain('method="post"');
   });
 });

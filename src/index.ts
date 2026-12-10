@@ -12,7 +12,7 @@ export interface Env extends QfEnv { PUBLIC_ORIGIN: string; DB: D1Database }
 
 export const LIMITS = { name: 60, note: 140, path: 450, longNote: 280, questions: 3, question: 140 }; // path: 500-byte QR budget minus a fixed 50-byte origin allowance
 
-type Night = { r: Range; masjid: string; note: string; questions?: string[]; masjidId?: string };
+type Night = { r: Range; masjid: string; note: string; questions?: string[]; masjidId?: string; night?: number };
 /** The one canonical, permanent form of a night's link (fixed order, empties dropped). */
 export const canonicalUrl = (origin: string, v: Night) => origin + canonicalPath(v);
 
@@ -87,7 +87,7 @@ form textarea{resize:none;field-sizing:content;min-height:4.5rem;max-height:16re
 .demo,.chips a{transition:background-color var(--dur) var(--ease-out),border-color var(--dur) var(--ease-out)}
 :is(button,a,summary):focus-visible{outline:2px solid var(--fg);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-.priv{border:2px dashed var(--line);border-radius:.6rem;padding:.75rem 1rem}.priv code{word-break:break-all;font-size:.85rem}.nights{display:grid;gap:.5rem}
+.priv{border:2px dashed var(--line);border-radius:.6rem;padding:.75rem 1rem}.priv code{word-break:break-all;font-size:.85rem}.nights{display:grid;gap:.5rem}.mynights{list-style:none;padding:0;margin:0 0 1rem}.mynights li{display:flex;flex-wrap:wrap;gap:.25rem 1rem;align-items:baseline;justify-content:space-between;padding:.6rem 0;border-bottom:1px solid var(--line)}.mynights .acts{display:flex;gap:1rem;align-items:baseline}.mynights summary{cursor:pointer;color:var(--mut)}.mynights details form{display:grid;gap:.35rem;margin-top:.5rem}
 .sajdah{background:var(--card);border-left:3px solid var(--fg);border-radius:.5rem;padding:.75rem 1rem;margin:1rem 0}.sajdah b{display:block}.sajdah p{margin:.3rem 0 0}.badge{display:inline-block;font-size:.75rem;font-weight:600;padding:.05rem .5rem;border:1px solid var(--fg);border-radius:999px;white-space:nowrap;vertical-align:.1em}.rev{margin:-.1rem 0 .25rem;font-size:.85rem;color:var(--mut)}
 .hero h1{font-size:clamp(1.6rem,1.2rem + 2vw,2.1rem);line-height:1.15;letter-spacing:-.015em;margin:.75rem 0 .5rem}.hero p{margin:0 0 1.25rem;font-size:1.05rem;color:var(--mut)}
 form.night{background:var(--card);padding:1.1rem;border-radius:.75rem;box-shadow:var(--shadow-md)}form.night button{width:100%}form.night details fieldset{margin-top:.75rem}
@@ -178,7 +178,7 @@ const introBlock = (it: Intro, collapsed = false) =>
   }<p class="src">${esc(it.source)}, via Quran Foundation</p></div>`;
 
 export type Profile = { id: string; name: string; donate_url: string; goal: number | null; raised: number | null; currency: string };
-export type Extras = { masjid?: string; note?: string; questions?: string[]; intros?: Intro[]; url?: string; profile?: Profile };
+export type Extras = { night?: number | null; masjid?: string; note?: string; questions?: string[]; intros?: Intro[]; url?: string; profile?: Profile };
 
 export const CURRENCIES = ["USD", "CAD", "GBP", "EUR", "AUD", "AED", "SAR", "MYR", "PKR", "INR", "ZAR"];
 const money = (n: number, cur: string) =>
@@ -226,7 +226,7 @@ export function nightPage(r: Range, x: Extras = {}): string {
   const intros = x.intros ?? [], collapse = intros.length > 3;
   const pr = x.profile, card = pr && hasCard(pr);
   const tabs: Tab[] = [
-    ["intro", "Intro", `<div id="top">${x.masjid ? `<p class="masjid">${esc(x.masjid)}</p>` : ""}<h1>${esc(title(r))}</h1>${overview(r)}</div>${sajdahCard(r)}
+    ["intro", "Intro", `<div id="top">${x.masjid ? `<p class="masjid">${esc(x.masjid)}${x.night ? ` · Night ${x.night}` : ""}</p>` : ""}<h1>${esc(title(r))}</h1>${overview(r)}</div>${sajdahCard(r)}
 ${x.note ? `<div class="imam"><b>From the imam</b><p>${esc(x.note)}</p></div>` : ""}${intros.length ? `<h2>About tonight's surah${intros.length > 1 ? "s" : ""}</h2>${intros.map((it) => introBlock(it, collapse)).join("")}` : ""}${
       pr && !card ? `<p>${moreLink(pr)}</p>` : ""}<p><a class="btn" href="#tafsir">Read tonight's tafsir</a></p>`],
     ["tafsir", "Tafsir", `<h2 id="sections">What will be recited</h2><nav class="chips" aria-label="Sections">${chips}</nav>${groups}<p class="src">Explanations: Al-Mukhtasar (Abridged Explanation of the Quran), via QUL.</p>`],
@@ -295,7 +295,8 @@ const DEMOS: [string, string, string][] = [
   ["from=2:253&to=3:92", "Night 3 · Juz 3", "Al-Baqarah 253 to Ali 'Imran 92"],
 ];
 type Key = { mid: string; k: string };
-function home(q: URLSearchParams, error?: string, key?: Key, cont?: string): string {
+type Cont = { label: string; fix?: { href: string; text: string } };
+function home(q: URLSearchParams, error?: string, key?: Key, cont?: Cont): string {
   const val = (k: string) => esc(q.get(k) ?? "");
   const { sm, amt } = formModes(q);
   const ref = (p: "f" | "t", cls: string) => `<div class="ref ${cls}">
@@ -303,9 +304,14 @@ function home(q: URLSearchParams, error?: string, key?: Key, cont?: string): str
 <label><span class="hint">Ayah</span><select name="${p}a">${ayahOptions(q.get(`${p}a`), p === "t" ? "—" : undefined)}</select></label></div>`;
   const mode = (v: string, label: string) => `<label><input type="radio" name="sm" value="${v}"${sm === v ? " checked" : ""}>${label}</label>`;
   const juzSel = Array.from({ length: 30 }, (_, i) => `<option value="${i + 1}"${q.get("sj") === String(i + 1) ? " selected" : ""}>Juz ${i + 1}</option>`).join("");
-  return `${key ? `<h2 id="post">Post tonight's page</h2><p class="mut">It gets its own short link and shows on your masjid page.</p>` : `<section class="hero"><h1>A short guide to tonight's Tarawih</h1><p>For imams: enter what you'll recite tonight and get a link and QR code to share with your congregation. They'll see what each surah is about and a simple explanation, to read before or after salah.</p></section>`}
-${error ? `<p class="err" role="alert">${esc(error)}</p>` : ""}<form class="night" action="/go" method="post" novalidate>${key ? `<input type="hidden" name="mid" value="${esc(key.mid)}"><input type="hidden" name="k" value="${esc(key.k)}">` : ""}
-<fieldset><legend>Where does tonight start?</legend>${cont ? `<p class="hint cont">${esc(cont)}</p>` : ""}
+  const rep = key ? q.get("replace") : null;
+  const nightField = !key ? "" : rep
+    ? `<input type="hidden" name="night" value="${esc(rep)}"><input type="hidden" name="replace" value="${esc(rep)}">`
+    : `<fieldset><legend>Which night is this?</legend><label><span class="hint">Night</span><input type="number" name="night" min="1" max="30" inputmode="numeric" value="${val("night")}"></label>${
+        q.get("confirm") ? `<input type="hidden" name="confirm" value="${val("confirm")}">` : ""}</fieldset>`;
+  return `${key ? rep ? `<h2 id="post">Change Night ${esc(rep)}</h2><p class="mut">Same link as before: anyone who opens it sees the corrected night. <a href="?#post">Cancel</a></p>` : `<h2 id="post">Post tonight's page</h2><p class="mut">It gets its own short link and shows on your masjid page.</p>` : `<section class="hero"><h1>A short guide to tonight's Tarawih</h1><p>For imams: enter what you'll recite tonight and get a link and QR code to share with your congregation. They'll see what each surah is about and a simple explanation, to read before or after salah.</p></section>`}
+${error ? `<p class="err" role="alert">${esc(error)}</p>` : ""}<form class="night" action="/go" method="post" novalidate>${key ? `<input type="hidden" name="mid" value="${esc(key.mid)}"><input type="hidden" name="k" value="${esc(key.k)}">` : ""}${nightField}
+<fieldset><legend>Where does tonight start?</legend>${cont ? `<p class="hint cont">${esc(cont.label)}${cont.fix ? ` <a href="${esc(cont.fix.href)}">${esc(cont.fix.text)}</a>` : ""}</p>` : ""}
 <div class="seg" role="radiogroup">${mode("juz", "Juz")}${mode("page", "Page")}${mode("ayah", "Ayah")}</div>
 <label class="m-juz"><span class="hint">Juz</span><select name="sj">${juzSel}</select></label>
 <label class="m-page"><span class="hint">Page number (1–604, Madani mushaf)</span><input type="number" name="sp" inputmode="numeric" value="${esc(q.get("sp") ?? "1")}"></label>
@@ -318,7 +324,7 @@ ${key ? "" : `<label>Masjid name<input name="m" maxlength="${LIMITS.name}" place
 <label>Note from the imam<textarea name="note" rows="3" maxlength="${LIMITS.longNote}" placeholder="e.g. Tonight we finish Al-Baqarah.">${val("note")}</textarea><span class="hint">Up to ${LIMITS.longNote} characters.</span></label>
 <label>Questions to reflect on<textarea name="q" rows="3" placeholder="One per line, up to ${LIMITS.questions}">${val("q")}</textarea><span class="hint">Shown after the explanation, for people to think about.</span></label>
 </fieldset></details>
-<button type="submit">${key ? "Post tonight's page" : "Make tonight's page"}</button></form>${formScript}${key ? "" : `
+<button type="submit">${rep ? `Update Night ${esc(rep)}` : key ? "Post tonight's page" : "Make tonight's page"}</button></form>${formScript}${key ? "" : `
 <h2>See an example</h2><div class="demos">${DEMOS.map(([q, n, t]) => `<a class="demo" href="/n?${q}"><b>${n}</b><span>${t}</span></a>`).join("")}</div>
 <div class="give"><b>Run a masjid?</b><span>Make a free masjid page: post each night in seconds (it picks up where the last night ended), keep past nights in one place, and show your donation goal.</span><a class="btn" href="/m">Make a masjid page</a></div>`}`;
 }
@@ -340,7 +346,19 @@ async function withNewId(insert: (id: string) => Promise<unknown>): Promise<stri
     }
   }
 }
-const saveNight = (env: Env, v: Night) =>
+/** A masjid night is keyed by (masjid, night number): posting an existing number updates that row and keeps its id and link. */
+async function saveMasjidNight(env: Env, v: Night): Promise<string> {
+  let rowId = "";
+  await withNewId(async (id) => {
+    const row = await env.DB.prepare(
+      "INSERT INTO nights (id, from_ref, to_ref, masjid, note, questions, created_at, masjid_id, night) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) " +
+        "ON CONFLICT (masjid_id, night) WHERE masjid_id IS NOT NULL DO UPDATE SET from_ref = excluded.from_ref, to_ref = excluded.to_ref, masjid = excluded.masjid, note = excluded.note, questions = excluded.questions RETURNING id",
+    ).bind(id, ref(v.r.from), ref(v.r.to), v.masjid, v.note, (v.questions ?? []).join("\n"), Date.now(), v.masjidId, v.night).first<{ id: string }>();
+    rowId = row!.id;
+  });
+  return rowId;
+}
+const saveNight = (env: Env, v: Night) => v.masjidId ? saveMasjidNight(env, v) :
   withNewId((id) => env.DB.prepare("INSERT INTO nights (id, from_ref, to_ref, masjid, note, questions, created_at, masjid_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
         .bind(id, ref(v.r.from), ref(v.r.to), v.masjid, v.note, (v.questions ?? []).join("\n"), Date.now(), v.masjidId ?? null).run());
 
@@ -351,8 +369,8 @@ const description = (r: Range) => {
 };
 const nightTitle = (v: Night) => (v.masjid ? `${v.masjid} · ` : "") + title(v.r);
 function renderNight(env: Env, v: Night, url: string, intros: Intro[] | null, profile?: Profile) {
-  return page(nightTitle(v), nightPage(v.r, { masjid: v.masjid, note: v.note, questions: v.questions, intros: intros ?? [], url, profile }), 200,
-    !intros ? "no-store" : profile ? "public, max-age=300" : "public, max-age=3600", { description: description(v.r), url, image: ogImage(env) });
+  return page(nightTitle(v), nightPage(v.r, { night: v.night, masjid: v.masjid, note: v.note, questions: v.questions, intros: intros ?? [], url, profile }), 200,
+    !intros ? "no-store" : profile ? "no-cache" : "public, max-age=3600", { description: description(v.r), url, image: ogImage(env) });
 }
 const notFound = (msg: string, status = 404) => page("Not found", `<h1>${esc(msg)}</h1><p><a href="/">Make a night's page</a></p>`, status);
 
@@ -431,28 +449,50 @@ async function newMasjid(env: Env, m: MasjidForm): Promise<{ id: string; k: stri
   return { id, k };
 }
 
-/** Form defaults that continue after the masjid's latest night; none when there is no night, it ended the Quran, or D1 fails. */
-async function continuation(env: Env, mid: string): Promise<{ q: URLSearchParams; label: string } | null> {
-  try {
-    const n = await env.DB.prepare("SELECT to_ref FROM nights WHERE masjid_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 1").bind(mid).first<{ to_ref: string }>();
-    const last = parseRef(n?.to_ref);
-    if (!last || idx(last) + 1 >= TOTAL) return null;
-    const next = fromIdx(idx(last) + 1);
-    return { q: new URLSearchParams({ sm: "ayah", fs: String(next.s), fa: String(next.a), amt: "p20" }), label: `Continues after your last night, which ended at ${nm(last.s)} ${last.a}.` };
-  } catch (e) {
-    console.error("D1 read failed", e);
-    return null;
-  }
+type MNight = { id: string; night: number | null; r: Range; note: string; questions: string };
+/** A masjid's nights, highest number first; rows without a number (posted before numbering) last, newest first. */
+async function listNights(env: Env, mid: string): Promise<MNight[]> {
+  const { results } = await env.DB.prepare("SELECT id, night, from_ref, to_ref, note, questions FROM nights WHERE masjid_id = ? ORDER BY night IS NULL, night DESC, created_at DESC LIMIT 60")
+    .bind(mid).all<Record<string, string | number | null>>();
+  return (results ?? []).flatMap((n) => {
+    const r = makeRange(parseRef(String(n.from_ref)), parseRef(String(n.to_ref)));
+    return typeof r === "string" ? [] : [{ id: String(n.id), night: n.night === null ? null : Number(n.night), r, note: String(n.note ?? ""), questions: String(n.questions ?? "") }];
+  });
+}
+const nextNight = (ns: MNight[]) => Math.min(30, Math.max(0, ...ns.map((n) => n.night ?? 0)) + 1);
+const rangeText = (r: Range) => title(r).replace(/^Tonight: /, "");
+const nightLabel = (n: MNight) => (n.night ? `Night ${n.night} · ` : "") + rangeText(n.r);
+/** The post form's fields to change an existing night: its range as start ayah + end ayah, note and questions. */
+const changeQuery = (n: MNight) => new URLSearchParams({
+  night: String(n.night), replace: String(n.night), sm: "ayah", fs: String(n.r.from.s), fa: String(n.r.from.a), amt: "end",
+  ts: String(n.r.to.s), ta: n.r.count === 1 ? "" : String(n.r.to.a), note: n.note, q: n.questions,
+});
+
+/** Form defaults: the next night number, starting after the highest-numbered night (none when it ended the Quran). */
+function continuation(ns: MNight[]): { q: URLSearchParams; cont?: Cont } {
+  const q = new URLSearchParams({ night: String(nextNight(ns)) }), top = ns[0];
+  if (!top || idx(top.r.to) + 1 >= TOTAL) return { q };
+  const next = fromIdx(idx(top.r.to) + 1);
+  for (const [k, v] of Object.entries({ sm: "ayah", fs: String(next.s), fa: String(next.a), amt: "p20" })) q.set(k, v);
+  const last = top.r.to, which = top.night ? `Night ${top.night}` : "your last night";
+  return { q, cont: { label: `Starts after ${which}, which ended at ${nm(last.s)} ${last.a}.`, fix: top.night ? { href: `?night=${top.night}#post`, text: `Fix ${which} instead` } : undefined } };
 }
 
+const REMOVED = (v: string) => (v === "" ? "That night was already removed." : v === "x" ? "Removed that night." : `Removed Night ${v}.`);
+const yourNights = (ns: MNight[], self: string) => !ns.length ? "" : `<h2 id="nights">Your nights</h2><ul class="mynights">${ns.map((n) => `<li><a href="/t/${n.id}">${esc(nightLabel(n))}</a><span class="acts">${
+  n.night ? `<a href="?night=${n.night}#post">Change</a>` : ""}<details><summary>Remove</summary><form method="post" action="${esc(self)}/remove"><input type="hidden" name="nid" value="${n.id}"><button type="submit">Remove ${n.night ? `Night ${n.night}` : "this night"}</button><span class="hint">Its link will stop working.</span></form></details></span></li>`).join("")}</ul>`;
+
 /** On a failed save the details form comes first, refilled with what was typed. */
-async function editPage(env: Env, p: Profile, k: string, saved?: string, failed?: { error: string; q: URLSearchParams }): Promise<Response> {
-  const c = await continuation(env, p.id);
+async function editPage(env: Env, p: Profile, k: string, saved?: string, failed?: { error: string; q: URLSearchParams }, change?: string | null): Promise<Response> {
+  let ns: MNight[] = [];
+  try { ns = await listNights(env, p.id); } catch (e) { console.error("D1 read failed", e); }
+  const editing = change ? ns.find((n) => n.night !== null && String(n.night) === change) : undefined;
+  const c = editing ? { q: changeQuery(editing), cont: undefined } : continuation(ns);
   const self = `/m/${p.id}/edit/${k}`, pub = `${env.PUBLIC_ORIGIN}/m/${p.id}`;
   const details = `<h2 id="profile">Masjid details</h2>${profileForm(self, failed?.q ?? profileQuery(p), "Save details", failed?.error)}`;
   const body = `<h1>${esc(p.name)}</h1>${saved ? `<p role="status"><b>${esc(saved)}</b></p>` : ""}
 <div class="priv"><b>This is your private link.</b> Bookmark it: it's how you post nights and update your goal. Anyone with it can edit your masjid page, so share the public link below instead.<p><code id="plink">${esc(env.PUBLIC_ORIGIN + self)}</code></p><button type="button" class="btn-2" id="pcopy" hidden>Copy private link</button></div><script>${copyJs("pcopy", "#plink")}</script>
-${failed ? details : ""}${home(c?.q ?? new URLSearchParams(), undefined, { mid: p.id, k }, c?.label)}${failed ? "" : details}
+${failed ? details : ""}${yourNights(ns, self)}${home(c.q, undefined, { mid: p.id, k }, c.cont)}${failed ? "" : details}
 ${hasCard(p) ? `<h2>How attendees see it</h2>${donateCard(p, { heading: false })}` : ""}
 ${shareBlock(pub, "Share your masjid page")}`;
   return priv(page(`Edit · ${p.name}`, body, failed ? 400 : 200));
@@ -469,11 +509,20 @@ async function masjidRoutes(req: Request, env: Env, u: URL): Promise<Response> {
       const { id, k } = await newMasjid(env, m);
       return priv(new Response(null, { status: 303, headers: { location: `${env.PUBLIC_ORIGIN}/m/${id}/edit/${k}?new=1` } }));
     }
+    const rm = /^\/m\/([^/]+)\/edit\/([^/]+)\/remove$/.exec(u.pathname);
+    if (rm) {
+      const p = post ? await checkKey(env, rm[1], rm[2]) : null;
+      if (!p) return priv(notFound("This masjid link isn't valid"));
+      const nid = (await form()).get("nid") ?? "";
+      const row = ID_RE.test(nid) ? await env.DB.prepare("DELETE FROM nights WHERE id = ? AND masjid_id = ? RETURNING night").bind(nid, p.id).first<{ night: number | null }>() : null;
+      return priv(new Response(null, { status: 303, headers: { location: `${env.PUBLIC_ORIGIN}/m/${p.id}/edit/${rm[2]}?removed=${row ? (row.night ?? "x") : ""}#nights` } }));
+    }
     const e = /^\/m\/([^/]+)\/edit\/([^/]+)$/.exec(u.pathname);
     if (e) {
       const p = await checkKey(env, e[1], e[2]);
       if (!p) return priv(notFound("This masjid link isn't valid"));
-      if (!post) return editPage(env, p, e[2], u.searchParams.has("new") ? "Your masjid page is ready." : u.searchParams.has("saved") ? "Saved." : undefined);
+      const sp = u.searchParams;
+      if (!post) return editPage(env, p, e[2], sp.has("new") ? "Your masjid page is ready." : sp.has("saved") ? "Saved." : sp.has("removed") ? REMOVED(sp.get("removed")!) : undefined, undefined, sp.get("night"));
       const q = await form(), m = validateMasjid(q);
       if (typeof m === "string") return editPage(env, p, e[2], undefined, { error: m, q });
       await env.DB.prepare("UPDATE masjids SET name = ?, donate_url = ?, goal = ?, raised = ?, currency = ? WHERE id = ?")
@@ -485,16 +534,12 @@ async function masjidRoutes(req: Request, env: Env, u: URL): Promise<Response> {
     const row = await env.DB.prepare("SELECT * FROM masjids WHERE id = ?").bind(m[1]).first<Record<string, unknown>>();
     if (!row) return notFound("No masjid at this link");
     const p = toProfile(row);
-    const { results } = await env.DB.prepare("SELECT id, from_ref, to_ref FROM nights WHERE masjid_id = ? ORDER BY created_at DESC LIMIT 31").bind(p.id).all<Record<string, string>>();
-    const items = (results ?? []).flatMap((n) => {
-      const r = makeRange(parseRef(n.from_ref), parseRef(n.to_ref));
-      return typeof r === "string" ? [] : [{ id: n.id, r }];
-    });
-    const [tonight, ...past] = items;
+    const [top, ...rest] = await listNights(env, p.id);
     const pub = `${env.PUBLIC_ORIGIN}/m/${p.id}`;
-    const body = `<h1>${esc(p.name)}</h1>${tonight ? `<h2>Latest night</h2><a class="demo" href="/t/${tonight.id}"><b>${esc(title(tonight.r).replace(/^Tonight: /, ""))}</b><span>${tonight.r.count} ayah${tonight.r.count === 1 ? "" : "s"} · read the summary</span></a>` : `<p class="mut">No nights posted yet.</p>`}
-${hasCard(p) ? donateCard(p) : ""}${past.length ? `<h2>Earlier nights</h2><div class="nights">${past.map((n) => `<a href="/t/${n.id}">${esc(title(n.r).replace(/^Tonight: /, ""))}</a>`).join("")}</div>` : ""}${shareBlock(pub, "Share this page")}`;
-    return page(p.name, body, 200, "public, max-age=300", { description: `Tonight's Quran summary and past nights from ${p.name}.`, url: pub, image: ogImage(env) });
+    const body = `<h1>${esc(p.name)}</h1>${top ? `<h2>Nights</h2><a class="demo" href="/t/${top.id}"><b>${esc(nightLabel(top))}</b><span>${top.r.count} ayah${top.r.count === 1 ? "" : "s"} · read the summary</span></a>${
+      rest.length ? `<div class="nights">${rest.map((n) => `<a href="/t/${n.id}">${esc(nightLabel(n))}</a>`).join("")}</div>` : ""}` : `<p class="mut">No nights posted yet.</p>`}
+${hasCard(p) ? donateCard(p) : ""}${shareBlock(pub, "Share this page")}`;
+    return page(p.name, body, 200, "no-cache", { description: `Tonight's Quran summary and past nights from ${p.name}.`, url: pub, image: ogImage(env) });
   } catch (err) {
     console.error("D1 failed", err);
     return priv(notFound("Couldn't load this page. Please try again.", 503));
@@ -515,7 +560,7 @@ export default {
       let row: Record<string, string> | null;
       try {
         row = await env.DB.prepare(
-          "SELECT n.from_ref, n.to_ref, n.masjid, n.note, n.questions, m.id AS mid, m.name AS m_name, m.donate_url, m.goal, m.raised, m.currency FROM nights n LEFT JOIN masjids m ON m.id = n.masjid_id WHERE n.id = ?",
+          "SELECT n.from_ref, n.to_ref, n.night, n.masjid, n.note, n.questions, m.id AS mid, m.name AS m_name, m.donate_url, m.goal, m.raised, m.currency FROM nights n LEFT JOIN masjids m ON m.id = n.masjid_id WHERE n.id = ?",
         ).bind(t[1]).first();
       } catch (e) {
         console.error("D1 read failed", e);
@@ -525,7 +570,7 @@ export default {
       const r = makeRange(parseRef(row.from_ref), parseRef(row.to_ref));
       if (typeof r === "string") return notFound("No night at this link");
       const profile = row.mid ? toProfile({ ...row, id: row.mid, name: row.m_name }) : undefined;
-      const v: Night = { r, masjid: profile?.name ?? row.masjid, note: row.note, questions: row.questions ? row.questions.split("\n") : [] };
+      const v: Night = { r, night: profile && row.night ? Number(row.night) : undefined, masjid: profile?.name ?? row.masjid, note: row.note, questions: row.questions ? row.questions.split("\n") : [] };
       return renderNight(env, v, `${env.PUBLIC_ORIGIN}/t/${t[1]}`, await loadIntros(env, r), profile);
     }
     if (u.pathname === "/go") {
@@ -552,7 +597,31 @@ export default {
       if (rf.to) f.set("to", rf.to);
       const v = validate(f, { stored: post });
       if (typeof v === "string") return form(v, 400);
-      if (prof) v.masjidId = prof.id;
+      if (prof) {
+        let ns: MNight[];
+        try {
+          ns = await listNights(env, prof.id);
+        } catch (e) {
+          console.error("D1 read failed", e);
+          return form("Couldn't save tonight's page. Please try again.", 503);
+        }
+        const raw = (q.get("night") ?? "").trim(), n = Number(raw), rep = q.get("replace");
+        if (!raw) {
+          q.set("night", String(nextNight(ns)));
+          return form("Choose which night this is.", 400);
+        }
+        if (!/^\d{1,2}$/.test(raw) || n < 1 || n > 30) return form("Night must be a number from 1 to 30.", 400);
+        if (rep && rep !== String(n)) return form(`To change a night's number, remove Night ${rep} and post Night ${n}.`, 400);
+        const ex = ns.find((x) => x.night === n);
+        if (ex && ref(ex.r.from) === ref(v.r.from) && ref(ex.r.to) === ref(v.r.to) && ex.note === v.note && ex.questions === (v.questions ?? []).join("\n"))
+          return new Response(null, { status: 303, headers: { location: `${env.PUBLIC_ORIGIN}/t/${ex.id}` } }); // a double tap: it's already posted
+        if (ex && rep !== String(n) && q.get("confirm") !== String(n)) {
+          q.set("confirm", String(n));
+          return form(`Night ${n} is already posted (${rangeText(ex.r)}). Post again to replace it, or change the number.`, 409);
+        }
+        v.masjidId = prof.id;
+        v.night = n;
+      }
       if (post) {
         try {
           return new Response(null, { status: 303, headers: { location: `${env.PUBLIC_ORIGIN}/t/${await saveNight(env, v)}` } });

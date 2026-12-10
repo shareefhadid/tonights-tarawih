@@ -506,7 +506,7 @@ async function listNights(env: Env, mid: string): Promise<MNight[]> {
     return typeof r === "string" ? [] : [{ id: String(n.id), night: n.night === null ? null : Number(n.night), r, note: String(n.note ?? "") }];
   });
 }
-/** The lowest night number from 1 to 30 that isn't posted (31 if all are, which the form then refuses). */
+/** The lowest night number from 1 to 30 that isn't posted (undefined if all 30 are posted). */
 const freeNight = (ns: MNight[]) => { for (let i = 1; i <= 30; i++) if (!ns.some((n) => n.night === i)) return i; };
 const nextNight = (ns: MNight[]) => Math.min(30, Math.max(0, ...ns.map((n) => n.night ?? 0)) + 1);
 const rangeText = (r: Range) => title(r).replace(/^Tonight: /, "");

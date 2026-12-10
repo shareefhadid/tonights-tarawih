@@ -346,7 +346,7 @@ ${ref("f", "m-ayah")}</fieldset>
 <details class="opt"${q.get("m") || q.get("note") || q.get("q") ? " open" : ""}><summary>Add ${key ? "" : "your masjid's name, "}a note or questions (optional)</summary><fieldset>
 ${key ? "" : `<label>Masjid name<input name="m" maxlength="${LIMITS.name}" placeholder="e.g. Masjid Al-Noor" value="${val("m")}"></label>`}
 <label>Notes for attendees<textarea name="note" rows="3" maxlength="${LIMITS.longNote}" placeholder="e.g. Parking is behind the school. Tonight we finish Al-Baqarah.">${val("note")}</textarea><span class="hint">Up to ${LIMITS.longNote} characters.</span></label>${
-  key ? `<input type="hidden" name="keepf" value="${q.get("keep") ? 1 : 0}"><label class="chk"><input type="checkbox" name="keep" value="1"${q.get("keep") ? " checked" : ""}>Use this note for future nights</label>` : ""}
+  key ? `<input type="hidden" name="keepf" value="${esc(q.get("keepf") ?? (q.get("keep") ? "1" : "0"))}"><label class="chk"><input type="checkbox" name="keep" value="1"${q.get("keep") ? " checked" : ""}>Use this note for future nights</label>` : ""}
 <label>Questions to reflect on<textarea name="q" rows="3" placeholder="One per line, up to ${LIMITS.questions}">${val("q")}</textarea><span class="hint">Shown after the explanation, for people to think about.</span></label>
 </fieldset></details>
 <button type="submit">${rep ? `Update Night ${esc(rep)}` : key ? "Post tonight's page" : "Make tonight's page"}</button></form>${formScript}${key ? "" : `
@@ -455,11 +455,11 @@ export function validateMasjid(q: URLSearchParams): MasjidForm | string {
 /** Money fields: keep digits (and a typed decimal point, so the server can reject it rather than silently multiply by 100) only as they're typed and group thousands, keeping the caret after the same digit. The server still validates. */
 const moneyJs = `document.querySelectorAll("[data-money]").forEach(function(f){f.addEventListener("input",function(e){var c=f.selectionStart==null?f.value.length:f.selectionStart,before=f.value.slice(0,c).replace(/[^\\d.]/g,"").length,raw=f.value.replace(/[^\\d.]/g,""),k=raw.indexOf("."),ip=(k<0?raw:raw.slice(0,k)).replace(/^0+(?=\\d)/,"").slice(0,10),v=ip.replace(/\\B(?=(\\d{3})+(?!\\d))/g,",")+(k<0?"":raw.slice(k));if(v===f.value)return;f.value=v;var i=0,n=0;while(i<v.length&&n<before){if(v[i]!==",")n++;i++}if(e.inputType==="deleteContentForward"&&v[i]===",")i++;f.setSelectionRange(i,i)})});`;
 
-/** The "Use this note for future nights" box: only a change from how it was shown sets (ticked) or clears (unticked) the standing note, so editing an old night with its own note leaves it alone. Best effort: the night is saved either way. */
-async function saveDefaultNote(env: Env, mid: string, q: URLSearchParams, note: string) {
-  const was = q.get("keepf"), now = q.get("keep") ? "1" : "0";
-  if (was === null || was === now) return;
-  await env.DB.prepare("UPDATE masjids SET default_note = ? WHERE id = ?").bind(now === "1" ? note : "", mid).run().catch((e) => console.error("default note save failed", e));
+/** The "Use this note for future nights" box: ticked saves this note as the standing note; unticking a box that was shown ticked clears it. Left unticked, nothing changes, so editing an old night with its own note leaves the standing note alone. Best effort: the night is saved either way. */
+async function saveDefaultNote(env: Env, prof: Profile, q: URLSearchParams, note: string) {
+  const dn = q.get("keep") ? note : q.get("keepf") === "1" ? "" : prof.default_note;
+  if (dn === prof.default_note) return;
+  await env.DB.prepare("UPDATE masjids SET default_note = ? WHERE id = ?").bind(dn, prof.id).run().catch((e) => console.error("default note save failed", e));
 }
 
 function profileForm(action: string, q: URLSearchParams, button: string, error?: string): string {
@@ -675,7 +675,7 @@ export default {
         if (rep && rep !== String(n)) return form(`To change a night's number, remove Night ${rep} and post Night ${n}.`, 400);
         const ex = ns.find((x) => x.night === n);
         if (ex && ref(ex.r.from) === ref(v.r.from) && ref(ex.r.to) === ref(v.r.to) && ex.note === v.note && ex.questions === (v.questions ?? []).join("\n"))
-          return await saveDefaultNote(env, prof.id, q, v.note), new Response(null, { status: 303, headers: { location: postedUrl(env, prof.id, key!.k, ex.id, !!rep) } }); // a double tap: it's already posted
+          return await saveDefaultNote(env, prof, q, v.note), priv(new Response(null, { status: 303, headers: { location: postedUrl(env, prof.id, key!.k, ex.id, !!rep) } })); // a double tap: it's already posted
         if (ex && rep !== String(n) && q.get("confirm") !== String(n)) {
           q.set("confirm", String(n));
           return form(`Night ${n} is already posted (${rangeText(ex.r)}). Post again to replace it, or change the number.`, 409);
@@ -687,7 +687,7 @@ export default {
       if (post) {
         try {
           const id = await saveNight(env, v);
-          if (prof) await saveDefaultNote(env, prof.id, q, v.note);
+          if (prof) await saveDefaultNote(env, prof, q, v.note);
           // A masjid night goes back to the private page, which confirms it and offers Preview and Share.
           return priv(new Response(null, { status: 303, headers: { location: prof ? postedUrl(env, prof.id, key!.k, id, replaced) : `${env.PUBLIC_ORIGIN}/t/${id}` } }));
         } catch (e) {

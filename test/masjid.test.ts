@@ -268,14 +268,24 @@ describe("numbered nights: fix, replace, remove", () => {
     let h = await (await req(e, edit)).text();
     expect(h).toContain(">Park behind the school.</textarea>");
     expect(h).toMatch(/name="keep" value="1" checked>Use this note for future nights/);
-    await post(e, id, k, "2", "21", "30", { note: "Guest speaker tonight.", keepf: "0" }); // own note, box left unticked
+    await post(e, id, k, "2", "21", "25", { note: "Park behind the gym.", keepf: "1", keep: "1" }); // edited, box left ticked
+    expect(dn()).toBe("Park behind the gym.");
+    await post(e, id, k, "2", "21", "30", { note: "Guest speaker tonight.", keepf: "0", replace: "2" }); // own note, box left unticked
     await post(e, id, k, "2", "21", "40", { note: "Guest speaker tonight.", keepf: "0", replace: "2" }); // Change it
-    expect(dn()).toBe("Park behind the school.");
-    await post(e, id, k, "3", "41", "50", { note: "Park behind the school.", keepf: "1" }); // unticked
+    expect(dn()).toBe("Park behind the gym.");
+    await post(e, id, k, "3", "41", "50", { note: "Park behind the gym.", keepf: "1" }); // unticked
     expect(dn()).toBe("");
     h = await (await req(e, edit)).text();
     expect(h).not.toContain(">Park behind the school.</textarea>");
     expect(h).toContain("Notes for attendees");
+  });
+
+  it("a ticked keep box survives an error re-render and still saves the default", async () => {
+    const { db, e, id, k } = await setup();
+    const bad = await (await post(e, id, k, "", "1", "20", { note: "Iftar after Isha.", keepf: "0", keep: "1" })).text();
+    expect(bad).toContain('name="keepf" value="0"');
+    await post(e, id, k, "1", "1", "20", { note: "Iftar after Isha.", keepf: "0", keep: "1" });
+    expect((db.sql.prepare("SELECT default_note AS d FROM masjids WHERE id = ?").get(id) as { d: string }).d).toBe("Iftar after Isha.");
   });
 
   it("Change updates the night in place: same link, new range, one row", async () => {

@@ -99,7 +99,7 @@ describe("night page", () => {
     mockFetch(ok);
     const evil = `"><script>alert(1)</script>`;
     const html = await (await get(`from=1:1&m=${encodeURIComponent(evil)}&note=${encodeURIComponent(evil)}`)).text();
-    expect(html.match(/<script/g)?.length ?? 0).toBe(3); // share + tabs + toast
+    expect(html.match(/<script/g)?.length ?? 0).toBe(4); // share block + sheets + tabs + toast
     expect(html).toContain("&lt;script&gt;");
     expect(html).toContain("<b>Notes</b>");
   });
@@ -239,8 +239,8 @@ describe("night page layout", () => {
     expect(html).toContain("Tonight ends 2% of the way through the Quran.");
     const chips = html.match(/<a href="#s(\d+)">/g)!.map((a) => a.match(/\d+/)![0]);
     for (const c of chips) expect(html).toContain(`<section id="s${c}">`);
-    expect(html).toMatch(/<nav class="dock"[^>]*><a href="#intro">Intro<\/a><a href="#tafsir">Tafsir<\/a><span class="dsep"/);
-    expect(html).toContain('<span class="dsep" aria-hidden="true"></span><a class="ic" href="#share" aria-label="Share"');
+    expect(html).toMatch(/<nav class="tabbar"[^>]*><a href="#intro">Intro<\/a><a href="#tafsir">Tafsir<\/a><\/nav>/);
+    expect(html).toContain('<div class="dock"><button type="button" class="btn-2" data-sheet="share" hidden>Share</button></div><dialog id="share" class="sheet"');
     expect(html.match(/id="share"/g)).toHaveLength(1);
     expect(html.match(/About Al-Baqarah/g)).toHaveLength(1);
   });
@@ -259,11 +259,11 @@ describe("overview edges", () => {
     expect(nightPage(R("1:1", "1:7"))).toContain("Tonight ends 1% of the way");
     expect(nightPage(R("78:1", "114:6"))).toContain("Tonight ends 100% of the way");
   });
-  it("questions sit at the end of Tafsir, not in the dock", () => {
+  it("questions sit at the end of Tafsir, not in the tabs", () => {
     const h = nightPage(R("1:1", "1:7"), { questions: ["q"] });
     expect(h).not.toContain('href="#reflect"');
     expect(h.match(/id="reflect"/g)).toHaveLength(1);
-    expect(h).toMatch(/<section class="tab" id="tafsir"[^]*id="reflect"[^]*<\/section><nav/);
+    expect(h).toMatch(/<section class="tab" id="tafsir"[^]*id="reflect"[^]*<\/section><script>/);
   });
 });
 
@@ -318,7 +318,7 @@ describe("shortlinks", () => {
     expect(html).toContain("1 ayah");
     expect(html).toContain("Questions to reflect on");
     expect(html).toContain('<li dir="auto">Second?</li>');
-    expect(html).toContain(`class="link" href="${loc}"`);
+    expect(html).toContain(`data-share data-id="${loc.slice(-6)}"`); // Share in the dock sends the QR card
     expect(html).toContain('<meta property="og:image" content="https://x.test/og.jpg">');
     expect(html).toMatch(/<meta property="og:description" content="1 ayah · Juz \d+[^"]*">/);
   });

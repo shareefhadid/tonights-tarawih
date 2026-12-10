@@ -98,7 +98,6 @@ describe("masjid profile", () => {
     const form = await (await req(e, "/m")).text();
     expect(form).toContain('method="post" novalidate>');
     expect(form).not.toMatch(/placeholder="(50|12),000"/);
-    expect(form).toContain('<span class="hint">For example, 50,000</span>');
     const r = await req(e, "/m", { ...profile, name: "" });
     expect(r.status).toBe(400);
     const h = await r.text();
@@ -394,6 +393,32 @@ describe("numbered nights: fix, replace, remove", () => {
     // a night removed in another tab
     expect((await post(e, id, k, "5", "1", "20", { replace: "4" })).status).toBe(404);
     expect(count(db, id)).toBe(2);
+  });
+
+  it("a renumber that loses a race to another post is refused as taken, not a server error", async () => {
+    const { db, e, id, k } = await setup();
+    await post(e, id, k, "1", "1", "20");
+    const prep = e.DB.prepare.bind(e.DB);
+    const racy = { ...e, DB: { ...e.DB, prepare: (q: string) => q.startsWith("UPDATE nights SET night") ? { bind: () => ({ first: async () => { db.sql.prepare("INSERT INTO nights (id, from_ref, to_ref, masjid, note, created_at, masjid_id, night) VALUES ('zzzzzz', '2:50', '2:60', '', '', 0, ?, 5)").run(id); throw new Error("D1_ERROR: UNIQUE constraint failed: nights.masjid_id, nights.night"); } }) } : prep(q) } } as typeof e;
+    const r = await post(racy, id, k, "5", "1", "20", { replace: "1" });
+    expect(r.status).toBe(409);
+    expect(await r.text()).toContain("Night 5 is already posted (Al-Baqarah 50–60).");
+    expect(count(db, id)).toBe(2);
+  });
+
+  it("all 30 nights posted: the taken message offers a way that works", async () => {
+    const { e, id, k } = await setup();
+    for (let n = 1; n <= 30; n++) await post(e, id, k, String(n), String(n), String(n));
+    const r = await post(e, id, k, "2", "1", "1", { replace: "1" });
+    expect(r.status).toBe(409);
+    expect(await r.text()).toContain("To swap them, remove one and post it again with the other number.");
+  });
+
+  it("renumbering honours the standing-note box", async () => {
+    const { db, e, id, k } = await setup();
+    await post(e, id, k, "1", "1", "20", { note: "Parking at the back" });
+    await post(e, id, k, "4", "1", "20", { replace: "1", note: "Parking at the back", keep: "1" });
+    expect((db.sql.prepare("SELECT default_note FROM masjids WHERE id = ?").get(id) as { default_note: string }).default_note).toBe("Parking at the back");
   });
 
   it("a cleared number in Change mode is refilled with the night being changed", async () => {

@@ -1,0 +1,19 @@
+name: Demo captures
+# Records the demo video's screen captures from the live site and commits them back to this branch.
+on:
+  push:
+    branches: ["claude/project-thread-vr721t"]
+    paths: ["demo/capture.mjs", ".github/workflows/demo-capture.yml"]
+permissions:
+  contents: write
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm i --no-save playwright@1 && npx playwright install --with-deps chromium
+      - run: node demo/capture.mjs
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add demo/captures && git commit -m "Demo captures [skip ci]" && git push

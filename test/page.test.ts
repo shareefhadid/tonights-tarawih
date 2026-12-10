@@ -101,7 +101,7 @@ describe("night page", () => {
     const html = await (await get(`from=1:1&m=${encodeURIComponent(evil)}&note=${encodeURIComponent(evil)}`)).text();
     expect(html.match(/<script/g)?.length ?? 0).toBe(3); // share + tabs + toast
     expect(html).toContain("&lt;script&gt;");
-    expect(html).toContain("From the imam");
+    expect(html).toContain("<b>Notes</b>");
   });
   it("bad input is a 400 and makes no QF calls", async () => {
     const calls = mockFetch(ok);
@@ -239,8 +239,8 @@ describe("night page layout", () => {
     expect(html).toContain("Tonight ends 2% of the way through the Quran.");
     const chips = html.match(/<a href="#s(\d+)">/g)!.map((a) => a.match(/\d+/)![0]);
     for (const c of chips) expect(html).toContain(`<section id="s${c}">`);
-    expect(html).toMatch(/<nav class="dock"[^>]*><a href="#intro">Intro<\/a><a href="#tafsir">Tafsir<\/a><\/nav>/);
-    expect(html).toContain('<a class="btn btn-2 btn-sm" href="#share">Share</a>');
+    expect(html).toMatch(/<nav class="dock"[^>]*><a href="#intro">Intro<\/a><a href="#tafsir">Tafsir<\/a><span class="dsep"/);
+    expect(html).toContain('<span class="dsep" aria-hidden="true"></span><a class="ic" href="#share" aria-label="Share"');
     expect(html.match(/id="share"/g)).toHaveLength(1);
     expect(html.match(/About Al-Baqarah/g)).toHaveLength(1);
   });
@@ -259,10 +259,11 @@ describe("overview edges", () => {
     expect(nightPage(R("1:1", "1:7"))).toContain("Tonight ends 1% of the way");
     expect(nightPage(R("78:1", "114:6"))).toContain("Tonight ends 100% of the way");
   });
-  it("the dock links to Reflect when there are questions", () => {
+  it("questions sit at the end of Tafsir, not in the dock", () => {
     const h = nightPage(R("1:1", "1:7"), { questions: ["q"] });
-    expect(h).toMatch(/<a href="#intro">Intro<\/a><a href="#tafsir">Tafsir<\/a><a href="#reflect">Reflect<\/a><\/nav>/);
+    expect(h).not.toContain('href="#reflect"');
     expect(h.match(/id="reflect"/g)).toHaveLength(1);
+    expect(h).toMatch(/<section class="tab" id="tafsir"[^]*id="reflect"[^]*<\/section><nav/);
   });
 });
 

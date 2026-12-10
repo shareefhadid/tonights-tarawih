@@ -99,7 +99,7 @@ describe("night page", () => {
     mockFetch(ok);
     const evil = `"><script>alert(1)</script>`;
     const html = await (await get(`from=1:1&m=${encodeURIComponent(evil)}&note=${encodeURIComponent(evil)}`)).text();
-    expect(html.match(/<script/g)?.length ?? 0).toBe(2); // share + tabs
+    expect(html.match(/<script/g)?.length ?? 0).toBe(3); // share + tabs + toast
     expect(html).toContain("&lt;script&gt;");
     expect(html).toContain("From the imam");
   });

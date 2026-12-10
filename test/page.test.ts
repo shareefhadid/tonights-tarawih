@@ -155,8 +155,8 @@ describe("form, link and QR", () => {
     expect(html).toContain('value="juz" checked');
     expect(html).toContain('<option value="p20" selected>');
     expect(html).not.toContain("<details");
-    expect(html).toContain('Masjid name <span class="opt-tag">(optional)</span>');
-    expect(html).toContain('Notes for attendees <span class="opt-tag">(optional)</span>');
+    expect(html).toContain('<span class="ql">Masjid name <span class="opt-tag">(optional)</span>');
+    expect(html).toContain('<span class="ql">Notes for attendees <span class="opt-tag">(optional)</span>');
     expect(html).not.toContain('name="q"');
   });
   it("a rejected form keeps every typed value, escaped", async () => {

@@ -318,6 +318,7 @@ describe("numbered nights: fix, replace, remove", () => {
     const h = await badAyah.text();
     expect(h).toContain('name="replace" value="1"');
     expect(h).toContain("Update Night 1");
+    expect(h).toContain(`<a href="/m/${id}/edit/${k}#post">Cancel</a>`);
     // key is checked before the night
     expect((await req(e, "/go", { mid: id, k: "A".repeat(24), fs: "1", fa: "1" })).status).toBe(403);
   });

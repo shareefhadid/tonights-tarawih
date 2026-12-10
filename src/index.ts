@@ -213,7 +213,7 @@ type Tab = [id: string, label: string, html: string];
 // Shows one tab at a time; the hash picks it (a tab id, or any element inside one). Without JS every tab stays stacked.
 const tabsJs = `(()=>{const d=document.documentElement,T=[...document.querySelectorAll(".tab")],D=[...document.querySelectorAll(".dock a")],Y={};let cur;d.classList.add("tabs");` +
   `const show=t=>{if(cur)Y[cur.id]=scrollY;cur=t;T.forEach(x=>x.classList.toggle("on",x===t));D.forEach(a=>a.getAttribute("href")==="#"+t.id?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"))};` +
-  `const go=f=>{const h=location.hash.slice(1),el=h&&document.getElementById(h),t=el&&(el.classList.contains("tab")?el:el.closest(".tab"))||cur||T[0];show(t);if(el&&el!==t)el.scrollIntoView();else scrollTo(0,Y[t.id]||0);if(f&&el===t)t.focus({preventScroll:true})};` +
+  `const go=f=>{const h=location.hash.slice(1),el=h&&document.getElementById(h),t=el?(el.classList.contains("tab")?el:el.closest(".tab"))||cur||T[0]:T[0];show(t);if(el&&el!==t)el.scrollIntoView();else scrollTo(0,Y[t.id]||0);if(f&&el===t)t.focus({preventScroll:true})};` +
   `D.forEach(a=>a.addEventListener("click",e=>{const t=document.getElementById(a.getAttribute("href").slice(1));if(!t)return;e.preventDefault();if(t===cur){Y[t.id]=0;scrollTo(0,0);return}history.replaceState(null,"","#"+t.id);show(t);scrollTo(0,Y[t.id]||0);t.focus({preventScroll:true})}));` +
   `addEventListener("hashchange",()=>go(1));go()})()`;
 

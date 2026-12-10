@@ -71,12 +71,22 @@ h3.sec{font-size:1.1rem;margin:1.5rem 0 .5rem}h3.sec .mut{font-weight:400;font-s
 ol{list-style:none;padding:0;margin:0}li.g{border-top:1px solid var(--line);padding:.75rem 0}li.g:first-child{border-top:0;padding-top:0}li.g>b{font-size:1.05rem}li.g ul{padding-left:1.1rem;margin:.3rem 0}
 ol.qs{list-style:decimal;padding-left:1.4rem}ol.qs li{margin:.4rem 0;overflow-wrap:anywhere}li.g li .mut{font-size:.85rem;white-space:nowrap}
 .share{display:flex;flex-direction:column;gap:.75rem;align-items:flex-start}.qr{width:min(220px,60vw);background:#fff;padding:.5rem;border-radius:.5rem}.qr svg{display:block;width:100%;height:auto}
-.share .link{word-break:break-all;font-size:.9rem}.btns{display:flex;gap:.5rem}.btns button{padding:.55rem 1rem;cursor:pointer}#copied{margin:0;min-height:1.2em;font-size:.9rem}
+.share .link{word-break:break-all;font-size:.9rem}.btns{display:flex;gap:.5rem}
+.toast{position:fixed;left:50%;bottom:calc(1rem + env(safe-area-inset-bottom));z-index:20;max-width:calc(100vw - 2rem);padding:.6rem 1rem;border-radius:999px;background:var(--fg);color:var(--bg);font-size:.9rem;font-weight:600;box-shadow:var(--shadow-md);pointer-events:none;opacity:0;transform:translate(-50%,.5rem);transition:opacity 120ms cubic-bezier(0.7,0,0.84,0),transform 120ms cubic-bezier(0.7,0,0.84,0)}.toast.on{opacity:1;transform:translate(-50%,0);transition-duration:200ms;transition-timing-function:var(--ease-out)}body:has(.dock) .toast{bottom:calc(4.75rem + env(safe-area-inset-bottom))}
 form input,form select,form textarea{font:inherit;width:100%;box-sizing:border-box;padding:.5rem;border:1px solid var(--line);border-radius:.4rem;background:var(--bg);color:var(--fg)}
 form textarea{resize:none;field-sizing:content;min-height:4.5rem;max-height:16rem}form{display:grid;gap:1.1rem}form fieldset{border:0;padding:0;margin:0;display:grid;gap:.75rem}.ref{display:grid;grid-template-columns:minmax(0,1fr) 7rem;gap:.5rem}form legend{font-weight:600;margin-bottom:.4rem;font-size:1.05rem}form select{appearance:none;-webkit-appearance:none;padding-right:2.25rem;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:right 1.05rem center,right .75rem center;background-size:.3rem .3rem;background-repeat:no-repeat;text-overflow:ellipsis}form label{display:grid;gap:.25rem}.hint{font-size:.85rem;color:var(--mut)}
-button{font:inherit;font-weight:600;padding:.7rem 1rem;border:0;border-radius:.4rem;background:var(--fg);color:var(--bg)}.err{color:#b3261e}@media (prefers-color-scheme:dark){.err{color:#f2b8b5}}
+.err{color:#b3261e}@media (prefers-color-scheme:dark){.err{color:#f2b8b5}}
 .give{display:grid;gap:.6rem;background:var(--card);border-radius:.6rem;padding:1rem;box-shadow:var(--shadow-md)}.give .amt{margin:0}.give .bar{height:.6rem}.give .bar .now{background:#2e7d4f}
-.btn{display:inline-block;justify-self:start;font-weight:600;padding:.65rem 1rem;border-radius:.4rem;background:var(--fg);color:var(--bg);text-decoration:none}
+/* Buttons: <button> and a.btn share one look. Primary by default, .btn-2 for secondary. */
+:root{--ease-out:cubic-bezier(0.16,1,0.3,1);--dur:150ms}
+:is(button,.btn){display:inline-flex;align-items:center;justify-content:center;justify-self:start;font:inherit;font-weight:600;line-height:1.25;padding:.65rem 1rem;border:1px solid transparent;border-radius:.4rem;background:var(--fg);color:var(--bg);text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color var(--dur) var(--ease-out),border-color var(--dur) var(--ease-out),transform 100ms var(--ease-out)}
+:is(button,.btn):active{transform:scale(.97)}:is(button,.btn):disabled{opacity:.5;cursor:not-allowed;transform:none}
+:is(button,.btn).btn-2{background:transparent;color:var(--fg);border-color:var(--line)}
+@media (hover:hover){:is(button,.btn):not(:disabled):hover{background:color-mix(in oklch,var(--fg) 80%,var(--bg))}:is(button,.btn).btn-2:not(:disabled):hover{background:var(--card);border-color:color-mix(in oklch,var(--fg) 30%,var(--bg))}
+.demo:hover{background:color-mix(in oklch,var(--card) 70%,var(--line))}.chips a:hover{border-color:color-mix(in oklch,var(--fg) 35%,var(--bg))}.dock a:not([aria-current]):hover{background:color-mix(in oklch,var(--fg) 7%,transparent)}.top .brand:hover,footer a:hover{text-decoration:underline}}
+.demo,.chips a{transition:background-color var(--dur) var(--ease-out),border-color var(--dur) var(--ease-out)}
+:is(button,a,summary):focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .priv{border:2px dashed var(--line);border-radius:.6rem;padding:.75rem 1rem}.priv code{word-break:break-all;font-size:.85rem}.nights{display:grid;gap:.5rem}
 .sajdah{background:var(--card);border-left:3px solid var(--fg);border-radius:.5rem;padding:.75rem 1rem;margin:1rem 0}.sajdah b{display:block}.sajdah p{margin:.3rem 0 0}.badge{display:inline-block;font-size:.75rem;font-weight:600;padding:.05rem .5rem;border:1px solid var(--fg);border-radius:999px;white-space:nowrap;vertical-align:.1em}.rev{margin:-.1rem 0 .25rem;font-size:.85rem;color:var(--mut)}
 .hero h1{font-size:clamp(1.6rem,1.2rem + 2vw,2.1rem);line-height:1.15;letter-spacing:-.015em;margin:.75rem 0 .5rem}.hero p{margin:0 0 1.25rem;font-size:1.05rem;color:var(--mut)}
@@ -106,12 +116,14 @@ function qrSvg(url: string): string {
 }
 
 const shareBlock = (url: string, heading = "Share tonight's link") =>
-  `<h2>${heading}</h2><div class="share"><div class="qr">${qrSvg(url)}</div><a class="link" href="${esc(url)}">${esc(url)}</a><div class="btns"><button type="button" id="copy" hidden>Copy link</button><button type="button" id="native" hidden>Share…</button></div><p id="copied" role="status"></p></div>` +
-  `<script>${copyJs("copy", ".share .link", "copied")}(()=>{const n=document.getElementById("native"),u=document.querySelector(".share .link").href;if(navigator.share){n.hidden=false;n.onclick=()=>navigator.share({title:document.title,url:u}).catch(()=>{})}})()</script>`;
+  `<h2>${heading}</h2><div class="share"><div class="qr">${qrSvg(url)}</div><a class="link" href="${esc(url)}">${esc(url)}</a><div class="btns"><button type="button" class="btn-2" id="copy" hidden>Copy link</button><button type="button" class="btn-2" id="native" hidden>Share…</button></div></div>` +
+  `<script>${copyJs("copy", ".share .link")}(()=>{const n=document.getElementById("native"),u=document.querySelector(".share .link").href;if(navigator.share){n.hidden=false;n.onclick=()=>navigator.share({title:document.title,url:u}).catch(()=>{})}})()</script>`;
+/** Shared toast: one live region per page, created on first use. */
+const toastJs = `window.toast=window.toast||((m)=>{let t=document.querySelector(".toast");if(!t){t=document.createElement("div");t.className="toast";t.setAttribute("role","status");document.body.append(t)}t.textContent=m;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),2500)});`;
 /** Shows a hidden copy button that copies an element's link or text, selecting it when the clipboard is unavailable. */
-const copyJs = (btn: string, sel: string, status: string) =>
-  `(()=>{const c=document.getElementById("${btn}"),s=document.getElementById("${status}"),l=document.querySelector("${sel}");c.hidden=false;` +
-  `c.onclick=async()=>{try{await navigator.clipboard.writeText(l.href||l.textContent);s.textContent="Copied!"}catch{const r=document.createRange();r.selectNodeContents(l);const g=getSelection();g.removeAllRanges();g.addRange(r);s.textContent="Link selected, copy it from the menu"}setTimeout(()=>s.textContent="",3000)}})();`;
+const copyJs = (btn: string, sel: string) =>
+  `${toastJs}(()=>{const c=document.getElementById("${btn}"),l=document.querySelector("${sel}");c.hidden=false;` +
+  `c.onclick=async()=>{try{await navigator.clipboard.writeText(l.href||l.textContent);toast("Link copied")}catch{const r=document.createRange();r.selectNodeContents(l);const g=getSelection();g.removeAllRanges();g.addRange(r);toast("Link selected, copy it from the menu")}}})();`;
 
 const MUKH: string[] = mukhtasar;
 /** Al-Mukhtasar for a span: one paragraph per passage, labelled with its first ayah number. */
@@ -439,7 +451,7 @@ async function editPage(env: Env, p: Profile, k: string, saved?: string, failed?
   const self = `/m/${p.id}/edit/${k}`, pub = `${env.PUBLIC_ORIGIN}/m/${p.id}`;
   const details = `<h2 id="profile">Masjid details</h2>${profileForm(self, failed?.q ?? profileQuery(p), "Save details", failed?.error)}`;
   const body = `<h1>${esc(p.name)}</h1>${saved ? `<p role="status"><b>${esc(saved)}</b></p>` : ""}
-<div class="priv"><b>This is your private link.</b> Bookmark it: it's how you post nights and update your goal. Anyone with it can edit your masjid page, so share the public link below instead.<p><code id="plink">${esc(env.PUBLIC_ORIGIN + self)}</code></p><button type="button" id="pcopy" hidden>Copy private link</button><p id="pcopied" role="status"></p></div><script>${copyJs("pcopy", "#plink", "pcopied")}</script>
+<div class="priv"><b>This is your private link.</b> Bookmark it: it's how you post nights and update your goal. Anyone with it can edit your masjid page, so share the public link below instead.<p><code id="plink">${esc(env.PUBLIC_ORIGIN + self)}</code></p><button type="button" class="btn-2" id="pcopy" hidden>Copy private link</button></div><script>${copyJs("pcopy", "#plink")}</script>
 ${failed ? details : ""}${home(c?.q ?? new URLSearchParams(), undefined, { mid: p.id, k }, c?.label)}${failed ? "" : details}
 ${hasCard(p) ? `<h2>How attendees see it</h2>${donateCard(p, { heading: false })}` : ""}
 ${shareBlock(pub, "Share your masjid page")}`;

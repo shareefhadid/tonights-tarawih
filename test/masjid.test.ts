@@ -141,7 +141,7 @@ describe("nights attached to a masjid", () => {
     expect(n.headers.get("cache-control")).toBe("no-cache");
     const html = await n.text();
     expect(html).toContain('<p class="masjid"><bdi>Masjid Al-Noor</bdi> · Night 1</p>');
-    expect(html).toMatch(/<div class="dock"><button type="button" class="btn-2" data-share[^>]*>Share<\/button><button type="button" data-sheet="donate" hidden>Donate<\/button><\/div><dialog id="share" class="sheet"[^]*<dialog id="donate" class="sheet"/);
+    expect(html).toMatch(/<a href="#tafsir">Tafsir<\/a><button type="button" class="" data-share[^>]*>Share<\/button><button type="button" data-sheet="donate" hidden>Donate<\/button><\/nav><dialog id="share" class="sheet"[^]*<dialog id="donate" class="sheet"/);
     expect(html).toMatch(/<noscript>[^]*Donate at give\.example\.org[^]*<\/noscript>/);
     expect(html.match(/id="donate"/g)).toHaveLength(1);
     expect(html).toContain("CA$12,000");

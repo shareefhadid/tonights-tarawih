@@ -5,7 +5,7 @@ import worker, { donateCard, validateMasjid, type Env } from "../src/index";
 import { _resetToken } from "../src/qf";
 
 /** Real SQL: in-memory SQLite with the repo's migrations, behind D1's prepare/bind/first/all/run. */
-const MIGRATIONS = ["0001_nights.sql", "0002_masjid_nights_index.sql", "0003_night_numbers.sql"];
+const MIGRATIONS = ["0001_nights.sql", "0002_masjid_nights_index.sql", "0003_night_numbers.sql", "0004_default_note.sql"];
 function sqliteDb(upto = MIGRATIONS.length) {
   const db = new Database(":memory:");
   for (const f of MIGRATIONS.slice(0, upto)) db.exec(readFileSync(`migrations/${f}`, "utf8"));
@@ -259,6 +259,21 @@ describe("numbered nights: fix, replace, remove", () => {
     const db = sqliteDb(), e = mkEnv(db);
     return { db, e, ...(await create(e)) };
   };
+
+  it("a kept note pre-fills the next night until it's unticked", async () => {
+    const { db, e, id, k, edit } = await setup();
+    await post(e, id, k, "1", "1", "20", { note: "Park behind the school.", keepf: "1", keep: "1" });
+    const dn = () => (db.sql.prepare("SELECT default_note AS d FROM masjids WHERE id = ?").get(id) as { d: string }).d;
+    expect(dn()).toBe("Park behind the school.");
+    let h = await (await req(e, edit)).text();
+    expect(h).toContain(">Park behind the school.</textarea>");
+    expect(h).toMatch(/name="keep" value="1" checked>Use this note for future nights/);
+    await post(e, id, k, "2", "21", "30", { note: "Park behind the school.", keepf: "1" });
+    expect(dn()).toBe("");
+    h = await (await req(e, edit)).text();
+    expect(h).not.toContain(">Park behind the school.</textarea>");
+    expect(h).toContain("Notes for attendees");
+  });
 
   it("Change updates the night in place: same link, new range, one row", async () => {
     const { db, e, id, k, edit } = await setup();

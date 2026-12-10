@@ -10,9 +10,9 @@ import { AYAH_COUNTS, fromIdx, idx } from "./quran";
 
 export interface Env extends QfEnv { PUBLIC_ORIGIN: string; DB: D1Database }
 
-export const LIMITS = { name: 60, note: 140, path: 450, longNote: 280, questions: 3, question: 140 }; // path: 500-byte QR budget minus a fixed 50-byte origin allowance
+export const LIMITS = { name: 60, note: 140, path: 450, longNote: 280 }; // path: 500-byte QR budget minus a fixed 50-byte origin allowance
 
-type Night = { r: Range; masjid: string; note: string; questions?: string[]; masjidId?: string; night?: number };
+type Night = { r: Range; masjid: string; note: string; masjidId?: string; night?: number };
 /** The one canonical, permanent form of a night's link (fixed order, empties dropped). */
 export const canonicalUrl = (origin: string, v: Night) => origin + canonicalPath(v);
 
@@ -71,12 +71,12 @@ details summary{cursor:pointer;font-weight:600;padding:.25rem 0;color:var(--mut)
 h3.sec{font-size:1.1rem;margin:1.5rem 0 .5rem}h3.sec .mut{font-weight:400;font-size:.9rem}.th{margin:0 0 1rem}.th h4{margin:0;font-size:1rem;line-height:1.35}.th h4 .mut{font-weight:400;font-size:.85rem;white-space:nowrap}.th>p{margin:.3rem 0}
 .tr{margin:0}
 ol{list-style:none;padding:0;margin:0}li.g{border-top:1px solid var(--line);padding:.75rem 0}li.g:first-child{border-top:0;padding-top:0}li.g>b{font-size:1.05rem}li.g ul{padding-left:1.1rem;margin:.3rem 0}
-ol.qs{list-style:decimal;padding:0}ol.qs li{margin:.4rem 0;margin-inline-start:1.4rem;overflow-wrap:anywhere}li.g li .mut{font-size:.85rem;white-space:nowrap}
+li.g li .mut{font-size:.85rem;white-space:nowrap}
 .share{display:flex;flex-direction:column;gap:.75rem;align-items:flex-start}.qr{width:min(220px,60vw);background:#fff;padding:.5rem;border-radius:.5rem}.qr svg{display:block;width:100%;height:auto}
 .share .link{word-break:break-all;font-size:.9rem}.btns{display:flex;gap:.5rem}
 .toast{position:fixed;left:50%;bottom:calc(1rem + env(safe-area-inset-bottom));z-index:20;max-width:calc(100vw - 2rem);padding:.6rem 1rem;border-radius:999px;background:var(--fg);color:var(--bg);font-size:.9rem;font-weight:600;box-shadow:var(--shadow-md);pointer-events:none;opacity:0;transform:translate(-50%,.5rem);transition:opacity 120ms cubic-bezier(0.7,0,0.84,0),transform 120ms cubic-bezier(0.7,0,0.84,0)}.toast.on{opacity:1;transform:translate(-50%,0);transition-duration:200ms;transition-timing-function:var(--ease-out)}body:has(.dock) .toast{bottom:calc(4.75rem + env(safe-area-inset-bottom))}
 form input,form select,form textarea{font:inherit;width:100%;box-sizing:border-box;padding:.5rem;border:1px solid var(--line);border-radius:.4rem;background:var(--bg);color:var(--fg)}
-form textarea{resize:none;field-sizing:content;min-height:4.5rem;max-height:16rem}form{display:grid;gap:1.1rem}form fieldset{border:0;padding:0;margin:0;display:grid;gap:.75rem}.ref{display:grid;grid-template-columns:minmax(0,1fr) 7rem;gap:.5rem}form legend{font-weight:600;margin-bottom:.4rem;font-size:1.05rem}form select{appearance:none;-webkit-appearance:none;padding-right:2.25rem;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:right 1.05rem center,right .75rem center;background-size:.3rem .3rem;background-repeat:no-repeat;text-overflow:ellipsis}form label{display:grid;gap:.25rem}form label.chk{cursor:pointer;display:flex;align-items:center;gap:.5rem;font-size:.95rem}.chk input{width:1.15rem;height:1.15rem;margin:0;accent-color:var(--fg)}.chk input:focus-visible{outline:2px solid var(--fg);outline-offset:2px}.hint{font-size:.85rem;color:var(--mut)}
+form textarea{resize:none;field-sizing:content;min-height:4.5rem;max-height:16rem}form{display:grid;gap:1.1rem}form fieldset{border:0;padding:0;margin:0;display:grid;gap:.75rem}.ref{display:grid;grid-template-columns:minmax(0,1fr) 7rem;gap:.5rem}form legend{font-weight:600;margin-bottom:.4rem;font-size:1.05rem}form select{appearance:none;-webkit-appearance:none;padding-right:2.25rem;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:right 1.05rem center,right .75rem center;background-size:.3rem .3rem;background-repeat:no-repeat;text-overflow:ellipsis}form label{display:grid;gap:.25rem}.opt-tag{font-weight:400;color:var(--mut)}form label.chk{cursor:pointer;display:flex;align-items:center;gap:.5rem;font-size:.95rem}.chk input{width:1.15rem;height:1.15rem;margin:0;accent-color:var(--fg)}.chk input:focus-visible{outline:2px solid var(--fg);outline-offset:2px}.hint{font-size:.85rem;color:var(--mut)}
 .err{color:#b3261e}@media (prefers-color-scheme:dark){.err{color:#f2b8b5}}
 .give{display:grid;gap:.6rem;background:var(--card);border-radius:.6rem;padding:1rem;box-shadow:var(--shadow-md)}.give .amt{margin:0}.give .bar{height:.6rem}.give .bar .now{background:#2e7d4f}
 /* Buttons: <button> and a.btn share one look. Primary by default, .btn-2 for secondary. */
@@ -96,7 +96,7 @@ form textarea{resize:none;field-sizing:content;min-height:4.5rem;max-height:16re
 .priv{border:2px dashed var(--line);border-radius:.6rem;padding:.75rem 1rem}.priv code{word-break:break-all;font-size:.85rem}.nights{display:grid;gap:.5rem}.demo+.nights{margin-top:.75rem}.mynights{list-style:none;padding:0;margin:0 0 1rem}.mynights li{display:flex;flex-wrap:wrap;gap:.25rem 1rem;align-items:center;justify-content:space-between;padding:.6rem 0;border-bottom:1px solid var(--line)}.mynights .acts{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}.mynights form{margin:0}dialog{border:0;border-radius:.75rem;padding:1.25rem;width:min(24rem,calc(100vw - 2rem));background:var(--bg);color:var(--fg);box-shadow:var(--shadow-md)}dialog::backdrop{background:hsl(0 0% 0%/.45)}dialog h3{margin:0 0 .4rem}dialog p{margin:0 0 1.1rem;color:var(--mut)}dialog .btns{justify-content:flex-end}@media (prefers-color-scheme:dark){dialog{background:var(--card);border:1px solid var(--line)}}dialog[open]{animation:dlg-in var(--dur) var(--ease-out)}@keyframes dlg-in{from{opacity:0;transform:translateY(.5rem) scale(.98)}}@media (prefers-reduced-motion:reduce){dialog[open]{animation:none}}
 .sajdah{background:var(--card);border-left:3px solid var(--fg);border-radius:.5rem;padding:.75rem 1rem;margin:1rem 0}.sajdah b{display:block}.sajdah p{margin:.3rem 0 0}.badge{display:inline-block;font-size:.75rem;font-weight:600;padding:.05rem .5rem;border:1px solid var(--fg);border-radius:999px;white-space:nowrap;vertical-align:.1em}.rev{margin:-.1rem 0 .25rem;font-size:.85rem;color:var(--mut)}
 .hero h1{font-size:clamp(1.6rem,1.2rem + 2vw,2.1rem);line-height:1.15;letter-spacing:-.015em;margin:.75rem 0 .5rem}.hero p{margin:0 0 1.25rem;font-size:1.05rem;color:var(--mut)}
-form.night{background:var(--card);padding:1.1rem;border-radius:.75rem;box-shadow:var(--shadow-md)}form.night button{width:100%}form.night details fieldset{margin-top:.75rem}
+form.night{background:var(--card);padding:1.1rem;border-radius:.75rem;box-shadow:var(--shadow-md)}form.night button{width:100%}
 .seg{display:flex;gap:.25rem;padding:.25rem;border-radius:999px;background:var(--bg);border:1px solid var(--line)}.seg label{position:relative;flex:1;display:flex;align-items:center;justify-content:center;padding:.45rem .4rem;border-radius:999px;font-weight:600;font-size:.9rem;cursor:pointer;transition:background-color var(--dur) var(--ease-fade)}.seg input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}.seg label:has(:checked){background:var(--fg);color:var(--bg)}.seg label:has(:focus-visible){outline:2px solid var(--fg);outline-offset:2px}@supports not selector(:has(*)){.seg input{position:static;opacity:1;margin-right:.35rem}}
 form.night:has([name=sm][value=juz]:checked) :is(.m-page,.m-ayah),form.night:has([name=sm][value=page]:checked) :is(.m-juz,.m-ayah),form.night:has([name=sm][value=ayah]:checked) :is(.m-juz,.m-page){display:none}form.night:not(:has(option[value=end]:checked)) .m-end{display:none}.m-end{display:grid;gap:.35rem}.cont{margin:0}
 .give>span{color:var(--mut)}h2+.demos{margin-bottom:1.5rem}
@@ -205,7 +205,7 @@ const introBlock = (it: Intro, collapsed = false) =>
   }<p class="src">${esc(it.source)}, via Quran Foundation</p></div>`;
 
 export type Profile = { id: string; name: string; donate_url: string; goal: number | null; raised: number | null; currency: string; default_note: string };
-export type Extras = { night?: number | null; masjid?: string; note?: string; questions?: string[]; intros?: Intro[]; url?: string; profile?: Profile };
+export type Extras = { night?: number | null; masjid?: string; note?: string; intros?: Intro[]; url?: string; profile?: Profile };
 
 export const CURRENCIES = ["USD", "CAD", "GBP", "EUR", "AUD", "AED", "SAR", "MYR", "PKR", "INR", "ZAR"];
 const money = (n: number, cur: string) =>
@@ -261,7 +261,7 @@ export function nightPage(r: Range, x: Extras = {}): string {
     ["intro", "Intro", `<div id="top">${x.masjid ? `<p class="masjid"><bdi>${esc(x.masjid)}</bdi>${x.night ? ` · Night ${x.night}` : ""}</p>` : ""}<h1>${esc(title(r))}</h1>${overview(r)}</div>${sajdahCard(r)}
 ${x.note ? `<div class="imam"><b>Notes</b><p dir="auto">${esc(x.note)}</p></div>` : ""}${intros.length ? `<h2>About tonight's surah${intros.length > 1 ? "s" : ""}</h2>${intros.map((it) => introBlock(it, collapse)).join("")}` : ""}${
       pr && !card ? `<p>${moreLink(pr)}</p>` : ""}<p><a class="btn" href="#tafsir">Read tonight's tafsir</a></p>${noJs}`],
-    ["tafsir", "Tafsir", `<h2 id="sections">What will be recited</h2><nav class="chips" aria-label="Sections">${chips}</nav>${groups}${x.questions?.length ? `<h2 id="reflect">Questions to reflect on</h2><ol class="qs">${x.questions.map((q) => `<li dir="auto">${esc(q)}</li>`).join("")}</ol>` : ""}<p class="src">Explanations: Al-Mukhtasar (Abridged Explanation of the Quran), via QUL.</p>`],
+    ["tafsir", "Tafsir", `<h2 id="sections">What will be recited</h2><nav class="chips" aria-label="Sections">${chips}</nav>${groups}<p class="src">Explanations: Al-Mukhtasar (Abridged Explanation of the Quran), via QUL.</p>`],
   ];
   if (card) tabs.push(["donate", "Donate", donateCard(pr, { more: true })]);
   // Share is a round button beside the dock (a page action, not a view) and acts in place: the system share sheet (the QR card for a stored night, as on the masjid page), else a sheet with the QR.
@@ -291,14 +291,10 @@ export function validate(q: URLSearchParams, o: { stored?: boolean } = {}): Nigh
   if ([...masjid].length > LIMITS.name) return `Masjid name is over ${LIMITS.name} characters.`;
   const noteMax = o.stored ? LIMITS.longNote : LIMITS.note;
   if ([...note].length > noteMax) return `The note is over ${noteMax} characters.`;
-  if (o.stored) {
-    const questions = (q.get("q") ?? "").split(/\r?\n|\r/).map((x) => x.trim()).filter(Boolean);
-    if (questions.length > LIMITS.questions) return `Up to ${LIMITS.questions} questions, one per line.`;
-    if (questions.some((x) => [...x].length > LIMITS.question)) return `Each question must be ${LIMITS.question} characters or fewer.`;
-    return { r, masjid, note, questions };
+  if (!o.stored) { // a stateless link carries everything in the URL, so it must fit the QR
+    const over = new TextEncoder().encode(canonicalPath({ r, masjid, note })).length - LIMITS.path;
+    if (over > 0) return `The link is ${over} bytes too long for a scannable QR code. Shorten the name or note (Arabic letters take more space).`;
   }
-  const over = new TextEncoder().encode(canonicalPath({ r, masjid, note })).length - LIMITS.path;
-  if (over > 0) return `The link is ${over} bytes too long for a scannable QR code. Shorten the name or note (Arabic letters take more space).`;
   return { r, masjid, note };
 }
 
@@ -356,12 +352,10 @@ ${ref("f", "m-ayah")}</fieldset>
 <fieldset><legend>How much will be recited?</legend>
 <select name="amt" aria-label="How much will be recited">${AMOUNTS.map(([v, , l]) => `<option value="${v}"${amt === v ? " selected" : ""}>${l}</option>`).join("")}</select>
 <div class="m-end"><span class="hint">Last ayah (choose — to read only the starting ayah)</span>${ref("t", "")}</div></fieldset>
-<details class="opt"${q.get("m") || q.get("note") || q.get("q") ? " open" : ""}><summary>Add ${key ? "" : "your masjid's name, "}a note or questions (optional)</summary><fieldset>
-${key ? "" : `<label>Masjid name<input name="m" maxlength="${LIMITS.name}" placeholder="e.g. Masjid Al-Noor" value="${val("m")}"></label>`}
-<label>Notes for attendees<textarea name="note" rows="3" maxlength="${LIMITS.longNote}" placeholder="e.g. Parking is behind the school. Tonight we finish Al-Baqarah.">${val("note")}</textarea><span class="hint">Up to ${LIMITS.longNote} characters.</span></label>${
+
+${key ? "" : `<label><span>Masjid name <span class="opt-tag">(optional)</span></span><input name="m" maxlength="${LIMITS.name}" placeholder="e.g. Masjid Al-Noor" value="${val("m")}"></label>`}
+<label><span>Notes for attendees <span class="opt-tag">(optional)</span></span><textarea name="note" rows="3" maxlength="${LIMITS.longNote}" placeholder="e.g. Parking is behind the school. Tonight we finish Al-Baqarah.">${val("note")}</textarea><span class="hint">Up to ${LIMITS.longNote} characters.</span></label>${
   key ? `<input type="hidden" name="keepf" value="${esc(q.get("keepf") ?? (q.get("keep") ? "1" : "0"))}"><label class="chk"><input type="checkbox" name="keep" value="1"${q.get("keep") ? " checked" : ""}>Use this note for future nights</label>` : ""}
-<label>Questions to reflect on<textarea name="q" rows="3" placeholder="One per line, up to ${LIMITS.questions}">${val("q")}</textarea><span class="hint">Shown after the explanation, for people to think about.</span></label>
-</fieldset></details>
 <button type="submit">${rep ? `Update Night ${esc(rep)}` : key ? "Post tonight's page" : "Make tonight's page"}</button></form>${formScript}${key ? "" : `
 <h2>See an example</h2><div class="demos">${DEMOS.map(([q, n, t]) => `<a class="demo" href="/n?${q}"><b>${n}</b><span>${t}</span></a>`).join("")}</div>
 <div class="give"><b>Run a masjid?</b><span>Make a free masjid page: post each night in seconds (it picks up where the last night ended), keep past nights in one place, and show your donation goal.</span><a class="btn" href="/m">Make a masjid page</a></div>`}`;
@@ -389,16 +383,16 @@ async function saveMasjidNight(env: Env, v: Night): Promise<string> {
   let rowId = "";
   await withNewId(async (id) => {
     const row = await env.DB.prepare(
-      "INSERT INTO nights (id, from_ref, to_ref, masjid, note, questions, created_at, masjid_id, night) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) " +
-        "ON CONFLICT (masjid_id, night) WHERE masjid_id IS NOT NULL DO UPDATE SET from_ref = excluded.from_ref, to_ref = excluded.to_ref, masjid = excluded.masjid, note = excluded.note, questions = excluded.questions RETURNING id",
-    ).bind(id, ref(v.r.from), ref(v.r.to), v.masjid, v.note, (v.questions ?? []).join("\n"), Date.now(), v.masjidId, v.night).first<{ id: string }>();
+      "INSERT INTO nights (id, from_ref, to_ref, masjid, note, created_at, masjid_id, night) VALUES (?, ?, ?, ?, ?, ?, ?, ?) " +
+        "ON CONFLICT (masjid_id, night) WHERE masjid_id IS NOT NULL DO UPDATE SET from_ref = excluded.from_ref, to_ref = excluded.to_ref, masjid = excluded.masjid, note = excluded.note RETURNING id",
+    ).bind(id, ref(v.r.from), ref(v.r.to), v.masjid, v.note, Date.now(), v.masjidId, v.night).first<{ id: string }>();
     rowId = row!.id;
   });
   return rowId;
 }
 const saveNight = (env: Env, v: Night) => v.masjidId ? saveMasjidNight(env, v) :
-  withNewId((id) => env.DB.prepare("INSERT INTO nights (id, from_ref, to_ref, masjid, note, questions, created_at, masjid_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-        .bind(id, ref(v.r.from), ref(v.r.to), v.masjid, v.note, (v.questions ?? []).join("\n"), Date.now(), v.masjidId ?? null).run());
+  withNewId((id) => env.DB.prepare("INSERT INTO nights (id, from_ref, to_ref, masjid, note, created_at, masjid_id) VALUES (?, ?, ?, ?, ?, ?, ?)")
+        .bind(id, ref(v.r.from), ref(v.r.to), v.masjid, v.note, Date.now(), v.masjidId ?? null).run());
 
 const description = (r: Range) => {
   const themes = buildTimeline(r).flatMap((g) => g.items.map((it) => it.theme ?? "")).filter((t) => t && t.length <= 60).slice(0, 2);
@@ -407,7 +401,7 @@ const description = (r: Range) => {
 };
 const nightTitle = (v: Night) => (v.masjid ? `${v.masjid} · ` : "") + title(v.r);
 function renderNight(env: Env, v: Night, url: string, intros: Intro[] | null, profile?: Profile) {
-  return page(nightTitle(v), nightPage(v.r, { night: v.night, masjid: v.masjid, note: v.note, questions: v.questions, intros: intros ?? [], url, profile }), 200,
+  return page(nightTitle(v), nightPage(v.r, { night: v.night, masjid: v.masjid, note: v.note, intros: intros ?? [], url, profile }), 200,
     !intros ? "no-store" : profile ? "no-cache" : "public, max-age=3600", { description: description(v.r), url, image: ogImage(env) });
 }
 const notFound = (msg: string, status = 404) => page("Not found", `<h1>${esc(msg)}</h1><p><a href="/">Make a night's page</a></p>`, status);
@@ -480,11 +474,11 @@ function profileForm(action: string, q: URLSearchParams, button: string, error?:
   const cur = q.get("currency") ?? "USD";
   return `${error ? `<p class="err" role="alert">${esc(error)}</p>` : ""}<form action="${esc(action)}" method="post">
 <label>Masjid name<input name="name" required maxlength="${LIMITS.name}" placeholder="e.g. Masjid Al-Noor" value="${val("name")}"></label>
-<label>Donation link<input name="donate" type="url" inputmode="url" placeholder="https://…" value="${val("donate")}"><span class="hint">Optional. Your masjid's own donation page; attendees see where it goes before they tap.</span></label>
-<fieldset class="ref"><legend>Ramadan goal <span class="hint">(optional)</span></legend>
+<label><span>Donation link <span class="opt-tag">(optional)</span></span><input name="donate" type="url" inputmode="url" placeholder="https://…" value="${val("donate")}"><span class="hint">Your masjid's own donation page; attendees see where it goes before they tap.</span></label>
+<fieldset class="ref"><legend>Ramadan goal <span class="opt-tag">(optional)</span></legend>
 <label><span class="hint">Goal</span><input name="goal" inputmode="numeric" autocomplete="off" data-money placeholder="50,000" value="${val("goal")}"></label>
 <label><span class="hint">Currency</span><select name="currency">${CURRENCIES.map((c) => `<option${c === cur ? " selected" : ""}>${c}</option>`).join("")}</select></label></fieldset>
-<label>Raised so far<input name="raised" inputmode="numeric" autocomplete="off" data-money placeholder="12,000" value="${val("raised")}"><span class="hint">Update it as donations come in.</span></label>
+<label><span>Raised so far <span class="opt-tag">(optional)</span></span><input name="raised" inputmode="numeric" autocomplete="off" data-money placeholder="12,000" value="${val("raised")}"><span class="hint">Update it as donations come in.</span></label>
 <button type="submit">${button}</button></form><script>${moneyJs}</script>`;
 }
 const profileQuery = (p: MasjidForm) =>
@@ -497,23 +491,23 @@ async function newMasjid(env: Env, m: MasjidForm): Promise<{ id: string; k: stri
   return { id, k };
 }
 
-type MNight = { id: string; night: number | null; r: Range; note: string; questions: string };
+type MNight = { id: string; night: number | null; r: Range; note: string };
 /** A masjid's nights, highest number first; rows without a number (posted before numbering) last, newest first. */
 async function listNights(env: Env, mid: string): Promise<MNight[]> {
-  const { results } = await env.DB.prepare("SELECT id, night, from_ref, to_ref, note, questions FROM nights WHERE masjid_id = ? ORDER BY night IS NULL, night DESC, created_at DESC LIMIT 60")
+  const { results } = await env.DB.prepare("SELECT id, night, from_ref, to_ref, note FROM nights WHERE masjid_id = ? ORDER BY night IS NULL, night DESC, created_at DESC LIMIT 60")
     .bind(mid).all<Record<string, string | number | null>>();
   return (results ?? []).flatMap((n) => {
     const r = makeRange(parseRef(String(n.from_ref)), parseRef(String(n.to_ref)));
-    return typeof r === "string" ? [] : [{ id: String(n.id), night: n.night === null ? null : Number(n.night), r, note: String(n.note ?? ""), questions: String(n.questions ?? "") }];
+    return typeof r === "string" ? [] : [{ id: String(n.id), night: n.night === null ? null : Number(n.night), r, note: String(n.note ?? "") }];
   });
 }
 const nextNight = (ns: MNight[]) => Math.min(30, Math.max(0, ...ns.map((n) => n.night ?? 0)) + 1);
 const rangeText = (r: Range) => title(r).replace(/^Tonight: /, "");
 const nightLabel = (n: MNight) => (n.night ? `Night ${n.night} · ` : "") + rangeText(n.r);
-/** The post form's fields to change an existing night: its range as start ayah + end ayah, note and questions. */
+/** The post form's fields to change an existing night: its range as start ayah + end ayah, and note. */
 const changeQuery = (n: MNight) => new URLSearchParams({
   night: String(n.night), replace: String(n.night), sm: "ayah", fs: String(n.r.from.s), fa: String(n.r.from.a), amt: "end",
-  ts: String(n.r.to.s), ta: n.r.count === 1 ? "" : String(n.r.to.a), note: n.note, q: n.questions,
+  ts: String(n.r.to.s), ta: n.r.count === 1 ? "" : String(n.r.to.a), note: n.note,
 });
 
 /** Form defaults: the next night number, starting after the highest-numbered night (none when it ended the Quran). */
@@ -633,7 +627,7 @@ export default {
       let row: Record<string, string> | null;
       try {
         row = await env.DB.prepare(
-          "SELECT n.from_ref, n.to_ref, n.night, n.masjid, n.note, n.questions, m.id AS mid, m.name AS m_name, m.donate_url, m.goal, m.raised, m.currency FROM nights n LEFT JOIN masjids m ON m.id = n.masjid_id WHERE n.id = ?",
+          "SELECT n.from_ref, n.to_ref, n.night, n.masjid, n.note, m.id AS mid, m.name AS m_name, m.donate_url, m.goal, m.raised, m.currency FROM nights n LEFT JOIN masjids m ON m.id = n.masjid_id WHERE n.id = ?",
         ).bind(t[1]).first();
       } catch (e) {
         console.error("D1 read failed", e);
@@ -643,14 +637,14 @@ export default {
       const r = makeRange(parseRef(row.from_ref), parseRef(row.to_ref));
       if (typeof r === "string") return notFound("No night at this link");
       const profile = row.mid ? toProfile({ ...row, id: row.mid, name: row.m_name }) : undefined;
-      const v: Night = { r, night: profile && row.night ? Number(row.night) : undefined, masjid: profile?.name ?? row.masjid, note: row.note, questions: row.questions ? row.questions.split("\n") : [] };
+      const v: Night = { r, night: profile && row.night ? Number(row.night) : undefined, masjid: profile?.name ?? row.masjid, note: row.note };
       return renderNight(env, v, `${env.PUBLIC_ORIGIN}/t/${t[1]}`, await loadIntros(env, r), profile);
     }
     if (u.pathname === "/go") {
       const post = req.method === "POST";
       const q = post ? new URLSearchParams((await req.formData().catch(() => new FormData())) as unknown as Record<string, string>) : u.searchParams;
       const f = new URLSearchParams();
-      for (const k of ["m", "note", "q"]) f.set(k, q.get(k) ?? "");
+      for (const k of ["m", "note"]) f.set(k, q.get(k) ?? "");
       const mid = post ? q.get("mid") : null, key = mid !== null ? { mid, k: q.get("k") ?? "" } : undefined;
       const form = (err: string, status: number) => (key ? priv(page("Post tonight's page", home(q, err, key), status)) : page("Tonight's Tarawih", home(q, err), status));
       let prof: Profile | null = null;
@@ -687,7 +681,7 @@ export default {
         if (!/^\d{1,2}$/.test(raw) || n < 1 || n > 30) return form("Night must be a number from 1 to 30.", 400);
         if (rep && rep !== String(n)) return form(`To change a night's number, remove Night ${rep} and post Night ${n}.`, 400);
         const ex = ns.find((x) => x.night === n);
-        if (ex && ref(ex.r.from) === ref(v.r.from) && ref(ex.r.to) === ref(v.r.to) && ex.note === v.note && ex.questions === (v.questions ?? []).join("\n"))
+        if (ex && ref(ex.r.from) === ref(v.r.from) && ref(ex.r.to) === ref(v.r.to) && ex.note === v.note)
           return await saveDefaultNote(env, prof, q, v.note), priv(new Response(null, { status: 303, headers: { location: postedUrl(env, prof.id, key!.k, ex.id, !!rep) } })); // a double tap: it's already posted
         if (ex && rep !== String(n) && q.get("confirm") !== String(n)) {
           q.set("confirm", String(n));
@@ -707,7 +701,7 @@ export default {
           console.error("D1 write failed", e);
           // Fall back to the stateless link only when it carries everything the imam typed.
           const plain = validate(f);
-          if (key || typeof plain === "string" || v.questions?.length) return form("Couldn't save tonight's page. Please try again.", 503);
+          if (key || typeof plain === "string") return form("Couldn't save tonight's page. Please try again.", 503);
           return new Response(null, { status: 302, headers: { location: canonicalUrl(env.PUBLIC_ORIGIN, plain) } });
         }
       }

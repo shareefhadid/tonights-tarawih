@@ -150,11 +150,14 @@ describe("form, link and QR", () => {
     expect(html).toContain('name="sp" inputmode="numeric" value="605"');
     expect(html).toContain('<option value="p10" selected>');
   });
-  it("home defaults to Juz 1, 1 juz, with optional fields folded away", async () => {
+  it("home defaults to Juz 1, 1 juz, with optional fields shown and marked", async () => {
     const html = await (await worker.fetch(new Request("https://x.test/"), env)).text();
     expect(html).toContain('value="juz" checked');
     expect(html).toContain('<option value="p20" selected>');
-    expect(html).toMatch(/<details class="opt">/);
+    expect(html).not.toContain("<details");
+    expect(html).toContain('Masjid name <span class="opt-tag">(optional)</span>');
+    expect(html).toContain('Notes for attendees <span class="opt-tag">(optional)</span>');
+    expect(html).not.toContain('name="q"');
   });
   it("a rejected form keeps every typed value, escaped", async () => {
     const res = await go(`fs=1&fa=200&ts=3&ta=5&m=${encodeURIComponent('A"<b>')}&note=keep%20me`);
@@ -259,12 +262,6 @@ describe("overview edges", () => {
     expect(nightPage(R("1:1", "1:7"))).toContain("Tonight ends 1% of the way");
     expect(nightPage(R("78:1", "114:6"))).toContain("Tonight ends 100% of the way");
   });
-  it("questions sit at the end of Tafsir, not in the dock", () => {
-    const h = nightPage(R("1:1", "1:7"), { questions: ["q"] });
-    expect(h).not.toContain('href="#reflect"');
-    expect(h.match(/id="reflect"/g)).toHaveLength(1);
-    expect(h).toMatch(/<section class="tab" id="tafsir"[^]*id="reflect"[^]*<\/section><div class="dockbar"/);
-  });
 });
 
 describe("preview", () => {
@@ -286,7 +283,7 @@ function fakeDb(opts: { failInsert?: boolean; failSelect?: boolean; taken?: numb
         run: async () => {
           if (opts.failInsert) throw new Error("D1_ERROR: quota");
           if (taken-- > 0) throw new Error("D1_ERROR: UNIQUE constraint failed: nights.id");
-          rows.set(a[0] as string, { from_ref: a[1], to_ref: a[2], masjid: a[3], note: a[4], questions: a[5] } as Record<string, string>);
+          rows.set(a[0] as string, { from_ref: a[1], to_ref: a[2], masjid: a[3], note: a[4] } as Record<string, string>);
           return {};
         },
         first: async () => {
@@ -307,7 +304,7 @@ describe("shortlinks", () => {
   it("POST saves the night and the shortlink page shows everything, with its QR and preview tags", async () => {
     mockFetch(ok);
     const db = fakeDb(), e = { ...env, DB: db as unknown as D1Database };
-    const res = await post(e, { fs: "2", fa: "255", ts: "", ta: "", m: arabicName, note: arabicNote, q: "What is your Kursi?\nSecond?" });
+    const res = await post(e, { fs: "2", fa: "255", ts: "", ta: "", m: arabicName, note: arabicNote });
     expect(res.status).toBe(303);
     const loc = res.headers.get("location")!;
     expect(loc).toMatch(/^https:\/\/x\.test\/t\/[23456789abcdefghjkmnpqrstuvwxyz]{6}$/);
@@ -316,8 +313,7 @@ describe("shortlinks", () => {
     expect(page.status).toBe(200);
     expect(html).toContain(arabicName);
     expect(html).toContain("1 ayah");
-    expect(html).toContain("Questions to reflect on");
-    expect(html).toContain('<li dir="auto">Second?</li>');
+    expect(html).not.toContain('id="reflect"');
     expect(html).toContain(`data-share data-id="${loc.slice(-6)}"`); // Share in the dock sends the QR card
     expect(html).toContain('<meta property="og:image" content="https://x.test/og.jpg">');
     expect(html).toMatch(/<meta property="og:description" content="1 ayah · Juz \d+[^"]*">/);
@@ -344,10 +340,6 @@ describe("shortlinks", () => {
     const r = await worker.fetch(new Request("https://x.test/t/abcdef"), down);
     expect(r.status).toBe(503);
     expect(r.headers.get("cache-control")).toBe("no-store");
-  });
-  it("rejects a fourth question", async () => {
-    const e = { ...env, DB: fakeDb() as unknown as D1Database };
-    expect((await post(e, { fs: "1", fa: "1", ts: "", ta: "", q: "a\nb\nc\nd" })).status).toBe(400);
   });
 });
 

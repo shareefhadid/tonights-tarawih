@@ -76,7 +76,7 @@ li.g li .mut{font-size:.85rem;white-space:nowrap}
 .share .link{word-break:break-all;font-size:.9rem}.btns{display:flex;gap:.5rem}
 .toast{position:fixed;left:50%;bottom:calc(1rem + env(safe-area-inset-bottom));z-index:20;max-width:calc(100vw - 2rem);padding:.6rem 1rem;border-radius:999px;background:var(--fg);color:var(--bg);font-size:.9rem;font-weight:600;box-shadow:var(--shadow-md);pointer-events:none;opacity:0;transform:translate(-50%,.5rem);transition:opacity 120ms cubic-bezier(0.7,0,0.84,0),transform 120ms cubic-bezier(0.7,0,0.84,0)}.toast.on{opacity:1;transform:translate(-50%,0);transition-duration:200ms;transition-timing-function:var(--ease-out)}body:has(.dock) .toast{bottom:calc(4.75rem + env(safe-area-inset-bottom))}
 form input,form select,form textarea{font:inherit;width:100%;box-sizing:border-box;padding:.5rem;border:1px solid var(--line);border-radius:.4rem;background:var(--bg);color:var(--fg)}
-form textarea{resize:none;field-sizing:content;min-height:4.5rem;max-height:16rem}form{display:grid;gap:1.1rem}form fieldset{border:0;padding:0;margin:0;display:grid;gap:.75rem}.ref{display:grid;grid-template-columns:minmax(0,1fr) 7rem;gap:.5rem}form select{appearance:none;-webkit-appearance:none;padding-right:2.25rem;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:right 1.05rem center,right .75rem center;background-size:.3rem .3rem;background-repeat:no-repeat;text-overflow:ellipsis}form label{display:grid;gap:.25rem}.ql,form legend{font-weight:600;font-size:1.05rem}form legend{padding:0}.opt-tag{font-weight:400;color:var(--mut)}form label.chk{cursor:pointer;display:flex;align-items:center;gap:.5rem;font-size:.95rem}.chk input{width:1.15rem;height:1.15rem;margin:0;accent-color:var(--fg)}.chk input:focus-visible{outline:2px solid var(--fg);outline-offset:2px}.hint{font-size:.85rem;color:var(--mut)}
+form textarea{resize:none;field-sizing:content;min-height:4.5rem;max-height:16rem}form{display:grid;gap:1.1rem}form fieldset{border:0;padding:0;margin:0;display:grid;gap:.75rem}.ref{display:grid;grid-template-columns:minmax(0,1fr) 7rem;gap:.5rem}form select{appearance:none;-webkit-appearance:none;padding-right:2.25rem;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:right 1.05rem center,right .75rem center;background-size:.3rem .3rem;background-repeat:no-repeat;text-overflow:ellipsis}form label{display:grid;gap:.25rem}.ql,form legend{font-weight:600;font-size:1.05rem}form legend{padding:0;margin-bottom:.25rem}.opt-tag{font-weight:400;color:var(--mut)}form label.chk{cursor:pointer;display:flex;align-items:center;gap:.5rem;font-size:.95rem}.chk input{width:1.15rem;height:1.15rem;margin:0;accent-color:var(--fg)}.chk input:focus-visible{outline:2px solid var(--fg);outline-offset:2px}.hint{font-size:.85rem;color:var(--mut)}
 .err{color:#b3261e}@media (prefers-color-scheme:dark){.err{color:#f2b8b5}}
 .give{display:grid;gap:.6rem;background:var(--card);border-radius:.6rem;padding:1rem;box-shadow:var(--shadow-md)}.give .amt{margin:0}.give .bar{height:.6rem}.give .bar .now{background:#2e7d4f}
 /* Buttons: <button> and a.btn share one look. Primary by default, .btn-2 for secondary. */
@@ -320,6 +320,8 @@ const ayahOptions = (sel: string | null, blank?: string) => {
   return o;
 };
 // Narrows each ayah list to its surah; keeps the pick when it still exists, else the last ayah; "" (Just this ayah) stays.
+/** A question's label text, marked "(optional)" when it is (GOV.UK: mark the optional ones, since most are required). */
+const field = (label: string, optional = false) => `<span class="ql">${label}${optional ? ` <span class="opt-tag">(optional)</span>` : ""}</span>`;
 const formScript = `<script>(()=>{const C=${JSON.stringify(AYAH_COUNTS)};for(const p of["f","t"]){const s=document.querySelector("[name="+p+"s]"),a=document.querySelector("[name="+p+"a]");const fill=()=>{const n=C[s.value-1]||286,v=a.value,b=a.options[0]&&a.options[0].value===""?a.options[0].text:null;a.innerHTML=(b!==null?'<option value="">'+b+"</option>":"")+Array.from({length:n},(_,i)=>"<option>"+(i+1)+"</option>").join("");a.value=v===""&&b!==null?"":Math.min(+v||1,n)};s.addEventListener("change",fill);fill()}})()</script>`;
 
 const DEMOS: [string, string, string][] = [
@@ -468,16 +470,13 @@ async function saveDefaultNote(env: Env, prof: Profile, q: URLSearchParams, note
   await env.DB.prepare("UPDATE masjids SET default_note = ? WHERE id = ?").bind(dn, prof.id).run().catch((e) => console.error("default note save failed", e));
 }
 
-/** A question's label text, marked "(optional)" when it is (GOV.UK: mark the optional ones, since most are required). */
-const field = (label: string, optional = false) => `<span class="ql">${label}${optional ? ` <span class="opt-tag">(optional)</span>` : ""}</span>`;
-
 function profileForm(action: string, q: URLSearchParams, button: string, error?: string): string {
   const val = (k: string) => esc(q.get(k) ?? "");
   const cur = q.get("currency") ?? "USD";
   return `${error ? `<p class="err" role="alert">${esc(error)}</p>` : ""}<form action="${esc(action)}" method="post">
 <label>${field("Masjid name")}<input name="name" required maxlength="${LIMITS.name}" placeholder="e.g. Masjid Al-Noor" value="${val("name")}"></label>
 <label>${field("Donation link", true)}<input name="donate" type="url" inputmode="url" placeholder="https://…" value="${val("donate")}"><span class="hint">Your masjid's own donation page; attendees see where it goes before they tap.</span></label>
-<fieldset class="ref"><legend>${field("Ramadan goal", true)}</legend>
+<fieldset class="ref"><legend>Ramadan goal <span class="opt-tag">(optional)</span></legend>
 <label><span class="hint">Goal</span><input name="goal" inputmode="numeric" autocomplete="off" data-money placeholder="50,000" value="${val("goal")}"></label>
 <label><span class="hint">Currency</span><select name="currency">${CURRENCIES.map((c) => `<option${c === cur ? " selected" : ""}>${c}</option>`).join("")}</select></label></fieldset>
 <label>${field("Raised so far", true)}<input name="raised" inputmode="numeric" autocomplete="off" data-money placeholder="12,000" value="${val("raised")}"><span class="hint">Update it as donations come in.</span></label>

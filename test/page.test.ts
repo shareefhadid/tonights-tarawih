@@ -242,7 +242,7 @@ describe("night page layout", () => {
     expect(html).toContain("Tonight ends 2% of the way through the Quran.");
     const chips = html.match(/<a href="#s(\d+)">/g)!.map((a) => a.match(/\d+/)![0]);
     for (const c of chips) expect(html).toContain(`<section id="s${c}">`);
-    expect(html).toMatch(/<nav class="dock"[^>]*><a href="#intro">Intro<\/a><a href="#tafsir">Tafsir<\/a><\/nav><button type="button" class="sharec" data-sheet="share" aria-label="Share" hidden><svg/);
+    expect(html).toMatch(/<nav class="dock"[^>]*><a href="#intro">Intro<\/a><a href="#tafsir">Tafsir<\/a><\/nav><button type="button" class="sharec" data-share data-card="\/n\/card\.svg\?from=[^"]+" data-url="[^"]+" data-sheet="share" [^>]*hidden><svg/);
     expect(html).toContain('</svg></button></div><dialog id="share" class="sheet"');
     expect(html.match(/id="share"/g)).toHaveLength(1);
     expect(html.match(/About Al-Baqarah/g)).toHaveLength(1);
@@ -299,6 +299,19 @@ function fakeDb(opts: { failInsert?: boolean; failSelect?: boolean; taken?: numb
 const post = (e: Env, body: Record<string, string>) =>
   worker.fetch(new Request("https://x.test/go", { method: "POST", body: new URLSearchParams(body) }), e);
 
+describe("link-only night card", () => {
+  it("/n/card.svg draws the QR card with the masjid (or the app name) and the range", async () => {
+    const res = await worker.fetch(new Request("https://x.test/n/card.svg?from=2:1&to=2:20&m=Al-Noor"), env);
+    expect(res.headers.get("content-type")).toBe("image/svg+xml");
+    const svg = await res.text();
+    expect(svg).toContain(">Al-Noor</text>");
+    expect(svg).toContain(">Al-Baqarah 1–20</text>");
+    const anon = await (await worker.fetch(new Request("https://x.test/n/card.svg?from=2:1&to=2:20"), env)).text();
+    expect(anon).toContain(">Tonight's Tarawih</text>");
+    expect((await worker.fetch(new Request("https://x.test/n/card.svg?from=999:1"), env)).status).toBe(404);
+  });
+});
+
 describe("shortlinks", () => {
   const arabicName = "م".repeat(60), arabicNote = ("ب".repeat(139) + "\r\n").repeat(2).slice(0, 280);
   it("POST saves the night and the shortlink page shows everything, with its QR and preview tags", async () => {
@@ -314,7 +327,7 @@ describe("shortlinks", () => {
     expect(html).toContain(arabicName);
     expect(html).toContain("1 ayah");
     expect(html).not.toContain('id="reflect"');
-    expect(html).toContain(`data-share data-id="${loc.slice(-6)}"`); // Share in the dock sends the QR card
+    expect(html).toContain(`data-share data-card="/t/${loc.slice(-6)}/card.svg" data-url="${loc}" data-sheet="share" data-id="${loc.slice(-6)}"`); // Share in the dock sends the QR card
     expect(html).toContain('<meta property="og:image" content="https://x.test/og.jpg">');
     expect(html).toMatch(/<meta property="og:description" content="1 ayah · Juz \d+[^"]*">/);
   });

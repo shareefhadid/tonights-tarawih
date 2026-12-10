@@ -261,8 +261,7 @@ export function nightPage(r: Range, x: Extras = {}): string {
   const noJs = x.url ? `<noscript>${shareBlock(x.url)}</noscript>` : "";
   const tabs: Tab[] = [
     ["intro", "Intro", `<div id="top">${pr ? x.night ? `<p class="masjid">Night ${x.night}</p>` : "" : x.masjid ? `<p class="masjid"><bdi>${esc(x.masjid)}</bdi>${x.night ? ` · Night ${x.night}` : ""}</p>` : ""}<h1>${esc(title(r))}</h1>${overview(r)}</div>${sajdahCard(r)}
-${x.note ? `<div class="imam"><b>Notes</b><p dir="auto">${esc(x.note)}</p></div>` : ""}${intros.length ? `<h2>About tonight's surah${intros.length > 1 ? "s" : ""}</h2>${intros.map((it) => introBlock(it, collapse)).join("")}` : ""}${
-      ""}<p><a class="btn" href="#tafsir">Read tonight's tafsir</a></p>${noJs}`],
+${x.note ? `<div class="imam"><b>Notes</b><p dir="auto">${esc(x.note)}</p></div>` : ""}${intros.length ? `<h2>About tonight's surah${intros.length > 1 ? "s" : ""}</h2>${intros.map((it) => introBlock(it, collapse)).join("")}` : ""}<p><a class="btn" href="#tafsir">Read tonight's tafsir</a></p>${noJs}`],
     ["tafsir", "Tafsir", `<h2 id="sections">What will be recited</h2><nav class="chips" aria-label="Sections">${chips}</nav>${groups}<p class="src">Explanations: Al-Mukhtasar (Abridged Explanation of the Quran), via QUL.</p>`],
   ];
   if (card) tabs.push(["donate", "Donate", donateCard(pr)]);

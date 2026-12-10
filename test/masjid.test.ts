@@ -371,7 +371,7 @@ describe("numbered nights: fix, replace, remove", () => {
     await req(e, "/go", { mid: id, k, night: "2", sm: "ayah", amt: "end", fs: "2", fa: "256", ts: "3", ta: "10" });
     const one = await (await req(e, `${edit}?night=1`)).text();
     expect(one).toContain('<option value="">—</option>'); // end left blank = just this ayah
-    expect(one).not.toMatch(/name="ta"><option value="">—<\/option>[^<]*(<option>[^<]*<\/option>)*<option selected>/);
+    expect(one).not.toMatch(/name="ta" aria-label="Last ayah"><option value="">—<\/option>[^<]*(<option>[^<]*<\/option>)*<option selected>/);
     const resubmit = await req(e, "/go", { mid: id, k, night: "1", replace: "1", sm: "ayah", amt: "end", fs: "2", fa: "255", ts: "2", ta: "" });
     expect(resubmit.status).toBe(303);
     const two = await (await req(e, `${edit}?night=2`)).text();

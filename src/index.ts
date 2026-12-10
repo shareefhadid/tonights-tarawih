@@ -97,8 +97,9 @@ form.night{background:var(--card);padding:1.1rem;border-radius:.75rem;box-shadow
 .seg{display:flex;gap:.25rem;padding:.25rem;border-radius:999px;background:var(--bg);border:1px solid var(--line)}.seg label{position:relative;flex:1;display:flex;align-items:center;justify-content:center;padding:.45rem .4rem;border-radius:999px;font-weight:600;font-size:.9rem;cursor:pointer;transition:background-color var(--dur) var(--ease-fade)}.seg input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}.seg label:has(:checked){background:var(--fg);color:var(--bg)}.seg label:has(:focus-visible){outline:2px solid var(--fg);outline-offset:2px}@supports not selector(:has(*)){.seg input{position:static;opacity:1;margin-right:.35rem}}
 form.night:has([name=sm][value=juz]:checked) :is(.m-page,.m-ayah),form.night:has([name=sm][value=page]:checked) :is(.m-juz,.m-ayah),form.night:has([name=sm][value=ayah]:checked) :is(.m-juz,.m-page){display:none}form.night:not(:has(option[value=end]:checked)) .m-end{display:none}.m-end{display:grid;gap:.35rem}.cont{margin:0}
 .give>span{color:var(--mut)}h2+.demos{margin-bottom:1.5rem}
+.skip{position:absolute;left:1rem;top:-3rem;padding:.5rem .75rem;border-radius:.4rem;background:var(--fg);color:var(--bg);z-index:30}.skip:focus{top:.5rem}.tab:focus,main:focus{outline:none}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 footer{margin-top:2rem;padding-top:1rem;border-top:1px solid var(--line);font-size:.85rem;color:var(--mut)}</style>
-<body><header class="top"><a class="brand" href="/">Tonight's Tarawih</a></header>${body}<footer>Surah introductions, names, revelation order and sajdah ayahs: <a href="https://quran.foundation">Quran Foundation</a>. Themes, ruku' divisions and explanations (Al-Mukhtasar): <a href="https://qul.tarteel.ai">Quranic Universal Library (QUL)</a> by Tarteel.</footer>${toastHtml}`;
+<body><a class="skip" href="#main">Skip to content</a><header class="top"><a class="brand" href="/">Tonight's Tarawih</a></header><main id="main">${body}</main><footer>Surah introductions, names, revelation order and sajdah ayahs: <a href="https://quran.foundation">Quran Foundation</a>. Themes, ruku' divisions and explanations (Al-Mukhtasar): <a href="https://qul.tarteel.ai">Quranic Universal Library (QUL)</a> by Tarteel.</footer>${toastHtml}`;
   return new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": cache, ...(NOINDEX ? { "x-robots-tag": "noindex" } : {}) } });
 }
 
@@ -195,7 +196,7 @@ export function donateCard(p: Profile, o: { more?: boolean; heading?: boolean } 
   let host = "";
   try { host = new URL(p.donate_url).hostname; } catch {}
   return `${o.heading === false ? "" : `<h2>Support ${esc(p.name)}</h2>`}<div class="give">${goal > 0 ? `<p class="amt"><b>${money(raised, p.currency)}</b> raised of ${money(goal, p.currency)}</p><div class="bar" role="img" aria-label="${Math.round(pct)}% of the goal"><i class="now" style="left:0;width:${pct.toFixed(1)}%"></i></div>` : ""}${
-    host ? `<a class="btn" href="${esc(p.donate_url)}" target="_blank" rel="noopener noreferrer">Donate at ${esc(host)}</a>` : ""
+    host ? `<a class="btn" href="${esc(p.donate_url)}" target="_blank" rel="noopener noreferrer">Donate at ${esc(host)}<span class="vh"> (opens in a new tab)</span></a>` : ""
   }${o.more ? moreLink(p) : ""}</div>`;
 }
 
@@ -212,9 +213,9 @@ type Tab = [id: string, label: string, html: string];
 // Shows one tab at a time; the hash picks it (a tab id, or any element inside one). Without JS every tab stays stacked.
 const tabsJs = `(()=>{const d=document.documentElement,T=[...document.querySelectorAll(".tab")],D=[...document.querySelectorAll(".dock a")],Y={};let cur;d.classList.add("tabs");` +
   `const show=t=>{if(cur)Y[cur.id]=scrollY;cur=t;T.forEach(x=>x.classList.toggle("on",x===t));D.forEach(a=>a.getAttribute("href")==="#"+t.id?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"))};` +
-  `const go=()=>{const h=location.hash.slice(1),el=h&&document.getElementById(h),t=el&&(el.classList.contains("tab")?el:el.closest(".tab"))||T[0];show(t);if(el&&el!==t)el.scrollIntoView();else scrollTo(0,Y[t.id]||0)};` +
-  `D.forEach(a=>a.addEventListener("click",e=>{const t=document.getElementById(a.getAttribute("href").slice(1));if(!t)return;e.preventDefault();if(t===cur){Y[t.id]=0;scrollTo(0,0);return}history.replaceState(null,"","#"+t.id);show(t);scrollTo(0,Y[t.id]||0)}));` +
-  `addEventListener("hashchange",go);go()})()`;
+  `const go=f=>{const h=location.hash.slice(1),el=h&&document.getElementById(h),t=el&&(el.classList.contains("tab")?el:el.closest(".tab"))||T[0];show(t);if(el&&el!==t)el.scrollIntoView();else scrollTo(0,Y[t.id]||0);if(f&&el===t)t.focus({preventScroll:true})};` +
+  `D.forEach(a=>a.addEventListener("click",e=>{const t=document.getElementById(a.getAttribute("href").slice(1));if(!t)return;e.preventDefault();if(t===cur){Y[t.id]=0;scrollTo(0,0);return}history.replaceState(null,"","#"+t.id);show(t);scrollTo(0,Y[t.id]||0);t.focus({preventScroll:true})}));` +
+  `addEventListener("hashchange",()=>go(1));go()})()`;
 
 export function nightPage(r: Range, x: Extras = {}): string {
   const sp = (x: Span) => (x.from.s === x.to.s ? ayahsText(x) : spanText(x));
@@ -229,15 +230,15 @@ export function nightPage(r: Range, x: Extras = {}): string {
   const intros = x.intros ?? [], collapse = intros.length > 3;
   const pr = x.profile, card = pr && hasCard(pr);
   const tabs: Tab[] = [
-    ["intro", "Intro", `<div id="top">${x.masjid ? `<p class="masjid">${esc(x.masjid)}${x.night ? ` · Night ${x.night}` : ""}</p>` : ""}<h1>${esc(title(r))}</h1>${overview(r)}</div>${sajdahCard(r)}
-${x.note ? `<div class="imam"><b>From the imam</b><p>${esc(x.note)}</p></div>` : ""}${intros.length ? `<h2>About tonight's surah${intros.length > 1 ? "s" : ""}</h2>${intros.map((it) => introBlock(it, collapse)).join("")}` : ""}${
+    ["intro", "Intro", `<div id="top">${x.masjid ? `<p class="masjid" dir="auto">${esc(x.masjid)}${x.night ? ` · Night ${x.night}` : ""}</p>` : ""}<h1>${esc(title(r))}</h1>${overview(r)}</div>${sajdahCard(r)}
+${x.note ? `<div class="imam"><b>From the imam</b><p dir="auto">${esc(x.note)}</p></div>` : ""}${intros.length ? `<h2>About tonight's surah${intros.length > 1 ? "s" : ""}</h2>${intros.map((it) => introBlock(it, collapse)).join("")}` : ""}${
       pr && !card ? `<p>${moreLink(pr)}</p>` : ""}<p><a class="btn" href="#tafsir">Read tonight's tafsir</a></p>`],
     ["tafsir", "Tafsir", `<h2 id="sections">What will be recited</h2><nav class="chips" aria-label="Sections">${chips}</nav>${groups}<p class="src">Explanations: Al-Mukhtasar (Abridged Explanation of the Quran), via QUL.</p>`],
   ];
-  if (x.questions?.length) tabs.push(["reflect", "Reflect", `<h2>Questions to reflect on</h2><ol class="qs">${x.questions.map((q) => `<li>${esc(q)}</li>`).join("")}</ol>`]);
+  if (x.questions?.length) tabs.push(["reflect", "Reflect", `<h2>Questions to reflect on</h2><ol class="qs">${x.questions.map((q) => `<li dir="auto">${esc(q)}</li>`).join("")}</ol>`]);
   if (card) tabs.push(["donate", "Donate", donateCard(pr, { more: true })]);
   if (x.url) tabs.push(["share", "Share", shareBlock(x.url)]);
-  return tabs.map(([id, , h]) => `<section class="tab" id="${id}">${h}</section>`).join("") +
+  return tabs.map(([id, l, h]) => `<section class="tab" id="${id}" tabindex="-1" aria-label="${l}">${h}</section>`).join("") +
     `<nav class="dock" aria-label="Tonight's page">${tabs.map(([id, l]) => `<a href="#${id}">${l}</a>`).join("")}</nav><script>${tabsJs}</script>`;
 }
 
@@ -303,8 +304,8 @@ function home(q: URLSearchParams, error?: string, key?: Key, cont?: Cont): strin
   const val = (k: string) => esc(q.get(k) ?? "");
   const { sm, amt } = formModes(q);
   const ref = (p: "f" | "t", cls: string) => `<div class="ref ${cls}">
-<label><span class="hint">Surah</span><select name="${p}s">${surahOptions(q.get(`${p}s`) ?? "1")}</select></label>
-<label><span class="hint">Ayah</span><select name="${p}a">${ayahOptions(q.get(`${p}a`), p === "t" ? "—" : undefined)}</select></label></div>`;
+<label><span class="hint">Surah</span><select name="${p}s" aria-label="${p === "f" ? "Start" : "Last"} surah">${surahOptions(q.get(`${p}s`) ?? "1")}</select></label>
+<label><span class="hint">Ayah</span><select name="${p}a" aria-label="${p === "f" ? "Start" : "Last"} ayah">${ayahOptions(q.get(`${p}a`), p === "t" ? "—" : undefined)}</select></label></div>`;
   const mode = (v: string, label: string) => `<label><input type="radio" name="sm" value="${v}"${sm === v ? " checked" : ""}>${label}</label>`;
   const juzSel = Array.from({ length: 30 }, (_, i) => `<option value="${i + 1}"${q.get("sj") === String(i + 1) ? " selected" : ""}>Juz ${i + 1}</option>`).join("");
   const rep = key ? q.get("replace") : null;
@@ -315,7 +316,7 @@ function home(q: URLSearchParams, error?: string, key?: Key, cont?: Cont): strin
   return `${key ? rep ? `<h2 id="post">Change Night ${esc(rep)}</h2><p class="mut">Same link as before: anyone who opens it sees the corrected night. <a href="/m/${esc(key.mid)}/edit/${esc(key.k)}#post">Cancel</a></p>` : `<h2 id="post">Post tonight's page</h2><p class="mut">It gets its own short link and shows on your masjid page.</p>` : `<section class="hero"><h1>A short guide to tonight's Tarawih</h1><p>For imams: enter what you'll recite tonight and get a link and QR code to share with your congregation. They'll see what each surah is about and a simple explanation, to read before or after salah.</p></section>`}
 ${error ? `<p class="err" role="alert">${esc(error)}</p>` : ""}<form class="night" action="/go" method="post" novalidate>${key ? `<input type="hidden" name="mid" value="${esc(key.mid)}"><input type="hidden" name="k" value="${esc(key.k)}">` : ""}${nightField}
 <fieldset><legend>Where does tonight start?</legend>${cont ? `<p class="hint cont">${esc(cont.label)}${cont.fix ? ` <a href="${esc(cont.fix.href)}">${esc(cont.fix.text)}</a>` : ""}</p>` : ""}
-<div class="seg" role="radiogroup">${mode("juz", "Juz")}${mode("page", "Page")}${mode("ayah", "Ayah")}</div>
+<div class="seg">${mode("juz", "Juz")}${mode("page", "Page")}${mode("ayah", "Ayah")}</div>
 <label class="m-juz"><span class="hint">Juz</span><select name="sj">${juzSel}</select></label>
 <label class="m-page"><span class="hint">Page number (1–604, Madani mushaf)</span><input type="number" name="sp" inputmode="numeric" value="${esc(q.get("sp") ?? "1")}"></label>
 ${ref("f", "m-ayah")}</fieldset>

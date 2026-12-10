@@ -118,11 +118,11 @@ describe("validateMasjid", () => {
 
 describe("donation card", () => {
   it("survives an empty currency and no goal, and shows where the link goes", () => {
-    const h = donateCard({ id: "abcdef", name: "N", donate_url: "https://give.example.org/x", goal: null, raised: null, currency: "" });
+    const h = donateCard({ id: "abcdef", name: "N", donate_url: "https://give.example.org/x", goal: null, raised: null, currency: "", default_note: "" });
     expect(h).toContain("Donate at give.example.org");
     expect(h).not.toContain("NaN");
     expect(h).not.toContain('class="bar"');
-    const g = donateCard({ id: "abcdef", name: "N", donate_url: "", goal: 100, raised: 250, currency: "" });
+    const g = donateCard({ id: "abcdef", name: "N", donate_url: "", goal: 100, raised: 250, currency: "", default_note: "" });
     expect(g).toContain("width:100.0%");
     expect(g).toContain("$250");
     expect(g).not.toContain("<a class=\"btn\"");
@@ -262,13 +262,16 @@ describe("numbered nights: fix, replace, remove", () => {
 
   it("a kept note pre-fills the next night until it's unticked", async () => {
     const { db, e, id, k, edit } = await setup();
-    await post(e, id, k, "1", "1", "20", { note: "Park behind the school.", keepf: "1", keep: "1" });
+    await post(e, id, k, "1", "1", "20", { note: "Park behind the school.", keepf: "0", keep: "1" });
     const dn = () => (db.sql.prepare("SELECT default_note AS d FROM masjids WHERE id = ?").get(id) as { d: string }).d;
     expect(dn()).toBe("Park behind the school.");
     let h = await (await req(e, edit)).text();
     expect(h).toContain(">Park behind the school.</textarea>");
     expect(h).toMatch(/name="keep" value="1" checked>Use this note for future nights/);
-    await post(e, id, k, "2", "21", "30", { note: "Park behind the school.", keepf: "1" });
+    await post(e, id, k, "2", "21", "30", { note: "Guest speaker tonight.", keepf: "0" }); // own note, box left unticked
+    await post(e, id, k, "2", "21", "40", { note: "Guest speaker tonight.", keepf: "0", replace: "2" }); // Change it
+    expect(dn()).toBe("Park behind the school.");
+    await post(e, id, k, "3", "41", "50", { note: "Park behind the school.", keepf: "1" }); // unticked
     expect(dn()).toBe("");
     h = await (await req(e, edit)).text();
     expect(h).not.toContain(">Park behind the school.</textarea>");

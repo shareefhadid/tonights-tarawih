@@ -69,7 +69,7 @@ details summary{cursor:pointer;font-weight:600;padding:.25rem 0;color:var(--mut)
 h3.sec{font-size:1.1rem;margin:1.5rem 0 .5rem}h3.sec .mut{font-weight:400;font-size:.9rem}.th{margin:0 0 1rem}.th h4{margin:0;font-size:1rem;line-height:1.35}.th h4 .mut{font-weight:400;font-size:.85rem;white-space:nowrap}.th>p{margin:.3rem 0}
 .tr{margin:0}
 ol{list-style:none;padding:0;margin:0}li.g{border-top:1px solid var(--line);padding:.75rem 0}li.g:first-child{border-top:0;padding-top:0}li.g>b{font-size:1.05rem}li.g ul{padding-left:1.1rem;margin:.3rem 0}
-ol.qs{list-style:decimal;padding-left:1.4rem}ol.qs li{margin:.4rem 0;overflow-wrap:anywhere}li.g li .mut{font-size:.85rem;white-space:nowrap}
+ol.qs{list-style:decimal;padding:0}ol.qs li{margin:.4rem 0;margin-inline-start:1.4rem;overflow-wrap:anywhere}li.g li .mut{font-size:.85rem;white-space:nowrap}
 .share{display:flex;flex-direction:column;gap:.75rem;align-items:flex-start}.qr{width:min(220px,60vw);background:#fff;padding:.5rem;border-radius:.5rem}.qr svg{display:block;width:100%;height:auto}
 .share .link{word-break:break-all;font-size:.9rem}.btns{display:flex;gap:.5rem}
 .toast{position:fixed;left:50%;bottom:calc(1rem + env(safe-area-inset-bottom));z-index:20;max-width:calc(100vw - 2rem);padding:.6rem 1rem;border-radius:999px;background:var(--fg);color:var(--bg);font-size:.9rem;font-weight:600;box-shadow:var(--shadow-md);pointer-events:none;opacity:0;transform:translate(-50%,.5rem);transition:opacity 120ms cubic-bezier(0.7,0,0.84,0),transform 120ms cubic-bezier(0.7,0,0.84,0)}.toast.on{opacity:1;transform:translate(-50%,0);transition-duration:200ms;transition-timing-function:var(--ease-out)}body:has(.dock) .toast{bottom:calc(4.75rem + env(safe-area-inset-bottom))}
@@ -99,7 +99,7 @@ form.night:has([name=sm][value=juz]:checked) :is(.m-page,.m-ayah),form.night:has
 .give>span{color:var(--mut)}h2+.demos{margin-bottom:1.5rem}
 .skip{position:absolute;left:1rem;top:-3rem;padding:.5rem .75rem;border-radius:.4rem;background:var(--fg);color:var(--bg);z-index:30}.skip:focus{top:.5rem}.tab:focus,main:focus{outline:none}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 footer{margin-top:2rem;padding-top:1rem;border-top:1px solid var(--line);font-size:.85rem;color:var(--mut)}</style>
-<body><a class="skip" href="#main">Skip to content</a><header class="top"><a class="brand" href="/">Tonight's Tarawih</a></header><main id="main">${body}</main><footer>Surah introductions, names, revelation order and sajdah ayahs: <a href="https://quran.foundation">Quran Foundation</a>. Themes, ruku' divisions and explanations (Al-Mukhtasar): <a href="https://qul.tarteel.ai">Quranic Universal Library (QUL)</a> by Tarteel.</footer>${toastHtml}`;
+<body><a class="skip" href="#main">Skip to content</a><header class="top"><a class="brand" href="/">Tonight's Tarawih</a></header><main id="main" tabindex="-1">${body}</main><footer>Surah introductions, names, revelation order and sajdah ayahs: <a href="https://quran.foundation">Quran Foundation</a>. Themes, ruku' divisions and explanations (Al-Mukhtasar): <a href="https://qul.tarteel.ai">Quranic Universal Library (QUL)</a> by Tarteel.</footer>${toastHtml}`;
   return new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": cache, ...(NOINDEX ? { "x-robots-tag": "noindex" } : {}) } });
 }
 
@@ -213,7 +213,7 @@ type Tab = [id: string, label: string, html: string];
 // Shows one tab at a time; the hash picks it (a tab id, or any element inside one). Without JS every tab stays stacked.
 const tabsJs = `(()=>{const d=document.documentElement,T=[...document.querySelectorAll(".tab")],D=[...document.querySelectorAll(".dock a")],Y={};let cur;d.classList.add("tabs");` +
   `const show=t=>{if(cur)Y[cur.id]=scrollY;cur=t;T.forEach(x=>x.classList.toggle("on",x===t));D.forEach(a=>a.getAttribute("href")==="#"+t.id?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"))};` +
-  `const go=f=>{const h=location.hash.slice(1),el=h&&document.getElementById(h),t=el&&(el.classList.contains("tab")?el:el.closest(".tab"))||T[0];show(t);if(el&&el!==t)el.scrollIntoView();else scrollTo(0,Y[t.id]||0);if(f&&el===t)t.focus({preventScroll:true})};` +
+  `const go=f=>{const h=location.hash.slice(1),el=h&&document.getElementById(h),t=el&&(el.classList.contains("tab")?el:el.closest(".tab"))||cur||T[0];show(t);if(el&&el!==t)el.scrollIntoView();else scrollTo(0,Y[t.id]||0);if(f&&el===t)t.focus({preventScroll:true})};` +
   `D.forEach(a=>a.addEventListener("click",e=>{const t=document.getElementById(a.getAttribute("href").slice(1));if(!t)return;e.preventDefault();if(t===cur){Y[t.id]=0;scrollTo(0,0);return}history.replaceState(null,"","#"+t.id);show(t);scrollTo(0,Y[t.id]||0);t.focus({preventScroll:true})}));` +
   `addEventListener("hashchange",()=>go(1));go()})()`;
 
@@ -230,7 +230,7 @@ export function nightPage(r: Range, x: Extras = {}): string {
   const intros = x.intros ?? [], collapse = intros.length > 3;
   const pr = x.profile, card = pr && hasCard(pr);
   const tabs: Tab[] = [
-    ["intro", "Intro", `<div id="top">${x.masjid ? `<p class="masjid" dir="auto">${esc(x.masjid)}${x.night ? ` · Night ${x.night}` : ""}</p>` : ""}<h1>${esc(title(r))}</h1>${overview(r)}</div>${sajdahCard(r)}
+    ["intro", "Intro", `<div id="top">${x.masjid ? `<p class="masjid"><bdi>${esc(x.masjid)}</bdi>${x.night ? ` · Night ${x.night}` : ""}</p>` : ""}<h1>${esc(title(r))}</h1>${overview(r)}</div>${sajdahCard(r)}
 ${x.note ? `<div class="imam"><b>From the imam</b><p dir="auto">${esc(x.note)}</p></div>` : ""}${intros.length ? `<h2>About tonight's surah${intros.length > 1 ? "s" : ""}</h2>${intros.map((it) => introBlock(it, collapse)).join("")}` : ""}${
       pr && !card ? `<p>${moreLink(pr)}</p>` : ""}<p><a class="btn" href="#tafsir">Read tonight's tafsir</a></p>`],
     ["tafsir", "Tafsir", `<h2 id="sections">What will be recited</h2><nav class="chips" aria-label="Sections">${chips}</nav>${groups}<p class="src">Explanations: Al-Mukhtasar (Abridged Explanation of the Quran), via QUL.</p>`],
@@ -303,9 +303,9 @@ type Cont = { label: string; fix?: { href: string; text: string } };
 function home(q: URLSearchParams, error?: string, key?: Key, cont?: Cont): string {
   const val = (k: string) => esc(q.get(k) ?? "");
   const { sm, amt } = formModes(q);
-  const ref = (p: "f" | "t", cls: string) => `<div class="ref ${cls}">
-<label><span class="hint">Surah</span><select name="${p}s" aria-label="${p === "f" ? "Start" : "Last"} surah">${surahOptions(q.get(`${p}s`) ?? "1")}</select></label>
-<label><span class="hint">Ayah</span><select name="${p}a" aria-label="${p === "f" ? "Start" : "Last"} ayah">${ayahOptions(q.get(`${p}a`), p === "t" ? "—" : undefined)}</select></label></div>`;
+  const ref = (p: "f" | "t", cls: string, w = p === "f" ? "Start" : "Last") => `<div class="ref ${cls}">
+<label><span class="hint">Surah</span><select name="${p}s" aria-label="${w} surah">${surahOptions(q.get(`${p}s`) ?? "1")}</select></label>
+<label><span class="hint">Ayah</span><select name="${p}a" aria-label="${w} ayah">${ayahOptions(q.get(`${p}a`), p === "t" ? "—" : undefined)}</select></label></div>`;
   const mode = (v: string, label: string) => `<label><input type="radio" name="sm" value="${v}"${sm === v ? " checked" : ""}>${label}</label>`;
   const juzSel = Array.from({ length: 30 }, (_, i) => `<option value="${i + 1}"${q.get("sj") === String(i + 1) ? " selected" : ""}>Juz ${i + 1}</option>`).join("");
   const rep = key ? q.get("replace") : null;

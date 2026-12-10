@@ -138,7 +138,7 @@ describe("nights attached to a masjid", () => {
     const n = await req(e, night);
     expect(n.headers.get("cache-control")).toBe("no-cache");
     const html = await n.text();
-    expect(html).toContain('<p class="masjid" dir="auto">Masjid Al-Noor · Night 1</p>');
+    expect(html).toContain('<p class="masjid"><bdi>Masjid Al-Noor</bdi> · Night 1</p>');
     expect(html).toContain('<a href="#donate">Donate</a><a href="#share">Share</a></nav>');
     expect(html.match(/id="donate"/g)).toHaveLength(1);
     expect(html).toContain("CA$12,000");
@@ -147,7 +147,7 @@ describe("nights attached to a masjid", () => {
     expect(html).toContain('rel="noopener noreferrer"');
     // a rename shows the new name on old nights
     db.sql.prepare("UPDATE masjids SET name = 'Renamed' WHERE id = ?").run(id);
-    expect(await (await req(e, night)).text()).toContain('<p class="masjid" dir="auto">Renamed · Night 1</p>');
+    expect(await (await req(e, night)).text()).toContain('<p class="masjid"><bdi>Renamed</bdi> · Night 1</p>');
     await req(e, "/go", { mid: id, k, night: "2", sm: "ayah", amt: "end", fs: "2", fa: "21", ts: "2", ta: "40" });
     const mr = await req(e, `/m/${id}`);
     expect(mr.headers.get("cache-control")).toBe("no-cache");

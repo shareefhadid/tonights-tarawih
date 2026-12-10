@@ -341,7 +341,7 @@ describe("numbered nights: fix, replace, remove", () => {
     const list = await (await req(e, edit)).text();
     expect(list).toContain("Your nights");
     expect(list).toContain(`name="nid" value="${nid}"`);
-    expect(list).toContain('<button type="submit" class="btn-2 btn-danger btn-sm">Remove</button>');
+    expect(list).toContain('<button type="submit" class="btn-2 btn-danger btn-sm" aria-label="Remove Night 1">Remove</button>');
     expect(list).toContain('data-label="Night 1"');
     expect(list).toContain('<dialog id="rmdlg"');
     expect(list).not.toContain("<summary>Remove");

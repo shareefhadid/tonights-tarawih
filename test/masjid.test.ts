@@ -37,6 +37,8 @@ const req = (e: Env, path: string, body?: Record<string, string>) =>
 const externals = (html: string) =>
   [...html.replace(/<footer>.*<\/footer>/s, "").matchAll(/href="(https?:[^"]+)"/g)].map((m) => m[1]).filter((h) => !h.startsWith("https://x.test"));
 
+/** Where a post landed: a masjid post returns to the private page with ?posted=<night id>. */
+const nightOf = (r: Response) => { const u = new URL(r.headers.get("location")!); return u.searchParams.has("posted") ? `/t/${u.searchParams.get("posted")}` : u.pathname; };
 const profile = { name: "Masjid Al-Noor", donate: "https://give.example.org/noor", goal: "50,000", raised: "12000", currency: "CAD" };
 async function create(e: Env, body: Record<string, string> = profile) {
   const r = await req(e, "/m", body);
@@ -134,7 +136,7 @@ describe("nights attached to a masjid", () => {
     const { id, k } = await create(e);
     const r = await req(e, "/go", { mid: id, k, night: "1", sm: "ayah", amt: "end", fs: "2", fa: "1", ts: "2", ta: "20", m: "ignored" });
     expect(r.status).toBe(303);
-    const night = new URL(r.headers.get("location")!).pathname;
+    const night = nightOf(r);
     const n = await req(e, night);
     expect(n.headers.get("cache-control")).toBe("no-cache");
     const html = await n.text();
@@ -249,7 +251,7 @@ describe("previews and noindex", () => {
 describe("numbered nights: fix, replace, remove", () => {
   const post = (e: Env, id: string, k: string, night: string, fa: string, ta: string, extra: Record<string, string> = {}) =>
     req(e, "/go", { mid: id, k, night, sm: "ayah", amt: "end", fs: "2", fa, ts: "2", ta, ...extra });
-  const loc = (r: Response) => new URL(r.headers.get("location")!).pathname;
+  const loc = nightOf;
   const count = (db: ReturnType<typeof sqliteDb>, id: string) => (db.sql.prepare("SELECT COUNT(*) AS c FROM nights WHERE masjid_id = ?").get(id) as { c: number }).c;
   const setup = async () => {
     vi.stubGlobal("fetch", vi.fn(async (u: string) => ok(String(u))));
@@ -418,5 +420,55 @@ describe("migration 0003 backfill", () => {
     expect(db.sql.prepare("SELECT id, night FROM nights ORDER BY id").all()).toEqual([
       { id: "aaaaaa", night: 2 }, { id: "bbbbbb", night: 3 }, { id: "cccccc", night: 1 }, { id: "dddddd", night: 1 }, { id: "eeeeee", night: null },
     ]);
+  });
+});
+
+describe("after posting: back to the private page, posted dialog, share card", () => {
+  it("a masjid post returns to the private page with a Night N is posted dialog; Preview and Share", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (u: string) => ok(String(u))));
+    const e = mkEnv(sqliteDb());
+    const { id, k, edit } = await create(e);
+    const r = await req(e, "/go", { mid: id, k, night: "3", sm: "ayah", amt: "end", fs: "2", fa: "1", ts: "2", ta: "20" });
+    expect(r.status).toBe(303);
+    expect(r.headers.get("referrer-policy")).toBe("no-referrer");
+    const u = new URL(r.headers.get("location")!);
+    expect(u.pathname).toBe(edit);
+    const nid = u.searchParams.get("posted")!;
+    const h = await (await req(e, u.pathname + u.search)).text();
+    expect(h).toContain('<h3 id="pdt">Night 3 is posted</h3>');
+    expect(h).toContain(`<a class="btn btn-2" href="/t/${nid}" target="_blank" rel="noopener">Preview</a>`);
+    expect(h).toMatch(new RegExp(`<button type="button" class="" data-share data-id="${nid}" data-n="3" data-text="Masjid Al-Noor · Night 3: Al-Baqarah 1–20\\.`));
+    expect(h).toContain('aria-label="Share Night 3"');
+    expect(h).toContain(`aria-label="View Night 3"`);
+    // a fix says updated; without ?posted there's no dialog
+    const fix = await req(e, "/go", { mid: id, k, night: "3", replace: "3", sm: "ayah", amt: "end", fs: "2", fa: "1", ts: "2", ta: "25" });
+    const fu = new URL(fix.headers.get("location")!);
+    expect(fu.searchParams.get("posted")).toBe(nid);
+    expect(await (await req(e, fu.pathname + fu.search)).text()).toContain("Night 3 is updated");
+    expect(await (await req(e, edit)).text()).not.toContain('id="postdlg"');
+    expect(await (await req(e, `${edit}?posted=zzzzzz`)).text()).not.toContain('id="postdlg"');
+  });
+
+  it("the share card is an SVG with the masjid, night, range and a QR for the night's link", async () => {
+    const db = sqliteDb(), e = mkEnv(db);
+    const { id, k } = await create(e);
+    const nid = new URL((await req(e, "/go", { mid: id, k, night: "2", sm: "ayah", amt: "end", fs: "2", fa: "142", ts: "2", ta: "252" })).headers.get("location")!).searchParams.get("posted");
+    const c = await req(e, `/t/${nid}/card.svg`);
+    expect(c.status).toBe(200);
+    expect(c.headers.get("content-type")).toBe("image/svg+xml");
+    const svg = await c.text();
+    expect(svg).toContain(">Masjid Al-Noor</text>");
+    expect(svg).toContain(">Night 2 · Al-Baqarah 142–252</text>");
+    expect(svg).toContain('<svg x="330" y="500" width="420" height="420" viewBox=');
+    expect((await req(e, "/t/zzzzzz/card.svg")).status).toBe(404);
+    db.sql.prepare("UPDATE masjids SET name = ? WHERE id = ?").run('A <b>&"', id);
+    expect(await (await req(e, `/t/${nid}/card.svg`)).text()).toContain(">A &lt;b&gt;&amp;&quot;</text>");
+  });
+
+  it("a plain night still goes straight to its page", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (u: string) => ok(String(u))));
+    const e = mkEnv(sqliteDb());
+    const r = await req(e, "/go", { fs: "1", fa: "1", ts: "1", ta: "7" });
+    expect(new URL(r.headers.get("location")!).pathname).toMatch(/^\/t\/[a-z0-9]{6}$/);
   });
 });

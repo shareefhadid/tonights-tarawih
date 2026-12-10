@@ -91,7 +91,7 @@ form textarea{resize:none;field-sizing:content;min-height:4.5rem;max-height:16re
 :is(button,.btn):not(:disabled):active{background:color-mix(in oklab,var(--ink) var(--state-press),var(--fill))}
 @media (prefers-reduced-motion:no-preference){:is(button,.btn):not(:disabled):active{transform:scale(.97)}}
 :is(button,.btn).btn-sm{padding:.35rem .75rem;font-size:.875rem}:is(button,.btn).btn-danger{--fill:#b3261e;--ink:#fff}:is(button,.btn).btn-2.btn-danger{--fill:transparent;--ink:#b3261e}@media (prefers-color-scheme:dark){:is(button,.btn).btn-danger{--fill:#f2b8b5;--ink:#3b0907}:is(button,.btn).btn-2.btn-danger{--fill:transparent;--ink:#f2b8b5}}@media (prefers-reduced-motion:reduce){.toast{transform:translate(-50%,0)}}
-.priv{border:2px dashed var(--line);border-radius:.6rem;padding:.75rem 1rem}.priv code{word-break:break-all;font-size:.85rem}.nights{display:grid;gap:.5rem}.demo+.nights{margin-top:.75rem}.mynights{list-style:none;padding:0;margin:0 0 1rem}.mynights li{display:flex;flex-wrap:wrap;gap:.25rem 1rem;align-items:center;justify-content:space-between;padding:.6rem 0;border-bottom:1px solid var(--line)}.mynights .acts{display:flex;gap:.5rem;align-items:center}.mynights form{margin:0}dialog{border:0;border-radius:.75rem;padding:1.25rem;width:min(24rem,calc(100vw - 2rem));background:var(--bg);color:var(--fg);box-shadow:var(--shadow-md)}dialog::backdrop{background:hsl(0 0% 0%/.45)}dialog h3{margin:0 0 .4rem}dialog p{margin:0 0 1.1rem;color:var(--mut)}dialog .btns{justify-content:flex-end}@media (prefers-color-scheme:dark){dialog{background:var(--card);border:1px solid var(--line)}}dialog[open]{animation:dlg-in var(--dur) var(--ease-out)}@keyframes dlg-in{from{opacity:0;transform:translateY(.5rem) scale(.98)}}@media (prefers-reduced-motion:reduce){dialog[open]{animation:none}}
+.priv{border:2px dashed var(--line);border-radius:.6rem;padding:.75rem 1rem}.priv code{word-break:break-all;font-size:.85rem}.nights{display:grid;gap:.5rem}.demo+.nights{margin-top:.75rem}.mynights{list-style:none;padding:0;margin:0 0 1rem}.mynights li{display:flex;flex-wrap:wrap;gap:.25rem 1rem;align-items:center;justify-content:space-between;padding:.6rem 0;border-bottom:1px solid var(--line)}.mynights .acts{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}.mynights form{margin:0}dialog{border:0;border-radius:.75rem;padding:1.25rem;width:min(24rem,calc(100vw - 2rem));background:var(--bg);color:var(--fg);box-shadow:var(--shadow-md)}dialog::backdrop{background:hsl(0 0% 0%/.45)}dialog h3{margin:0 0 .4rem}dialog p{margin:0 0 1.1rem;color:var(--mut)}dialog .btns{justify-content:flex-end}@media (prefers-color-scheme:dark){dialog{background:var(--card);border:1px solid var(--line)}}dialog[open]{animation:dlg-in var(--dur) var(--ease-out)}@keyframes dlg-in{from{opacity:0;transform:translateY(.5rem) scale(.98)}}@media (prefers-reduced-motion:reduce){dialog[open]{animation:none}}
 .sajdah{background:var(--card);border-left:3px solid var(--fg);border-radius:.5rem;padding:.75rem 1rem;margin:1rem 0}.sajdah b{display:block}.sajdah p{margin:.3rem 0 0}.badge{display:inline-block;font-size:.75rem;font-weight:600;padding:.05rem .5rem;border:1px solid var(--fg);border-radius:999px;white-space:nowrap;vertical-align:.1em}.rev{margin:-.1rem 0 .25rem;font-size:.85rem;color:var(--mut)}
 .hero h1{font-size:clamp(1.6rem,1.2rem + 2vw,2.1rem);line-height:1.15;letter-spacing:-.015em;margin:.75rem 0 .5rem}.hero p{margin:0 0 1.25rem;font-size:1.05rem;color:var(--mut)}
 form.night{background:var(--card);padding:1.1rem;border-radius:.75rem;box-shadow:var(--shadow-md)}form.night button{width:100%}form.night details fieldset{margin-top:.75rem}
@@ -123,6 +123,26 @@ function qrSvg(url: string): string {
 const shareBlock = (url: string, heading = "Share tonight's link") =>
   `<h2>${heading}</h2><div class="share"><div class="qr">${qrSvg(url)}</div><a class="link" href="${esc(url)}">${esc(url)}</a><div class="btns"><button type="button" class="btn-2" id="copy" hidden>Copy link</button><button type="button" class="btn-2" id="native" hidden>Share…</button></div></div>` +
   `<script>${copyJs("copy", ".share .link")}(()=>{const n=document.getElementById("native"),u=document.querySelector(".share .link").href;if(navigator.share){n.hidden=false;n.onclick=()=>navigator.share({title:document.title,url:u}).catch(()=>{})}})()</script>`;
+/** The share image: a WhatsApp-style QR card (1080x1350) with the masjid, the night and a line of context. */
+export function cardSvg(url: string, top: string, sub: string): string {
+  const fit = (t: string, size: number, room: number) => Math.max(24, Math.min(size, Math.floor((room / [...t].length) * 1.9)));
+  const font = `font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif" text-anchor="middle"`;
+  const qr = qrSvg(url).replace('<svg xmlns="http://www.w3.org/2000/svg" ', '<svg x="330" y="500" width="420" height="420" ');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350"><rect width="1080" height="1350" fill="#2f5d4c"/>` +
+    `<rect x="90" y="290" width="900" height="740" rx="40" fill="#fff"/>` +
+    `<text x="540" y="390" ${font} font-size="${fit(top, 52, 820)}" font-weight="700" fill="#1b1b1b">${esc(top)}</text>` +
+    `<text x="540" y="455" ${font} font-size="${fit(sub, 36, 820)}" fill="#5f5f5f">${esc(sub)}</text>${qr}` +
+    `<text x="540" y="985" ${font} font-size="28" fill="#5f5f5f">Tonight's Tarawih</text>` +
+    `<text x="540" y="1110" ${font} font-size="34" fill="#fff">Scan to read what's recited tonight</text>` +
+    `<text x="540" y="1160" ${font} font-size="34" fill="#fff">and what it means</text></svg>`;
+}
+/** Share buttons ([data-share], hidden until JS): the QR card as a PNG through the share sheet, else download it and copy the link. Cards are prepared on load so the share call keeps the tap's user activation. */
+const shareJs = `(()=>{const ready={};const card=async id=>{const s=await(await fetch("/t/"+id+"/card.svg")).text(),i=new Image();i.src=URL.createObjectURL(new Blob([s],{type:"image/svg+xml"}));await i.decode();const c=document.createElement("canvas");c.width=1080;c.height=1350;c.getContext("2d").drawImage(i,0,0);return new Promise(r=>c.toBlob(r,"image/png"))};` +
+  `const bs=[...document.querySelectorAll("[data-share]")];bs.forEach(b=>{const id=b.dataset.id;ready[id]??=card(id).catch(()=>null);b.hidden=false;b.onclick=async()=>{const u=location.origin+"/t/"+id,t=b.dataset.text,blob=await ready[id];` +
+  `const f=blob&&new File([blob],"tarawih-"+b.dataset.n+".png",{type:"image/png"});try{if(f&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:t+" "+u});return}if(navigator.share&&!f){await navigator.share({text:t,url:u});return}}catch(e){if(e.name==="AbortError")return}` +
+  `if(f){const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;a.click()}try{await navigator.clipboard.writeText(t+" "+u);toast(f?"QR image saved and link copied":"Link copied")}catch{toast(f?"QR image saved":"Open the night to copy its link")}}})})()`;
+const shareBtn = (n: { id: string; night: number | null; r: Range }, masjid: string, cls = "btn-2 btn-sm") =>
+  `<button type="button" class="${cls}" data-share data-id="${n.id}" data-n="${n.night ?? ""}" data-text="${esc(`${masjid} · ${n.night ? `Night ${n.night}: ` : ""}${rangeText(n.r)}. A short guide to what's recited tonight:`)}" aria-label="Share ${n.night ? `Night ${n.night}` : esc(rangeText(n.r))}" hidden>Share</button>`;
 /** Shared toast: one live region per page, rendered empty so screen readers announce changes. Call toast("message"). */
 const toastHtml = `<div class="toast" role="status"></div><script>let toastT;function toast(m){const t=document.querySelector(".toast");t.textContent=m;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>{t.classList.remove("on");toastT=setTimeout(()=>t.textContent="",200)},2500)}</script>`;
 /** Shows a hidden copy button that copies an element's link or text, selecting it when the clipboard is unavailable. */
@@ -486,23 +506,30 @@ function continuation(ns: MNight[]): { q: URLSearchParams; cont?: Cont } {
 const REMOVED = (v: string) => (v === "" ? "That night was already removed." : v === "x" ? "Removed that night." : `Removed Night ${v}.`);
 /** Each Remove posts on its own; with JS a shared dialog confirms first (Cancel has focus, Escape closes). */
 const removeJs = `(()=>{const d=document.getElementById("rmdlg");if(!d||!d.showModal)return;let f;document.querySelectorAll("form.rm").forEach(x=>x.addEventListener("submit",e=>{if(x.dataset.ok)return;e.preventDefault();f=x;d.querySelector("h3").textContent="Remove "+x.dataset.label+"?";d.showModal()}));d.querySelector(".no").onclick=()=>d.close();d.querySelector(".yes").onclick=()=>{f.dataset.ok=1;d.close();f.requestSubmit()}})()`;
-const yourNights = (ns: MNight[], self: string) => !ns.length ? "" : `<h2 id="nights">Your nights</h2><ul class="mynights">${ns.map((n) => `<li><a href="/t/${n.id}">${esc(nightLabel(n))}</a><span class="acts">${
-  n.night ? `<a class="btn btn-2 btn-sm" href="?night=${n.night}#post" aria-label="Change Night ${n.night}">Change</a>` : ""}<form class="rm" method="post" action="${esc(self)}/remove" data-label="${n.night ? `Night ${n.night}` : "this night"}"><input type="hidden" name="nid" value="${n.id}"><button type="submit" class="btn-2 btn-danger btn-sm" aria-label="Remove ${n.night ? `Night ${n.night}` : esc(rangeText(n.r))}">Remove</button></form></span></li>`).join("")}</ul>
+const yourNights = (ns: MNight[], self: string, masjid: string) => !ns.length ? "" : `<h2 id="nights">Your nights</h2><ul class="mynights">${ns.map((n) => { const l = n.night ? `Night ${n.night}` : esc(rangeText(n.r)); return `<li><span class="nl">${esc(nightLabel(n))}</span><span class="acts">${shareBtn(n, masjid)}<a class="btn btn-2 btn-sm" href="/t/${n.id}" target="_blank" rel="noopener" aria-label="View ${l}">View</a>${
+  n.night ? `<a class="btn btn-2 btn-sm" href="?night=${n.night}#post" aria-label="Change Night ${n.night}">Change</a>` : ""}<form class="rm" method="post" action="${esc(self)}/remove" data-label="${n.night ? `Night ${n.night}` : "this night"}"><input type="hidden" name="nid" value="${n.id}"><button type="submit" class="btn-2 btn-danger btn-sm" aria-label="Remove ${l}">Remove</button></form></span></li>`; }).join("")}</ul>
 <dialog id="rmdlg" aria-labelledby="rmt"><h3 id="rmt">Remove this night?</h3><p>Its link will stop working for anyone who has it. This can't be undone.</p><div class="btns"><button type="button" class="btn-2 no" autofocus>Cancel</button><button type="button" class="btn-danger yes">Remove</button></div></dialog><script>${removeJs}</script>`;
 
+const postedUrl = (env: Env, mid: string, k: string, id: string, updated: boolean) => `${env.PUBLIC_ORIGIN}/m/${mid}/edit/${k}?posted=${id}${updated ? "&updated=1" : ""}#nights`;
+/** Opens on arrival after posting: the next step is sharing, so Share is the primary action. Drops ?posted so a reload doesn't reopen it. */
+const postedDialog = (n: MNight, msg: string, masjid: string) =>
+  `<dialog id="postdlg" aria-labelledby="pdt"><h3 id="pdt">${esc(msg.replace(/\.$/, ""))}</h3><p>${esc(rangeText(n.r))}. Share it with your congregation, or preview what they'll see.</p><div class="btns"><a class="btn btn-2" href="/t/${n.id}" target="_blank" rel="noopener">Preview</a>${shareBtn(n, masjid, "")}<button type="button" class="btn-2 no">Done</button></div></dialog>` +
+  `<script>(()=>{const d=document.getElementById("postdlg");history.replaceState(null,"",location.pathname+"#nights");if(!d.showModal)return;d.querySelector(".no").onclick=()=>d.close();d.showModal()})()</script>`;
 /** On a failed save the details form comes first, refilled with what was typed. */
-async function editPage(env: Env, p: Profile, k: string, saved?: string, failed?: { error: string; q: URLSearchParams }, change?: string | null): Promise<Response> {
+async function editPage(env: Env, p: Profile, k: string, saved?: string, failed?: { error: string; q: URLSearchParams }, change?: string | null, posted?: { id: string; updated: boolean }): Promise<Response> {
   let ns: MNight[] = [];
   try { ns = await listNights(env, p.id); } catch (e) { console.error("D1 read failed", e); }
   const editing = change ? ns.find((n) => n.night !== null && String(n.night) === change) : undefined;
   const c = editing ? { q: changeQuery(editing), cont: undefined } : continuation(ns);
+  const done = posted && ns.find((n) => n.id === posted.id);
+  if (done) saved = `${done.night ? `Night ${done.night}` : "Your night"} is ${posted!.updated ? "updated" : "posted"}.`;
   const self = `/m/${p.id}/edit/${k}`, pub = `${env.PUBLIC_ORIGIN}/m/${p.id}`;
   const details = `<h2 id="profile">Masjid details</h2>${profileForm(self, failed?.q ?? profileQuery(p), "Save details", failed?.error)}`;
   const body = `<h1>${esc(p.name)}</h1>${saved ? `<p role="status"><b>${esc(saved)}</b></p>` : ""}
 <div class="priv"><b>This is your private link.</b> Bookmark it: it's how you post nights and update your goal. Anyone with it can edit your masjid page, so share the public link below instead.<p><code id="plink">${esc(env.PUBLIC_ORIGIN + self)}</code></p><button type="button" class="btn-2" id="pcopy" hidden>Copy private link</button></div><script>${copyJs("pcopy", "#plink")}</script>
-${failed ? details : ""}${yourNights(ns, self)}${home(c.q, undefined, { mid: p.id, k }, c.cont)}${failed ? "" : details}
+${done ? postedDialog(done, saved!, p.name) : ""}${failed ? details : ""}${yourNights(ns, self, p.name)}${home(c.q, undefined, { mid: p.id, k }, c.cont)}${failed ? "" : details}
 ${hasCard(p) ? `<h2>How attendees see it</h2>${donateCard(p, { heading: false })}` : ""}
-${shareBlock(pub, "Share your masjid page")}`;
+${shareBlock(pub, "Share your masjid page")}<script>${shareJs}</script>`;
   return priv(page(`Edit · ${p.name}`, body, failed ? 400 : 200));
 }
 
@@ -530,7 +557,8 @@ async function masjidRoutes(req: Request, env: Env, u: URL): Promise<Response> {
       const p = await checkKey(env, e[1], e[2]);
       if (!p) return priv(notFound("This masjid link isn't valid"));
       const sp = u.searchParams;
-      if (!post) return editPage(env, p, e[2], sp.has("new") ? "Your masjid page is ready." : sp.has("saved") ? "Saved." : sp.has("removed") ? REMOVED(sp.get("removed")!) : undefined, undefined, sp.get("night"));
+      if (!post) return editPage(env, p, e[2], sp.has("new") ? "Your masjid page is ready." : sp.has("saved") ? "Saved." : sp.has("removed") ? REMOVED(sp.get("removed")!) : undefined, undefined, sp.get("night"),
+        sp.get("posted") ? { id: sp.get("posted")!, updated: sp.has("updated") } : undefined);
       const q = await form(), m = validateMasjid(q);
       if (typeof m === "string") return editPage(env, p, e[2], undefined, { error: m, q });
       await env.DB.prepare("UPDATE masjids SET name = ?, donate_url = ?, goal = ?, raised = ?, currency = ? WHERE id = ?")
@@ -561,6 +589,16 @@ export default {
       const v = validate(u.searchParams);
       if (typeof v === "string") return page("Not a valid night", `<h1>Not a valid night</h1><p>${esc(v)}</p><p><a href="/">Back</a></p>`, 400);
       return renderNight(env, v, canonicalUrl(env.PUBLIC_ORIGIN, v), await loadIntros(env, v.r));
+    }
+    const cd = /^\/t\/([^/]+)\/card\.svg$/.exec(u.pathname);
+    if (cd && ID_RE.test(cd[1])) {
+      const n = await env.DB.prepare("SELECT n.from_ref, n.to_ref, n.night, n.masjid, m.name AS m_name FROM nights n LEFT JOIN masjids m ON m.id = n.masjid_id WHERE n.id = ?")
+        .bind(cd[1]).first<Record<string, string | number | null>>().catch(() => null);
+      const r = n && makeRange(parseRef(String(n.from_ref)), parseRef(String(n.to_ref)));
+      if (!r || typeof r === "string") return notFound("No night at this link");
+      const who = String(n!.m_name ?? n!.masjid ?? "") || "Tonight's Tarawih";
+      return new Response(cardSvg(`${env.PUBLIC_ORIGIN}/t/${cd[1]}`, who, (n!.night ? `Night ${n!.night} · ` : "") + rangeText(r)),
+        { headers: { "content-type": "image/svg+xml", "cache-control": "no-cache", "x-robots-tag": "noindex" } });
     }
     const t = /^\/t\/([^/]+)$/.exec(u.pathname);
     if (t) {
@@ -622,7 +660,7 @@ export default {
         if (rep && rep !== String(n)) return form(`To change a night's number, remove Night ${rep} and post Night ${n}.`, 400);
         const ex = ns.find((x) => x.night === n);
         if (ex && ref(ex.r.from) === ref(v.r.from) && ref(ex.r.to) === ref(v.r.to) && ex.note === v.note && ex.questions === (v.questions ?? []).join("\n"))
-          return new Response(null, { status: 303, headers: { location: `${env.PUBLIC_ORIGIN}/t/${ex.id}` } }); // a double tap: it's already posted
+          return new Response(null, { status: 303, headers: { location: postedUrl(env, prof.id, key!.k, ex.id, !!ex && !!rep) } }); // a double tap: it's already posted
         if (ex && rep !== String(n) && q.get("confirm") !== String(n)) {
           q.set("confirm", String(n));
           return form(`Night ${n} is already posted (${rangeText(ex.r)}). Post again to replace it, or change the number.`, 409);
@@ -632,7 +670,9 @@ export default {
       }
       if (post) {
         try {
-          return new Response(null, { status: 303, headers: { location: `${env.PUBLIC_ORIGIN}/t/${await saveNight(env, v)}` } });
+          const id = await saveNight(env, v);
+          // A masjid night goes back to the private page, which confirms it and offers Preview and Share.
+          return priv(new Response(null, { status: 303, headers: { location: prof ? postedUrl(env, prof.id, key!.k, id, !!q.get("replace") || !!q.get("confirm")) : `${env.PUBLIC_ORIGIN}/t/${id}` } }));
         } catch (e) {
           console.error("D1 write failed", e);
           // Fall back to the stateless link only when it carries everything the imam typed.

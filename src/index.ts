@@ -291,11 +291,10 @@ export function validate(q: URLSearchParams, o: { stored?: boolean } = {}): Nigh
   if ([...masjid].length > LIMITS.name) return `Masjid name is over ${LIMITS.name} characters.`;
   const noteMax = o.stored ? LIMITS.longNote : LIMITS.note;
   if ([...note].length > noteMax) return `The note is over ${noteMax} characters.`;
-  if (o.stored) {
-    return { r, masjid, note };
+  if (!o.stored) { // a stateless link carries everything in the URL, so it must fit the QR
+    const over = new TextEncoder().encode(canonicalPath({ r, masjid, note })).length - LIMITS.path;
+    if (over > 0) return `The link is ${over} bytes too long for a scannable QR code. Shorten the name or note (Arabic letters take more space).`;
   }
-  const over = new TextEncoder().encode(canonicalPath({ r, masjid, note })).length - LIMITS.path;
-  if (over > 0) return `The link is ${over} bytes too long for a scannable QR code. Shorten the name or note (Arabic letters take more space).`;
   return { r, masjid, note };
 }
 

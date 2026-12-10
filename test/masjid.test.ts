@@ -141,12 +141,12 @@ describe("nights attached to a masjid", () => {
     expect(n.headers.get("cache-control")).toBe("no-cache");
     const html = await n.text();
     expect(html).toContain('<p class="masjid"><bdi>Masjid Al-Noor</bdi> · Night 1</p>');
-    expect(html).toMatch(/<a href="#tafsir">Tafsir<\/a><button type="button" class="" data-share[^>]*>Share<\/button><button type="button" data-sheet="donate" hidden>Donate<\/button><\/nav><dialog id="share" class="sheet"[^]*<dialog id="donate" class="sheet"/);
-    expect(html).toMatch(/<noscript>[^]*Donate at give\.example\.org[^]*<\/noscript>/);
+    expect(html).toMatch(/<a href="#tafsir">Tafsir<\/a><a href="#donate">Donate<\/a><\/nav><button type="button" class="sharec" data-share[^>]*><svg/);
+    expect(html).toMatch(/<section class="tab" id="donate"[^>]*><h2>Support Masjid Al-Noor<\/h2>/);
     expect(html.match(/id="donate"/g)).toHaveLength(1);
     expect(html).toContain("CA$12,000");
     expect(html).toContain(`href="/m/${id}"`);
-    expect([...new Set(externals(html))]).toEqual(["https://give.example.org/noor"]); // sheet + noscript copy
+    expect(externals(html)).toEqual(["https://give.example.org/noor"]);
     expect(html).toContain('rel="noopener noreferrer"');
     // a rename shows the new name on old nights
     db.sql.prepare("UPDATE masjids SET name = 'Renamed' WHERE id = ?").run(id);

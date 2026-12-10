@@ -239,8 +239,8 @@ describe("night page layout", () => {
     expect(html).toContain("Tonight ends 2% of the way through the Quran.");
     const chips = html.match(/<a href="#s(\d+)">/g)!.map((a) => a.match(/\d+/)![0]);
     for (const c of chips) expect(html).toContain(`<section id="s${c}">`);
-    expect(html).toMatch(/<nav class="dock"[^>]*><a href="#intro">Intro<\/a><a href="#tafsir">Tafsir<\/a><button type="button" data-sheet="share" hidden>Share<\/button><\/nav>/);
-    expect(html).toContain('</nav><dialog id="share" class="sheet"');
+    expect(html).toMatch(/<nav class="dock"[^>]*><a href="#intro">Intro<\/a><a href="#tafsir">Tafsir<\/a><\/nav><button type="button" class="sharec" data-sheet="share" aria-label="Share" hidden><svg/);
+    expect(html).toContain('</svg></button></div><dialog id="share" class="sheet"');
     expect(html.match(/id="share"/g)).toHaveLength(1);
     expect(html.match(/About Al-Baqarah/g)).toHaveLength(1);
   });
@@ -263,7 +263,7 @@ describe("overview edges", () => {
     const h = nightPage(R("1:1", "1:7"), { questions: ["q"] });
     expect(h).not.toContain('href="#reflect"');
     expect(h.match(/id="reflect"/g)).toHaveLength(1);
-    expect(h).toMatch(/<section class="tab" id="tafsir"[^]*id="reflect"[^]*<\/section><nav class="dock"/);
+    expect(h).toMatch(/<section class="tab" id="tafsir"[^]*id="reflect"[^]*<\/section><div class="dockbar"/);
   });
 });
 

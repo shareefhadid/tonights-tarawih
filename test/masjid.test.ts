@@ -138,7 +138,7 @@ describe("nights attached to a masjid", () => {
     const n = await req(e, night);
     expect(n.headers.get("cache-control")).toBe("no-cache");
     const html = await n.text();
-    expect(html).toContain('<p class="masjid">Masjid Al-Noor · Night 1</p>');
+    expect(html).toContain('<p class="masjid"><bdi>Masjid Al-Noor</bdi> · Night 1</p>');
     expect(html).toContain('<a href="#donate">Donate</a><a href="#share">Share</a></nav>');
     expect(html.match(/id="donate"/g)).toHaveLength(1);
     expect(html).toContain("CA$12,000");
@@ -147,7 +147,7 @@ describe("nights attached to a masjid", () => {
     expect(html).toContain('rel="noopener noreferrer"');
     // a rename shows the new name on old nights
     db.sql.prepare("UPDATE masjids SET name = 'Renamed' WHERE id = ?").run(id);
-    expect(await (await req(e, night)).text()).toContain('<p class="masjid">Renamed · Night 1</p>');
+    expect(await (await req(e, night)).text()).toContain('<p class="masjid"><bdi>Renamed</bdi> · Night 1</p>');
     await req(e, "/go", { mid: id, k, night: "2", sm: "ayah", amt: "end", fs: "2", fa: "21", ts: "2", ta: "40" });
     const mr = await req(e, `/m/${id}`);
     expect(mr.headers.get("cache-control")).toBe("no-cache");
@@ -371,7 +371,7 @@ describe("numbered nights: fix, replace, remove", () => {
     await req(e, "/go", { mid: id, k, night: "2", sm: "ayah", amt: "end", fs: "2", fa: "256", ts: "3", ta: "10" });
     const one = await (await req(e, `${edit}?night=1`)).text();
     expect(one).toContain('<option value="">—</option>'); // end left blank = just this ayah
-    expect(one).not.toMatch(/name="ta"><option value="">—<\/option>[^<]*(<option>[^<]*<\/option>)*<option selected>/);
+    expect(one).not.toMatch(/name="ta" aria-label="Last ayah"><option value="">—<\/option>[^<]*(<option>[^<]*<\/option>)*<option selected>/);
     const resubmit = await req(e, "/go", { mid: id, k, night: "1", replace: "1", sm: "ayah", amt: "end", fs: "2", fa: "255", ts: "2", ta: "" });
     expect(resubmit.status).toBe(303);
     const two = await (await req(e, `${edit}?night=2`)).text();

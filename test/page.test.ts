@@ -228,7 +228,7 @@ describe("night page layout", () => {
   const r = makeRange(parseRef("1:1"), parseRef("2:141")) as Exclude<ReturnType<typeof makeRange>, string>;
   const html = nightPage(r, { intros: [{ s: 2, paras: ["Themes and purpose:", "INTRO2 ".repeat(20)], source: "Ibn Ashur" }], url: "https://x.test/n?from=1:1&to=2:141" });
   it("tabs in order, intros in Intro (expanded for few surahs), each id once", () => {
-    const ids = [...html.matchAll(/<section class="tab" id="(\w+)">/g)].map((m) => m[1]);
+    const ids = [...html.matchAll(/<section class="tab" id="(\w+)"/g)].map((m) => m[1]);
     expect(ids).toEqual(["intro", "tafsir", "share"]);
     expect(html.indexOf("<h3>About Al-Baqarah")).toBeLessThan(html.indexOf('id="tafsir"'));
     for (const id of ["intro", "tafsir", "share", "sections", "top"]) expect(html.match(new RegExp(`id="${id}"`, "g"))).toHaveLength(1);
@@ -314,7 +314,7 @@ describe("shortlinks", () => {
     expect(html).toContain(arabicName);
     expect(html).toContain("1 ayah");
     expect(html).toContain("Questions to reflect on");
-    expect(html).toContain("<li>Second?</li>");
+    expect(html).toContain('<li dir="auto">Second?</li>');
     expect(html).toContain(`class="link" href="${loc}"`);
     expect(html).toContain('<meta property="og:image" content="https://x.test/og.jpg">');
     expect(html).toMatch(/<meta property="og:description" content="1 ayah · Juz \d+[^"]*">/);
@@ -351,9 +351,9 @@ describe("shortlinks", () => {
 describe("form selects", () => {
   it("lists ayahs for the chosen surah and offers Just this ayah for the end", async () => {
     const html = await (await worker.fetch(new Request("https://x.test/"), env)).text();
-    expect(html).toMatch(/<select name="fa">(<option>\d+<\/option>){286}<\/select>/);
+    expect(html).toMatch(/<select name="fa" aria-label="Start ayah">(<option>\d+<\/option>){286}<\/select>/);
     expect(html).toContain('const C=[7,286,200,');
-    expect(html).toContain('<select name="ta"><option value="">—</option>');
+    expect(html).toContain('<select name="ta" aria-label="Last ayah"><option value="">—</option>');
     expect(html).toContain('method="post"');
   });
 });

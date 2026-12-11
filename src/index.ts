@@ -1,4 +1,4 @@
-import { AMOUNTS, formModes, juzOf, makeRange, TOTAL, parseRef, resolveForm, type Range } from "./range";
+import { AMOUNTS, formModes, juzOf, makeRange, PAGES, pageOf, TOTAL, parseRef, resolveForm, type Range } from "./range";
 import { buildTimeline, type Group, type Span } from "./timeline";
 import { getSurahIntro, type QfEnv } from "./qf";
 import mukhtasar from "../data/mukhtasar.json";
@@ -59,7 +59,7 @@ dialog.sheet .sh{display:flex;align-items:center;justify-content:space-between;g
 .dockbar{position:fixed;left:50%;bottom:calc(.75rem + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:.5rem;z-index:10}.dock{display:flex;gap:.25rem;padding:.3rem;border-radius:999px;background:color-mix(in oklab,var(--bg) 62%,transparent);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);border:1px solid color-mix(in oklab,var(--fg) 12%,transparent);box-shadow:inset 0 1px 0 color-mix(in oklab,white 35%,transparent),var(--shadow-md)}button.sharec{flex:none;width:2.75rem;height:2.75rem;padding:0;border-radius:50%;--fill:color-mix(in oklab,var(--bg) 62%,transparent);--ink:var(--fg);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);border:1px solid color-mix(in oklab,var(--fg) 12%,transparent);box-shadow:inset 0 1px 0 color-mix(in oklab,white 35%,transparent),var(--shadow-md);-webkit-tap-highlight-color:transparent}button.sharec:active{transform:scale(.96)}@media (hover:hover){button.sharec:hover{--fill:color-mix(in oklab,var(--bg) 62%,var(--fg) 8%)}}
 .dock :is(a,button){-webkit-tap-highlight-color:transparent;font:inherit;font-size:.85rem;font-weight:600;line-height:1.25;padding:.5rem .9rem;border:0;border-radius:999px;--fill:transparent;--ink:var(--fg);background:var(--fill);color:var(--ink);text-decoration:none;white-space:nowrap;transition:background-color var(--dur) var(--ease-fade)}.dock :is(a,button):active{background:color-mix(in oklab,var(--fg) 10%,transparent);transform:none}.dock a[aria-current]{background:color-mix(in oklab,var(--fg) 12%,transparent)}@media (prefers-color-scheme:dark){.dock a[aria-current]{background:color-mix(in oklab,var(--fg) 18%,transparent)}}
 @media (max-width:22rem){.dock{gap:.1rem}.dock :is(a,button){padding:.5rem .7rem}}
-body:has(.dock){padding-bottom:5.5rem}.dock a{-webkit-tap-highlight-color:transparent}html:has(.dock){scroll-padding-bottom:5rem}
+body:has(.dock){padding-bottom:calc(6.5rem + env(safe-area-inset-bottom))}.dock a{-webkit-tap-highlight-color:transparent}html:has(.dock){scroll-padding-bottom:calc(6rem + env(safe-area-inset-bottom))}
 @media (min-width:40rem){.chips{flex-wrap:wrap;overflow:visible;margin:0;padding-inline:0}}
 body{margin:0 auto;max-width:40rem;padding:1rem;font:16px/1.5 system-ui,sans-serif;color:var(--fg);background:var(--bg)}
 h1{font-size:1.35rem;line-height:1.3;margin:.5rem 0}h2{font-size:1.2rem;line-height:1.3;margin:2rem 0 .75rem;padding-bottom:.4rem;border-bottom:2px solid var(--fg)}.mut{color:var(--mut)}a{color:inherit}
@@ -93,7 +93,7 @@ form textarea{resize:none;field-sizing:content;min-height:4.5rem;max-height:16re
 :is(button,.btn):not(:disabled):active{background:color-mix(in oklab,var(--ink) var(--state-press),var(--fill))}
 @media (prefers-reduced-motion:no-preference){:is(button,.btn):not(:disabled):active{transform:scale(.97)}}
 :is(button,.btn).btn-sm{padding:.35rem .75rem;font-size:.875rem}:is(button,.btn).btn-danger{--fill:#b3261e;--ink:#fff}:is(button,.btn).btn-2.btn-danger{--fill:transparent;--ink:#b3261e}@media (prefers-color-scheme:dark){:is(button,.btn).btn-danger{--fill:#f2b8b5;--ink:#3b0907}:is(button,.btn).btn-2.btn-danger{--fill:transparent;--ink:#f2b8b5}}@media (prefers-reduced-motion:reduce){.toast{transform:translate(-50%,0)}}
-.priv{border:2px dashed var(--line);border-radius:.6rem;padding:.75rem 1rem}.priv code{word-break:break-all;font-size:.85rem}.nights{display:grid;gap:.5rem}.demo+.nights{margin-top:.75rem}.mynights{list-style:none;padding:0;margin:0 0 1rem}.mynights li{display:flex;flex-wrap:wrap;gap:.25rem 1rem;align-items:center;justify-content:space-between;padding:.6rem 0;border-bottom:1px solid var(--line)}.mynights .acts{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}.mynights form{margin:0}dialog{border:0;border-radius:.75rem;padding:1.25rem;width:min(24rem,calc(100vw - 2rem));background:var(--bg);color:var(--fg);box-shadow:var(--shadow-md)}dialog.sheet{width:min(26rem,calc(100vw - 2rem))}/* Every dialog is a bottom sheet on phones and a centred modal on wider screens. */@media (max-width:39.99rem){dialog,dialog.sheet{box-sizing:border-box;margin:auto auto 0;width:100%;max-width:100%;max-height:85vh;border-radius:1rem 1rem 0 0;padding-bottom:calc(1.25rem + env(safe-area-inset-bottom))}dialog .btns{flex-wrap:wrap}dialog .btns>*{flex:1 1 0}}dialog::backdrop{background:hsl(0 0% 0%/.45)}dialog h3{margin:0 0 .4rem}dialog p{margin:0 0 1.1rem;color:var(--mut)}dialog .btns{justify-content:flex-end}@media (prefers-color-scheme:dark){dialog{background:var(--card);border:1px solid var(--line)}}dialog[open]{animation:dlg-in var(--dur) var(--ease-out)}@keyframes dlg-in{from{opacity:0;transform:translateY(.5rem) scale(.98)}}@media (prefers-reduced-motion:reduce){dialog[open]{animation:none}}
+.priv{border:2px dashed var(--line);border-radius:.6rem;padding:.75rem 1rem}.priv code{word-break:break-all;font-size:.85rem}.nights{display:grid;gap:.5rem}.demo+.nights{margin-top:.75rem}.mynights{list-style:none;padding:0;margin:0 0 1rem}.mynights li{display:flex;flex-wrap:wrap;gap:.25rem 1rem;align-items:center;justify-content:space-between;padding:.6rem 0;border-bottom:1px solid var(--line)}.mynights .acts{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}.mynights form{margin:0}dialog{border:0;border-radius:.75rem;padding:1.25rem;width:min(24rem,calc(100vw - 2rem));background:var(--bg);color:var(--fg);box-shadow:var(--shadow-md)}dialog.sheet{width:min(26rem,calc(100vw - 2rem))}/* Every dialog is a bottom sheet on phones and a centred modal on wider screens. */@media (max-width:39.99rem){dialog,dialog.sheet{box-sizing:border-box;margin:auto auto 0;width:100%;max-width:100%;max-height:85vh;border-radius:1rem 1rem 0 0;padding-bottom:calc(1.25rem + env(safe-area-inset-bottom))}dialog .btns{flex-wrap:wrap}dialog .btns>*{flex:1 1 0}}@media (max-width:39.99rem){#postdlg .btns{flex-direction:column-reverse}#postdlg .btns>*{flex:none}}dialog::backdrop{background:hsl(0 0% 0%/.45)}dialog h3{margin:0 0 .4rem}dialog p{margin:0 0 1.1rem;color:var(--mut)}dialog .btns{justify-content:flex-end}@media (prefers-color-scheme:dark){dialog{background:var(--card);border:1px solid var(--line)}}dialog[open]{animation:dlg-in var(--dur) var(--ease-out)}@keyframes dlg-in{from{opacity:0;transform:translateY(.5rem) scale(.98)}}@media (prefers-reduced-motion:reduce){dialog[open]{animation:none}}
 .sajdah{background:var(--card);border-left:3px solid var(--fg);border-radius:.5rem;padding:.75rem 1rem;margin:1rem 0}.sajdah b{display:block}.sajdah p{margin:.3rem 0 0}.badge{display:inline-block;font-size:.75rem;font-weight:600;padding:.05rem .5rem;border:1px solid var(--fg);border-radius:999px;white-space:nowrap;vertical-align:.1em}.rev{margin:-.1rem 0 .25rem;font-size:.85rem;color:var(--mut)}
 .hero h1{font-size:clamp(1.6rem,1.2rem + 2vw,2.1rem);line-height:1.15;letter-spacing:-.015em;margin:.75rem 0 .5rem}.hero p{margin:0 0 1.25rem;font-size:1.05rem;color:var(--mut)}
 form.night{background:var(--card);padding:1.1rem;border-radius:.75rem;box-shadow:var(--shadow-md)}form.night button{width:100%}form.details{margin-top:1rem}dl.summary{margin:0 0 1rem}dl.summary div{display:flex;flex-wrap:wrap;gap:.25rem 1rem;padding:.5rem 0;border-bottom:1px solid var(--line)}dl.summary dt{flex:0 0 9rem;color:var(--mut)}dl.summary dd{margin:0;flex:1;word-break:break-all}.form-btns{flex-direction:column;margin-top:.25rem}.form-btns .btn{text-align:center}a.back{display:inline-block;margin:0 0 .75rem;font-size:.95rem}a.back::before{content:"‹ " / ""}
@@ -214,25 +214,24 @@ const money = (n: number, cur: string) =>
   new Intl.NumberFormat("en", { style: "currency", currency: CURRENCIES.includes(cur) ? cur : "USD", maximumFractionDigits: 0 }).format(n);
 const hasCard = (p: Profile) => !!p && (!!p.donate_url || (p.goal ?? 0) > 0);
 /** Donation card: progress toward the goal and the app's one external link, labelled with where it goes. */
-const moreLink = (p: Profile) => `<a href="/m/${p.id}">More nights from ${esc(p.name)}</a>`;
-export function donateCard(p: Profile, o: { more?: boolean; heading?: boolean } = {}): string {
+export function donateCard(p: Profile, o: { heading?: boolean } = {}): string {
   const goal = p.goal ?? 0, raised = p.raised ?? 0;
   const pct = goal > 0 ? Math.min(100, Math.max(0, (raised / goal) * 100)) : 0;
   let host = "";
   try { host = new URL(p.donate_url).hostname; } catch {}
   return `${o.heading === false ? "" : `<h2>Support ${esc(p.name)}</h2>`}<div class="give">${goal > 0 ? `<p class="amt"><b>${money(raised, p.currency)}</b> raised of ${money(goal, p.currency)}</p><div class="bar" role="img" aria-label="${Math.round(pct)}% of the goal"><i class="now" style="left:0;width:${pct.toFixed(1)}%"></i></div>` : ""}${
     host ? `<a class="btn" href="${esc(p.donate_url)}" target="_blank" rel="noopener noreferrer">Donate at ${esc(host)}<span class="vh"> (opens in a new tab)</span></a>` : ""
-  }${o.more ? moreLink(p) : ""}</div>`;
+  }</div>`;
 }
 
 // First ayah of each juz (standard Hafs division).
 function overview(r: Range): string {
   const lo = idx(r.from), hi = idx(r.to), j1 = juzOf(lo), j2 = juzOf(hi);
-  const pct = (n: number) => `${((n / TOTAL) * 100).toFixed(1)}%`, endPct = hi + 1 === TOTAL ? "100" : Math.min(99, Math.max(1, Math.round(((hi + 1) / TOTAL) * 100))).toString();
+  const p1 = pageOf(lo), p2 = pageOf(hi), pp = (n: number) => `${((n / PAGES.length) * 100).toFixed(1)}%`; // by mushaf page, which tracks juz
   const surahs = r.to.s - r.from.s + 1;
   return `<div class="ov"><div class="facts"><span class="pill">Juz ${j1 === j2 ? j1 : `${j1}–${j2}`}</span><span class="pill">${r.count} ayah${r.count === 1 ? "" : "s"}</span><span class="pill">${surahs} surah${surahs === 1 ? "" : "s"}</span>${sajdahsIn(lo, hi).length ? `<span class="pill">Sajdah</span>` : ""}</div>
-<div class="bar" aria-hidden="true"><i class="done" style="width:${pct(lo)}"></i><i class="now" style="left:min(${pct(lo)},calc(100% - 4px));width:max(4px,${pct(hi - lo + 1)})"></i></div>
-<span class="hint">Tonight ends ${endPct}% of the way through the Quran.</span></div>`;
+<div class="bar" aria-hidden="true"><i class="done" style="width:${pp(p1 - 1)}"></i><i class="now" style="left:min(${pp(p1 - 1)},calc(100% - 4px));width:max(4px,${pp(p2 - p1 + 1)})"></i></div>
+<span class="hint">Tonight ends in Juz ${j2} of 30.</span></div>`;
 }
 type Tab = [id: string, label: string, html: string];
 // Shows one tab at a time; the hash picks it (a tab id, or any element inside one). Without JS every tab stays stacked.
@@ -261,12 +260,11 @@ export function nightPage(r: Range, x: Extras = {}): string {
   // Without JS the share sheet can't open, so its content sits at the end of Intro instead.
   const noJs = x.url ? `<noscript>${shareBlock(x.url)}</noscript>` : "";
   const tabs: Tab[] = [
-    ["intro", "Intro", `<div id="top">${x.masjid ? `<p class="masjid"><bdi>${esc(x.masjid)}</bdi>${x.night ? ` · Night ${x.night}` : ""}</p>` : ""}<h1>${esc(title(r))}</h1>${overview(r)}</div>${sajdahCard(r)}
-${x.note ? `<div class="imam"><b>Notes</b><p dir="auto">${esc(x.note)}</p></div>` : ""}${intros.length ? `<h2>About tonight's surah${intros.length > 1 ? "s" : ""}</h2>${intros.map((it) => introBlock(it, collapse)).join("")}` : ""}${
-      pr && !card ? `<p>${moreLink(pr)}</p>` : ""}<p><a class="btn" href="#tafsir">Read tonight's tafsir</a></p>${noJs}`],
+    ["intro", "Intro", `<div id="top">${pr ? x.night ? `<p class="masjid">Night ${x.night}</p>` : "" : x.masjid ? `<p class="masjid"><bdi>${esc(x.masjid)}</bdi>${x.night ? ` · Night ${x.night}` : ""}</p>` : ""}<h1>${esc(title(r))}</h1>${overview(r)}</div>${sajdahCard(r)}
+${x.note ? `<div class="imam"><b>Notes</b><p dir="auto">${esc(x.note)}</p></div>` : ""}${intros.length ? `<h2>About tonight's surah${intros.length > 1 ? "s" : ""}</h2>${intros.map((it) => introBlock(it, collapse)).join("")}` : ""}<p><a class="btn" href="#tafsir">Read tonight's tafsir</a></p>${noJs}`],
     ["tafsir", "Tafsir", `<h2 id="sections">What will be recited</h2><nav class="chips" aria-label="Sections">${chips}</nav>${groups}<p class="src">Explanations: Al-Mukhtasar (Abridged Explanation of the Quran), via QUL.</p>`],
   ];
-  if (card) tabs.push(["donate", "Donate", donateCard(pr, { more: true })]);
+  if (card) tabs.push(["donate", "Donate", donateCard(pr)]);
   // Share is a round button beside the dock (a page action, not a view) and acts in place: the system share sheet (the QR card for a stored night, as on the masjid page), else a sheet with the QR.
   const tid = x.url && /\/t\/([^/?#]+)$/.exec(x.url)?.[1];
   const sheet = (id: string, title: string, body: string) => `<dialog id="${id}" class="sheet" aria-labelledby="${id}-t"><div class="sh"><h2 id="${id}-t">${title}</h2><button type="button" class="x no" aria-label="Close"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>${body}</dialog>`;
@@ -278,7 +276,8 @@ ${x.note ? `<div class="imam"><b>Notes</b><p dir="auto">${esc(x.note)}</p></div>
   const sheets = x.url ? sheet("share", "Share tonight's page", `<img class="card" loading="lazy" src="${esc(cardSrc)}" alt="QR card for tonight's page" width="1080" height="1350">` +
     `<div class="btns sbtns"><button type="button" data-save data-card="${esc(cardSrc)}" data-n="${x.night ?? ""}" hidden>Save image</button><button type="button" class="btn-2" id="copy" hidden>Copy link</button></div>` +
     `<a class="link" href="${esc(x.url)}">${esc(x.url)}</a><script>${copyJs("copy", "dialog .link")}</script>`) : "";
-  return tabs.map(([id, l, h]) => `<section class="tab" id="${id}" tabindex="-1" aria-label="${l}">${h}</section>`).join("") +
+  const up = pr ? `<a class="back" href="/m/${esc(pr.id)}">All nights at <bdi>${esc(pr.name)}</bdi></a>` : "";
+  return up + tabs.map(([id, l, h]) => `<section class="tab" id="${id}" tabindex="-1" aria-label="${l}">${h}</section>`).join("") +
     `<div class="dockbar"><nav class="dock" aria-label="Tonight's page">${tabs.map(([id, l]) => `<a href="#${id}">${l}</a>`).join("")}</nav>${share}</div>${sheets}<script>${sheetJs}${x.url ? shareJs : ""}</script><script>${tabsJs}</script>`;
 }
 
@@ -343,16 +342,14 @@ function home(q: URLSearchParams, error?: string, key?: Key, cont?: Cont): strin
   const { sm, amt } = formModes(q);
   const ref = (p: "f" | "t", cls: string, w = p === "f" ? "Start" : "Last") => `<div class="ref ${cls}">
 <label><span class="hint">Surah</span><select name="${p}s" aria-label="${w} surah">${surahOptions(q.get(`${p}s`) ?? "1")}</select></label>
-<label><span class="hint">Ayah</span><select name="${p}a" aria-label="${w} ayah">${ayahOptions(q.get(`${p}a`), p === "t" ? "—" : undefined)}</select></label></div>`;
+<label><span class="hint">Ayah</span><select name="${p}a" aria-label="${w} ayah">${ayahOptions(q.get(`${p}a`), p === "t" ? "One ayah only" : undefined)}</select></label></div>`;
   const mode = (v: string, label: string) => `<label><input type="radio" name="sm" value="${v}"${sm === v ? " checked" : ""}>${label}</label>`;
   const juzSel = Array.from({ length: 30 }, (_, i) => `<option value="${i + 1}"${q.get("sj") === String(i + 1) ? " selected" : ""}>Juz ${i + 1}</option>`).join("");
   const rep = key ? q.get("replace") : null;
-  const nightField = !key ? "" : rep
-    ? `<input type="hidden" name="night" value="${esc(rep)}"><input type="hidden" name="replace" value="${esc(rep)}">`
-    : `<fieldset><legend>Which night is this?</legend><label><span class="hint">Night</span><input type="number" name="night" min="1" max="30" inputmode="numeric" value="${val("night")}"></label>${
+  const nightField = !key ? "" : `${rep ? `<input type="hidden" name="replace" value="${esc(rep)}">` : ""}<fieldset><legend>Which night is this?</legend><label><span class="hint">Night</span><input type="number" name="night" min="1" max="30" inputmode="numeric" value="${rep && !q.has("night") ? esc(rep) : val("night")}"></label>${
         q.get("confirm") ? `<input type="hidden" name="confirm" value="${val("confirm")}">` : ""}</fieldset>`;
   const back = key ? `/m/${esc(key.mid)}/edit/${esc(key.k)}#nights` : "";
-  return `${key ? rep ? `<a class="back" href="${back}">Back to your masjid page</a><h1 id="post">Change Night ${esc(rep)}</h1><p class="mut">Same link as before: anyone who opens it sees the corrected night.</p>` : `<h2 id="post">Post tonight's page</h2><p class="mut">It gets its own short link and shows on your masjid page.</p>` : `<section class="hero"><h1>A short guide to tonight's Tarawih</h1><p>For imams: enter what you'll recite tonight and get a link and QR code to share with your congregation. They'll see what each surah is about and a simple explanation, to read before or after salah.</p></section>`}
+  return `${key ? rep ? `<a class="back" href="${back}">Back to your masjid page</a><h1 id="post">Change Night ${esc(rep)}</h1><p class="mut">Same link as before: anyone who opens it sees the corrected night.</p>` : `<h2 id="post">Post tonight's page</h2><p class="mut">It gets its own short link and shows on your masjid page.</p>` : `<section class="hero"><h1>A short guide to tonight's Tarawih</h1><p>For imams and organisers: enter what you'll recite tonight and get a link and QR code to share with your congregation. They'll see what each surah is about and a simple explanation, to read before or after salah.</p><p class="start">Posting every night for a masjid? <a class="btn btn-2 btn-sm" href="/m">Make a masjid page</a></p></section>`}
 ${error ? `<p class="err" role="alert">${esc(error)}</p>` : ""}<form class="night" action="/go" method="post" novalidate>${key ? `<input type="hidden" name="mid" value="${esc(key.mid)}"><input type="hidden" name="k" value="${esc(key.k)}">` : ""}${nightField}
 <fieldset><legend>Where does ${rep ? "this night" : "tonight"} start?</legend>${cont ? `<p class="hint cont">${esc(cont.label)}</p>` : ""}
 <div class="seg">${mode("juz", "Juz")}${mode("page", "Page")}${mode("ayah", "Ayah")}</div>
@@ -361,13 +358,12 @@ ${error ? `<p class="err" role="alert">${esc(error)}</p>` : ""}<form class="nigh
 ${ref("f", "m-ayah")}</fieldset>
 <fieldset><legend>How much will be recited?</legend>
 <select name="amt" aria-label="How much will be recited">${AMOUNTS.map(([v, , l]) => `<option value="${v}"${amt === v ? " selected" : ""}>${l}</option>`).join("")}</select>
-<div class="m-end"><span class="hint">Last ayah (choose — to read only the starting ayah)</span>${ref("t", "")}</div></fieldset>
+<div class="m-end"><span class="hint">Last ayah</span>${ref("t", "")}</div></fieldset>
 ${key ? "" : `<label>${field("Masjid name", true)}<input name="m" maxlength="${LIMITS.name}" placeholder="e.g. Masjid Al-Noor" value="${val("m")}"></label>`}
 <label>${field("Notes for attendees", true)}<textarea name="note" rows="3" maxlength="${LIMITS.longNote}" placeholder="e.g. Parking is behind the school. Tonight we finish Al-Baqarah.">${val("note")}</textarea><span class="hint">Up to ${LIMITS.longNote} characters.</span></label>${
   key ? `<input type="hidden" name="keepf" value="${esc(q.get("keepf") ?? (q.get("keep") ? "1" : "0"))}"><label class="chk"><input type="checkbox" name="keep" value="1"${q.get("keep") ? " checked" : ""}>Use this note for future nights</label>` : ""}
-${rep ? `<div class="btns form-btns"><button type="submit">Save Night ${esc(rep)}</button><a class="btn btn-2" href="${back}">Cancel</a></div>` : `<button type="submit">${key ? "Post tonight's page" : "Make tonight's page"}</button>`}</form>${formScript}${key ? "" : `
-<h2>See an example</h2><div class="demos">${DEMOS.map(([q, n, t]) => `<a class="demo" href="/n?${q}"><b>${n}</b><span>${t}</span></a>`).join("")}</div>
-<div class="give"><b>Run a masjid?</b><span>Make a free masjid page: post each night in seconds (it picks up where the last night ended), keep past nights in one place, and show your donation goal.</span><a class="btn" href="/m">Make a masjid page</a></div>`}`;
+${rep ? `<div class="btns form-btns"><button type="submit">Save changes</button><a class="btn btn-2" href="${back}">Cancel</a></div>` : `<button type="submit">${key ? "Post tonight's page" : "Make tonight's page"}</button>`}</form>${formScript}${key ? "" : `
+<h2>See an example</h2><div class="demos">${DEMOS.map(([q, n, t]) => `<a class="demo" href="/n?${q}"><b>${n}</b><span>${t}</span></a>`).join("")}</div>`}`;
 }
 
 const ID_ALPHABET = "23456789abcdefghjkmnpqrstuvwxyz"; // 31 chars, no 0/1/i/l/o; lowercase so a typed link works
@@ -481,13 +477,13 @@ async function saveDefaultNote(env: Env, prof: Profile, q: URLSearchParams, note
 function profileForm(action: string, q: URLSearchParams, button: string, error?: string, cancelHref?: string): string {
   const val = (k: string) => esc(q.get(k) ?? "");
   const cur = q.get("currency") ?? "USD";
-  return `${error ? `<p class="err" role="alert">${esc(error)}</p>` : ""}<form${cancelHref ? ` class="details"` : ""} action="${esc(action)}" method="post">
+  return `${error ? `<p class="err" role="alert">${esc(error)}</p>` : ""}<form${cancelHref ? ` class="details"` : ""} action="${esc(action)}" method="post" novalidate>
 <label>${field("Masjid name")}<input name="name" required maxlength="${LIMITS.name}" placeholder="e.g. Masjid Al-Noor" value="${val("name")}"></label>
 <label>${field("Donation link", true)}<input name="donate" type="url" inputmode="url" placeholder="https://…" value="${val("donate")}"><span class="hint">Your masjid's own donation page; attendees see where it goes before they tap.</span></label>
 <fieldset class="ref"><legend>Ramadan goal <span class="opt-tag">(optional)</span></legend>
-<label><span class="hint">Goal</span><input name="goal" inputmode="numeric" autocomplete="off" data-money placeholder="50,000" value="${val("goal")}"></label>
+<label><span class="hint">Goal</span><input name="goal" inputmode="numeric" autocomplete="off" data-money value="${val("goal")}"></label>
 <label><span class="hint">Currency</span><select name="currency">${CURRENCIES.map((c) => `<option${c === cur ? " selected" : ""}>${c}</option>`).join("")}</select></label></fieldset>
-<label>${field("Raised so far", true)}<input name="raised" inputmode="numeric" autocomplete="off" data-money placeholder="12,000" value="${val("raised")}"><span class="hint">Update it as donations come in.</span></label>
+<label>${field("Raised so far", true)}<input name="raised" inputmode="numeric" autocomplete="off" data-money value="${val("raised")}"><span class="hint">Update it as donations come in.</span></label>
 ${cancelHref ? `<div class="btns form-btns"><button type="submit">${button}</button><a class="btn btn-2" href="${esc(cancelHref)}">Cancel</a></div>` : `<button type="submit">${button}</button>`}</form><script>${moneyJs}</script>`;
 }
 const profileQuery = (p: MasjidForm) =>
@@ -510,6 +506,8 @@ async function listNights(env: Env, mid: string): Promise<MNight[]> {
     return typeof r === "string" ? [] : [{ id: String(n.id), night: n.night === null ? null : Number(n.night), r, note: String(n.note ?? "") }];
   });
 }
+/** The lowest night number from 1 to 30 that isn't posted (undefined if all 30 are posted). */
+const freeNight = (ns: MNight[]) => { for (let i = 1; i <= 30; i++) if (!ns.some((n) => n.night === i)) return i; };
 const nextNight = (ns: MNight[]) => Math.min(30, Math.max(0, ...ns.map((n) => n.night ?? 0)) + 1);
 const rangeText = (r: Range) => title(r).replace(/^Tonight: /, "");
 const nightLabel = (n: MNight) => (n.night ? `Night ${n.night} · ` : "") + rangeText(n.r);
@@ -539,7 +537,7 @@ const yourNights = (ns: MNight[], self: string, masjid: string) => !ns.length ? 
 const postedUrl = (env: Env, mid: string, k: string, id: string, updated: boolean) => `${env.PUBLIC_ORIGIN}/m/${mid}/edit/${k}?posted=${id}${updated ? "&updated=1" : ""}#nights`;
 /** Opens on arrival after posting: the next step is sharing, so Share is the primary action. Drops ?posted so a reload doesn't reopen it. */
 const postedDialog = (n: MNight, msg: string, masjid: string) =>
-  `<dialog id="postdlg" aria-labelledby="pdt"><h3 id="pdt">${esc(msg.replace(/\.$/, ""))}</h3><p>${esc(rangeText(n.r))}. Share it with your congregation, or preview what they'll see.</p><div class="btns"><a class="btn btn-2" href="/t/${n.id}" target="_blank" rel="noopener">Preview</a>${shareBtn(n, masjid, "")}<button type="button" class="btn-2 no">Done</button></div></dialog>` +
+  `<dialog id="postdlg" aria-labelledby="pdt"><h3 id="pdt">${esc(msg.replace(/\.$/, ""))}</h3><p>${esc(rangeText(n.r))}. Share it with your congregation, or preview what they'll see.</p><div class="btns"><button type="button" class="btn-2 no">Done</button><a class="btn btn-2" href="/t/${n.id}" target="_blank" rel="noopener">Preview</a>${shareBtn(n, masjid, "")}</div></dialog>` +
   `<script>(()=>{const d=document.getElementById("postdlg");history.replaceState(null,"",location.pathname+"#nights");if(!d.showModal)return;d.querySelector(".no").onclick=()=>d.close();d.showModal()})()</script>`;
 /** Change masjid details: its own page (GOV.UK check answers: Change opens the question on its own page). On a failed save it's refilled with what was typed. */
 function detailsPage(p: Profile, k: string, failed?: { error: string; q: URLSearchParams }): Response {
@@ -572,7 +570,7 @@ async function masjidRoutes(req: Request, env: Env, u: URL): Promise<Response> {
   const form = async () => new URLSearchParams((await req.formData().catch(() => new FormData())) as unknown as Record<string, string>);
   try {
     if (u.pathname === "/m") {
-      if (!post) return page("Make a masjid page", `<h1>Make a masjid page</h1><p class="mut">One page for your masjid: tonight's summary for attendees, past nights, and your donation goal. No account needed: you get a private link to edit it.</p>${profileForm("/m", new URLSearchParams(), "Make masjid page")}`, 200, "no-store", { description: "One page for your masjid: tonight's Quran summary for attendees, past nights and your donation goal.", url: `${env.PUBLIC_ORIGIN}/m`, image: ogImage(env) });
+      if (!post) return page("Make a masjid page", `<h1>Make a masjid page</h1><p class="mut">One page for your masjid: what's recited each night and what it means, past nights, and your donation goal. No account needed: you get a private link to edit it.</p>${profileForm("/m", new URLSearchParams(), "Make masjid page")}`, 200, "no-store", { description: "One page for your masjid: what's recited each night and what it means, past nights and your donation goal.", url: `${env.PUBLIC_ORIGIN}/m`, image: ogImage(env) });
       const q = await form(), m = validateMasjid(q);
       if (typeof m === "string") return page("Make a masjid page", `<h1>Make a masjid page</h1>${profileForm("/m", q, "Make masjid page", m)}`, 400);
       const { id, k } = await newMasjid(env, m);
@@ -622,10 +620,10 @@ async function masjidRoutes(req: Request, env: Env, u: URL): Promise<Response> {
     const p = toProfile(row);
     const [top, ...rest] = await listNights(env, p.id);
     const pub = `${env.PUBLIC_ORIGIN}/m/${p.id}`;
-    const body = `<h1>${esc(p.name)}</h1>${top ? `<h2>Nights</h2><a class="demo" href="/t/${top.id}"><b>${esc(nightLabel(top))}</b><span>${top.r.count} ayah${top.r.count === 1 ? "" : "s"} · read the summary</span></a>${
+    const body = `<h1>${esc(p.name)}</h1>${top ? `<h2>Nights</h2><a class="demo" href="/t/${top.id}"><b>${esc(nightLabel(top))}</b><span>${top.r.count} ayah${top.r.count === 1 ? "" : "s"} · what's recited and what it means</span></a>${
       rest.length ? `<div class="nights">${rest.map((n) => `<a href="/t/${n.id}">${esc(nightLabel(n))}</a>`).join("")}</div>` : ""}` : `<p class="mut">No nights posted yet.</p>`}
 ${hasCard(p) ? donateCard(p) : ""}${shareBlock(pub, "Share this page")}`;
-    return page(p.name, body, 200, "no-cache", { description: `Tonight's Quran summary and past nights from ${p.name}.`, url: pub, image: ogImage(env) });
+    return page(p.name, body, 200, "no-cache", { description: `What's recited each night at ${p.name}, what it means, and past nights.`, url: pub, image: ogImage(env) });
   } catch (err) {
     console.error("D1 failed", err);
     return priv(notFound("Couldn't load this page. Please try again.", 503));
@@ -711,12 +709,31 @@ export default {
         }
         const raw = (q.get("night") ?? "").trim(), n = Number(raw), rep = q.get("replace");
         if (!raw) {
-          q.set("night", String(nextNight(ns)));
+          q.set("night", rep ?? String(nextNight(ns)));
           return form("Choose which night this is.", 400);
         }
         if (!/^\d{1,2}$/.test(raw) || n < 1 || n > 30) return form("Night must be a number from 1 to 30.", 400);
-        if (rep && rep !== String(n)) return form(`To change a night's number, remove Night ${rep} and post Night ${n}.`, 400);
         const ex = ns.find((x) => x.night === n);
+        if (rep && rep !== String(n)) { // Change a night with a new number: renumber the same row, so its link stays
+          const same = ex && ref(ex.r.from) === ref(v.r.from) && ref(ex.r.to) === ref(v.r.to) && ex.note === v.note;
+          const cur = ns.find((x) => String(x.night) === rep);
+          if (!cur && same) return await saveDefaultNote(env, prof, q, v.note), priv(new Response(null, { status: 303, headers: { location: postedUrl(env, prof.id, key!.k, ex!.id, true) } })); // a double tap after renumbering
+          const taken = (x: MNight) => form(`Night ${n} is already posted (${rangeText(x.r)}).${freeNight(ns) ? ` To swap them, first move one to a free number, like Night ${freeNight(ns)}.` : " To swap them, remove one and post it again with the other number."}`, 409);
+          if (ex) return taken(ex);
+          if (!cur) return form(`Night ${rep} isn't posted anymore. Go back to your masjid page to see your nights.`, 404);
+          let row: { id: string } | null;
+          try {
+            row = await env.DB.prepare("UPDATE nights SET night = ?, from_ref = ?, to_ref = ?, note = ?, masjid = ? WHERE id = ? AND masjid_id = ? RETURNING id") // by id, so a second Save racing the first is harmless
+              .bind(n, ref(v.r.from), ref(v.r.to), v.note, v.masjid, cur.id, prof.id).first<{ id: string }>();
+          } catch (e) {
+            if (/UNIQUE/i.test(String(e))) return taken((await listNights(env, prof.id).catch(() => [])).find((x) => x.night === n) ?? cur);
+            console.error("D1 write failed", e);
+            return form("Couldn't save tonight's page. Please try again.", 503);
+          }
+          if (!row) return form(`Night ${rep} isn't posted anymore. Go back to your masjid page to see your nights.`, 404);
+          await saveDefaultNote(env, prof, q, v.note);
+          return priv(new Response(null, { status: 303, headers: { location: postedUrl(env, prof.id, key!.k, row.id, true) } }));
+        }
         if (ex && ref(ex.r.from) === ref(v.r.from) && ref(ex.r.to) === ref(v.r.to) && ex.note === v.note)
           return await saveDefaultNote(env, prof, q, v.note), priv(new Response(null, { status: 303, headers: { location: postedUrl(env, prof.id, key!.k, ex.id, !!rep) } })); // a double tap: it's already posted
         if (ex && rep !== String(n) && q.get("confirm") !== String(n)) {

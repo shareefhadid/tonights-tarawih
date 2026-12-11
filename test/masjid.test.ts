@@ -93,6 +93,25 @@ describe("masjid profile", () => {
     expect((await req(e, `${edit}/details`)).status).toBe(200);
     expect(h).toContain(`<a class="btn btn-2" href="${edit}#profile">Cancel</a>`);
   });
+  it("the browser doesn't block an empty name: the app's own error shows, with what was typed kept; no example values in the money fields", async () => {
+    const e = mkEnv(sqliteDb());
+    const form = await (await req(e, "/m")).text();
+    expect(form).toContain('method="post" novalidate>');
+    expect(form).not.toMatch(/placeholder="(50|12),000"/);
+    const r = await req(e, "/m", { ...profile, name: "" });
+    expect(r.status).toBe(400);
+    const h = await r.text();
+    expect(h).toContain('<p class="err" role="alert">Enter the masjid&#39;s name.</p>');
+    expect(h).toContain('value="https://give.example.org/noor"');
+  });
+
+  it("home offers the masjid page before the night form, once", async () => {
+    const e = mkEnv(sqliteDb());
+    const h = await (await req(e, "/")).text();
+    expect(h.indexOf('href="/m"')).toBeLessThan(h.indexOf('<form class="night"'));
+    expect(h.match(/href="\/m"/g)).toHaveLength(1);
+  });
+
   it("retries when a masjid id is taken", async () => {
     let taken = 1;
     const rows: unknown[] = [];
@@ -144,7 +163,8 @@ describe("nights attached to a masjid", () => {
     const n = await req(e, night);
     expect(n.headers.get("cache-control")).toBe("no-cache");
     const html = await n.text();
-    expect(html).toContain('<p class="masjid"><bdi>Masjid Al-Noor</bdi> · Night 1</p>');
+    expect(html).toContain(`<a class="back" href="/m/${id}">All nights at <bdi>Masjid Al-Noor</bdi></a><section class="tab" id="intro"`);
+    expect(html).toContain('<p class="masjid">Night 1</p>');
     expect(html).toMatch(/<a href="#tafsir">Tafsir<\/a><a href="#donate">Donate<\/a><\/nav><button type="button" class="sharec" data-share[^>]*><svg/);
     expect(html).toMatch(/<section class="tab" id="donate"[^>]*><h2>Support Masjid Al-Noor<\/h2>/);
     expect(html.match(/id="donate"/g)).toHaveLength(1);
@@ -154,7 +174,7 @@ describe("nights attached to a masjid", () => {
     expect(html).toContain('rel="noopener noreferrer"');
     // a rename shows the new name on old nights
     db.sql.prepare("UPDATE masjids SET name = 'Renamed' WHERE id = ?").run(id);
-    expect(await (await req(e, night)).text()).toContain('<p class="masjid"><bdi>Renamed</bdi> · Night 1</p>');
+    expect(await (await req(e, night)).text()).toContain('All nights at <bdi>Renamed</bdi></a>');
     await req(e, "/go", { mid: id, k, night: "2", sm: "ayah", amt: "end", fs: "2", fa: "21", ts: "2", ta: "40" });
     const mr = await req(e, `/m/${id}`);
     expect(mr.headers.get("cache-control")).toBe("no-cache");
@@ -305,8 +325,8 @@ describe("numbered nights: fix, replace, remove", () => {
     const h = await (await req(e, `${edit}/night/1`)).text();
     expect(h).toContain("Change Night 1");
     expect(h).toContain('<input type="hidden" name="replace" value="1">');
-    expect(h).not.toContain('name="night" min="1"');
-    expect(h).toContain("Save Night 1");
+    expect(h).toContain('name="night" min="1" max="30" inputmode="numeric" value="1"');
+    expect(h).toContain("Save changes");
     expect(h).toContain('<option selected>20</option>');
     const fixed = await post(e, id, k, "1", "1", "30", { replace: "1" });
     expect(fixed.status).toBe(303);
@@ -335,16 +355,79 @@ describe("numbered nights: fix, replace, remove", () => {
     expect(await (await req(e, loc(first))).text()).toContain("Al-Baqarah 41–60");
   });
 
-  it("a double tap lands on the same night; renumbering through Change is refused", async () => {
+  it("a double tap lands on the same night; Change can renumber a night and keep its link", async () => {
     const { db, e, id, k } = await setup();
     const a = await post(e, id, k, "1", "1", "20", { note: "Hi" });
     const b = await post(e, id, k, "1", "1", "20", { note: "Hi" });
     expect(b.status).toBe(303);
     expect(loc(b)).toBe(loc(a));
-    const re = await post(e, id, k, "2", "1", "20", { replace: "1" });
-    expect(re.status).toBe(400);
-    expect(await re.text()).toContain("remove Night 1 and post Night 2");
+    const re = await post(e, id, k, "3", "1", "25", { replace: "1", note: "Hi" });
+    expect(re.status).toBe(303);
+    expect(loc(re)).toBe(loc(a));
+    expect(re.headers.get("location")).toContain("&updated=1");
     expect(count(db, id)).toBe(1);
+    const edit = `/m/${id}/edit/${k}`;
+    expect((await req(e, `${edit}/night/3`)).status).toBe(200);
+    expect((await req(e, `${edit}/night/1`)).status).toBe(404);
+    expect(await (await req(e, loc(a))).text()).toContain("Night 3");
+    // the same Save tapped again after the renumber lands on the same night
+    const again = await post(e, id, k, "3", "1", "25", { replace: "1", note: "Hi" });
+    expect(again.status).toBe(303);
+    expect(loc(again)).toBe(loc(a));
+  });
+
+  it("renumbering onto a taken night is refused with a way out, and changes nothing", async () => {
+    const { db, e, id, k } = await setup();
+    await post(e, id, k, "1", "1", "20");
+    await post(e, id, k, "2", "21", "40");
+    const re = await post(e, id, k, "2", "1", "30", { replace: "1" });
+    expect(re.status).toBe(409);
+    const h = await re.text();
+    expect(h).toContain("Night 2 is already posted (Al-Baqarah 21–40). To swap them, first move one to a free number, like Night 3.");
+    expect(h).not.toContain('name="confirm"');
+    expect(h).toContain('<option selected>30</option>'); // what was typed is kept
+    const rows = db.sql.prepare("SELECT night, to_ref FROM nights WHERE masjid_id = ? ORDER BY night").all(id);
+    expect(rows).toEqual([{ night: 1, to_ref: "2:20" }, { night: 2, to_ref: "2:40" }]);
+    // the same range as the taken night is still refused, not taken for a double tap
+    expect((await post(e, id, k, "2", "21", "40", { replace: "1" })).status).toBe(409);
+    // a night removed in another tab
+    expect((await post(e, id, k, "5", "1", "20", { replace: "4" })).status).toBe(404);
+    expect(count(db, id)).toBe(2);
+  });
+
+  it("a renumber that loses a race to another post is refused as taken, not a server error", async () => {
+    const { db, e, id, k } = await setup();
+    await post(e, id, k, "1", "1", "20");
+    const prep = e.DB.prepare.bind(e.DB);
+    const racy = { ...e, DB: { ...e.DB, prepare: (q: string) => q.startsWith("UPDATE nights SET night") ? { bind: () => ({ first: async () => { db.sql.prepare("INSERT INTO nights (id, from_ref, to_ref, masjid, note, created_at, masjid_id, night) VALUES ('zzzzzz', '2:50', '2:60', '', '', 0, ?, 5)").run(id); throw new Error("D1_ERROR: UNIQUE constraint failed: nights.masjid_id, nights.night"); } }) } : prep(q) } } as typeof e;
+    const r = await post(racy, id, k, "5", "1", "20", { replace: "1" });
+    expect(r.status).toBe(409);
+    expect(await r.text()).toContain("Night 5 is already posted (Al-Baqarah 50–60).");
+    expect(count(db, id)).toBe(2);
+  });
+
+  it("all 30 nights posted: the taken message offers a way that works", async () => {
+    const { e, id, k } = await setup();
+    for (let n = 1; n <= 30; n++) await post(e, id, k, String(n), String(n), String(n));
+    const r = await post(e, id, k, "2", "1", "1", { replace: "1" });
+    expect(r.status).toBe(409);
+    expect(await r.text()).toContain("To swap them, remove one and post it again with the other number.");
+  });
+
+  it("renumbering honours the standing-note box", async () => {
+    const { db, e, id, k } = await setup();
+    await post(e, id, k, "1", "1", "20", { note: "Parking at the back" });
+    await post(e, id, k, "4", "1", "20", { replace: "1", note: "Parking at the back", keep: "1" });
+    expect((db.sql.prepare("SELECT default_note FROM masjids WHERE id = ?").get(id) as { default_note: string }).default_note).toBe("Parking at the back");
+  });
+
+  it("a cleared number in Change mode is refilled with the night being changed", async () => {
+    const { e, id, k } = await setup();
+    await post(e, id, k, "1", "1", "20");
+    await post(e, id, k, "2", "21", "40");
+    const r = await post(e, id, k, "", "1", "20", { replace: "1" });
+    expect(r.status).toBe(400);
+    expect(await r.text()).toContain('inputmode="numeric" value="1"');
   });
 
   it("night is required (filled in for you) and 1 to 30; errors in Change mode stay in Change mode", async () => {
@@ -359,7 +442,7 @@ describe("numbered nights: fix, replace, remove", () => {
     expect(badAyah.status).toBe(400);
     const h = await badAyah.text();
     expect(h).toContain('name="replace" value="1"');
-    expect(h).toContain("Save Night 1");
+    expect(h).toContain("Save changes");
     expect(h).toContain(`<a class="btn btn-2" href="/m/${id}/edit/${k}#nights">Cancel</a>`);
     // key is checked before the night
     expect((await req(e, "/go", { mid: id, k: "A".repeat(24), fs: "1", fa: "1" })).status).toBe(403);
@@ -416,8 +499,8 @@ describe("numbered nights: fix, replace, remove", () => {
     await req(e, "/go", { mid: id, k, night: "1", sm: "ayah", amt: "end", fs: "2", fa: "255", ts: "", ta: "" });
     await req(e, "/go", { mid: id, k, night: "2", sm: "ayah", amt: "end", fs: "2", fa: "256", ts: "3", ta: "10" });
     const one = await (await req(e, `${edit}/night/1`)).text();
-    expect(one).toContain('<option value="">—</option>'); // end left blank = just this ayah
-    expect(one).not.toMatch(/name="ta" aria-label="Last ayah"><option value="">—<\/option>[^<]*(<option>[^<]*<\/option>)*<option selected>/);
+    expect(one).toContain('<option value="">One ayah only</option>'); // end left blank = just this ayah
+    expect(one).not.toMatch(/name="ta" aria-label="Last ayah"><option value="">One ayah only<\/option>[^<]*(<option>[^<]*<\/option>)*<option selected>/);
     const resubmit = await req(e, "/go", { mid: id, k, night: "1", replace: "1", sm: "ayah", amt: "end", fs: "2", fa: "255", ts: "2", ta: "" });
     expect(resubmit.status).toBe(303);
     const two = await (await req(e, `${edit}/night/2`)).text();

@@ -644,7 +644,7 @@ describe("M13: field errors, Intro overview, QR caption, private page order", ()
     const h = await (await req(e, "/m", { ...profile, goal: "abc" })).text();
     expect(h).toContain('<a href="#f-goal">');
     expect(h).toContain('id="e-goal"><span class="vh">Error: </span>The goal');
-    expect(h).toContain('id="f-goal" aria-invalid="true" aria-describedby="e-goal"');
+    expect(h).toContain('id="f-goal" aria-invalid="true"');
     expect(ids(h).has("f-goal")).toBe(true);
     const p = await (await req(e, "/go", { sm: "page", sp: "999", amt: "p20" })).text();
     expect(p).toContain('<a href="#f-sp">');

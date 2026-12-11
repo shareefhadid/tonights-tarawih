@@ -44,7 +44,7 @@ const ogImage = (env: Env) => `${env.PUBLIC_ORIGIN}/og.jpg`;
 function page(t: string, body: string, status = 200, cache = "no-store", meta: Meta = {}) {
   const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(t)}</title>${NOINDEX ? `<meta name="robots" content="noindex">` : ""}<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.ico" sizes="32x32"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#141414" media="(prefers-color-scheme: dark)"><meta property="og:title" content="${esc(t)}"><meta property="og:type" content="website"><meta property="og:site_name" content="Tonight's Tarawih">${meta.description ? `<meta name="description" content="${esc(meta.description)}"><meta property="og:description" content="${esc(meta.description)}">` : ""}${meta.url ? `<meta property="og:url" content="${esc(meta.url)}">` : ""}${meta.image ? `<meta property="og:image" content="${esc(meta.image)}"><meta property="og:image:alt" content="Tonight's Tarawih: a summary of tonight's recitation"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">` : ""}<style>
-:root{color-scheme:light dark;--fg:#1b1b1b;--bg:#fbfaf7;--mut:#6b6b6b;--line:#e4e1da;--card:#f2efe8}
+:root{--err:#b3261e;color-scheme:light dark;--fg:#1b1b1b;--bg:#fbfaf7;--mut:#6b6b6b;--line:#e4e1da;--card:#f2efe8}
 @media (prefers-color-scheme:dark){:root{--fg:#ece9e2;--bg:#141414;--mut:#9a968e;--line:#2c2b29;--card:#1e1d1b;--err:#f2b8b5}}
 :root{--shadow-color:220 30% 10%;--shadow-md:0 1px 2px hsl(var(--shadow-color)/.06),0 2px 4px hsl(var(--shadow-color)/.06),0 4px 8px hsl(var(--shadow-color)/.05),0 8px 16px hsl(var(--shadow-color)/.05),0 16px 32px hsl(var(--shadow-color)/.04)}
 @media (prefers-color-scheme:dark){:root{--shadow-color:0 0% 0%}}
@@ -81,7 +81,7 @@ form textarea{resize:none;field-sizing:content;min-height:4.5rem;max-height:16re
 .give{display:grid;gap:.6rem;background:var(--card);border-radius:.6rem;padding:1rem;box-shadow:var(--shadow-md)}.give .amt{margin:0}.give .bar{height:.6rem}.give .bar .now{background:#2e7d4f}
 /* Buttons: <button> and a.btn share one look. Primary by default, .btn-2 for secondary. */
 /* Colour fades use a symmetric curve so the change is visible; ease-out (front-loaded) is kept for movement. */
-:root{--err:#b3261e;--ease-out:cubic-bezier(0.16,1,0.3,1);--ease-fade:cubic-bezier(0.4,0,0.2,1);--dur:200ms;--state-hover:10%;--state-press:16%}
+:root{--ease-out:cubic-bezier(0.16,1,0.3,1);--ease-fade:cubic-bezier(0.4,0,0.2,1);--dur:200ms;--state-hover:10%;--state-press:16%}
 :is(button,.btn){display:inline-flex;align-items:center;justify-content:center;font:inherit;font-weight:600;line-height:1.25;padding:.65rem 1rem;border:1px solid transparent;border-radius:.4rem;--fill:var(--fg);--ink:var(--bg);background:var(--fill);color:var(--ink);text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color var(--dur) var(--ease-fade),border-color var(--dur) var(--ease-fade),transform 100ms var(--ease-out)}
 .btn{justify-self:start}[hidden]{display:none!important}:is(button,.btn):disabled{opacity:.5;cursor:not-allowed}
 /* State layers: the ink colour laid over the fill, 10% on hover and 16% on press. */

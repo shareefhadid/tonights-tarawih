@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Database from "better-sqlite3";
 import { readFileSync } from "node:fs";
-import worker, { donateCard, validateMasjid, type Env } from "../src/index";
+import worker, { donateCard, validateMasjid, errFor, NIGHT_ERRS, MASJID_ERRS, nightPage, type Env } from "../src/index";
+import { makeRange, parseRef, type Range } from "../src/range";
+import { idx } from "../src/quran";
 import { _resetToken } from "../src/qf";
 
 /** Real SQL: in-memory SQLite with the repo's migrations, behind D1's prepare/bind/first/all/run. */
@@ -101,7 +103,7 @@ describe("masjid profile", () => {
     const r = await req(e, "/m", { ...profile, name: "" });
     expect(r.status).toBe(400);
     const h = await r.text();
-    expect(h).toContain('<p class="err" role="alert">Enter the masjid&#39;s name.</p>');
+    expect(h).toContain('<div class="errsum" role="alert"><b>There is a problem</b><p class="err"><a href="#f-name">Enter the masjid&#39;s name.</a></p>');
     expect(h).toContain('value="https://give.example.org/noor"');
   });
 
@@ -124,18 +126,18 @@ describe("masjid profile", () => {
 describe("validateMasjid", () => {
   const v = (o: Record<string, string>) => validateMasjid(new URLSearchParams({ name: "N", ...o }));
   it("accepts https only and normalises", () => {
-    expect(v({ donate: "javascript:alert(1)" })).toMatch(/https/);
-    expect(v({ donate: "http://a.org" })).toMatch(/https/);
-    expect(v({ donate: "not a url" })).toMatch(/valid/);
+    expect(String(v({ donate: "javascript:alert(1)" }))).toMatch(/https/);
+    expect(String(v({ donate: "http://a.org" }))).toMatch(/https/);
+    expect(String(v({ donate: "not a url" }))).toMatch(/valid/);
     expect((v({ donate: "https://A.org" }) as { donate_url: string }).donate_url).toBe("https://a.org/");
   });
   it("goal is 1+ or empty, raised 0+ or empty, currency from the list", () => {
-    expect(v({ goal: "0" })).toMatch(/goal/i);
-    expect(v({ goal: "-5" })).toMatch(/goal/i);
-    expect(v({ raised: "1.5" })).toMatch(/raised/i);
+    expect(String(v({ goal: "0" }))).toMatch(/goal/i);
+    expect(String(v({ goal: "-5" }))).toMatch(/goal/i);
+    expect(String(v({ raised: "1.5" }))).toMatch(/raised/i);
     expect(v({ goal: "", raised: "" })).toMatchObject({ goal: null, raised: null, currency: "USD" });
-    expect(v({ currency: "XXX" })).toMatch(/currency/);
-    expect(validateMasjid(new URLSearchParams({ name: " " }))).toMatch(/name/);
+    expect(String(v({ currency: "XXX" }))).toMatch(/currency/);
+    expect(validateMasjid(new URLSearchParams({ name: " " }))).toEqual(["Enter the masjid's name."]);
   });
 });
 
@@ -612,5 +614,89 @@ describe("after posting: back to the private page, posted dialog, share card", (
     const e = mkEnv(sqliteDb());
     const r = await req(e, "/go", { fs: "1", fa: "1", ts: "1", ta: "7" });
     expect(new URL(r.headers.get("location")!).pathname).toMatch(/^\/t\/[a-z0-9]{6}$/);
+  });
+});
+
+describe("M13: field errors, Intro overview, QR caption, private page order", () => {
+  const ids = (h: string) => new Set([...h.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]));
+  it("maps one message per field, per form", () => {
+    const n = (m: string) => errFor(NIGHT_ERRS, m)?.id, mj = (m: string) => errFor(MASJID_ERRS, m)?.id;
+    expect(mj("Masjid name is over 60 characters.")).toBe("name");
+    expect(n("Masjid name is over 60 characters.")).toBe("m");
+    expect(mj("Enter the masjid's name.")).toBe("name");
+    expect(mj("The donation link must start with https://")).toBe("donate");
+    expect(mj("The goal must be a whole number from 1 to 10,000,000.")).toBe("goal");
+    expect(mj("Amount raised must be a whole number from 0 to 10,000,000.")).toBe("raised");
+    expect(mj("Pick a currency from the list.")).toBe("currency");
+    expect(n("Choose which night this is.")).toBe("night");
+    expect(n("Night must be a number from 1 to 30.")).toBe("night");
+    expect(n("Night 2 is already posted (Al-Baqarah 21–40). To swap them, first move one to a free number, like Night 3.")).toBe("night");
+    expect(n("Choose a juz from 1 to 30.")).toBe("sj");
+    expect(n("Enter a page from 1 to 604.")).toBe("sp");
+    expect(n("Start ayah is not valid.")).toBe("fs");
+    expect(n("Choose how much will be recited.")).toBe("amt");
+    expect(n("End must come after start.")).toBe("ts");
+    expect(n("The note is over 280 characters.")).toBe("note");
+    expect(n("Couldn't save tonight's page. Please try again.")).toBeUndefined();
+  });
+  it("shows the error by its field and links to it", async () => {
+    const e = mkEnv(sqliteDb());
+    const h = await (await req(e, "/m", { ...profile, goal: "abc" })).text();
+    expect(h).toContain('<a href="#f-goal">');
+    expect(h).toContain('id="e-goal"><span class="vh">Error: </span>The goal');
+    expect(h).toContain('id="f-goal" aria-invalid="true"');
+    expect(ids(h).has("f-goal")).toBe(true);
+    const p = await (await req(e, "/go", { sm: "page", sp: "999", amt: "p20" })).text();
+    expect(p).toContain('<a href="#f-sp">');
+    expect(p).toContain('id="f-sp" aria-invalid="true"');
+  });
+  it("lists every masjid form error at once, each by its field", async () => {
+    const h = await (await req(mkEnv(sqliteDb()), "/m", { ...profile, name: "", donate: "http://x.org", goal: "abc" })).text();
+    for (const f of ["name", "donate", "goal"]) {
+      expect(h).toContain(`<a href="#f-${f}">`);
+      expect(h).toContain(`id="f-${f}" aria-invalid="true"`);
+    }
+    expect(h.indexOf("#f-name")).toBeLessThan(h.indexOf("#f-donate"));
+  });
+  it("the replace prompt is a notice with a Replace button, not an error", async () => {
+    const e = mkEnv(sqliteDb());
+    const { id, k } = await create(e);
+    const body = (fa: string) => ({ mid: id, k, night: "4", sm: "ayah", fs: "2", fa, amt: "end", ts: "2", ta: String(+fa + 9), note: "" });
+    await req(e, "/go", body("1"));
+    const w = await (await req(e, "/go", body("21"))).text();
+    expect(w).toContain('<p class="notice" role="alert">Night 4 is already posted');
+    expect(w).toContain('class="btn-2 btn-danger">Replace Night 4</button>');
+    expect(w).toContain(`<a class="btn btn-2" href="/m/${id}/edit/${k}#nights">Cancel</a>`);
+    expect(w).not.toContain('aria-invalid="true"');
+  });
+  it("the Intro lists every ruku' of the night with all its themes, each linking to its section in Tafsir", () => {
+    const r = makeRange(parseRef("2:142")!, parseRef("2:252")!) as Range;
+    const h = nightPage(r);
+    const intro = h.slice(h.indexOf('id="intro"'), h.indexOf('id="tafsir"'));
+    const links = [...intro.matchAll(/<li><a href="#(s\d+)">/g)].map((m) => m[1]);
+    expect(links.length).toBe(17);
+    for (const t of links) expect(ids(h).has(t)).toBe(true);
+    expect(+links.at(-1)!.slice(1)).toBeGreaterThan(idx(parseRef("2:142")!) + 0.75 * (r.count - 1));
+    expect(intro).toContain("<h2>What's recited</h2>");
+  });
+  it("captions the masjid QR on the public and private pages", async () => {
+    const e = mkEnv(sqliteDb());
+    const { id, edit } = await create(e);
+    const pub = await (await req(e, `/m/${id}`)).text();
+    expect(pub).toContain("Send this page to family and friends");
+    expect(pub).toContain('aria-label="QR code for Masjid Al-Noor&#39;s page"');
+    expect(await (await req(e, edit)).text()).toContain("Scanning it opens your public masjid page");
+  });
+  it("the private page leads with the post form; the private link box moves below the nights except on first arrival", async () => {
+    const e = mkEnv(sqliteDb());
+    const { id, k, edit } = await create(e);
+    await req(e, "/go", { mid: id, k, night: "1", sm: "juz", sj: "1", amt: "p20", note: "" });
+    const h = await (await req(e, edit)).text();
+    expect(h.indexOf('id="post"')).toBeLessThan(h.indexOf('id="nights"'));
+    expect(h.indexOf('class="priv"')).toBeGreaterThan(h.indexOf('id="nights"'));
+    const n = await (await req(e, `${edit}?new=1`)).text();
+    expect(n.indexOf('class="priv"')).toBeLessThan(n.indexOf('id="post"'));
+    const rm = await (await req(e, `${edit}?removed=1`)).text();
+    expect(rm.indexOf("Removed Night 1.")).toBeGreaterThan(rm.indexOf('id="nights"'));
   });
 });

@@ -45,7 +45,7 @@ function page(t: string, body: string, status = 200, cache = "no-store", meta: M
   const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(t)}</title>${NOINDEX ? `<meta name="robots" content="noindex">` : ""}<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.ico" sizes="32x32"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#141414" media="(prefers-color-scheme: dark)"><meta property="og:title" content="${esc(t)}"><meta property="og:type" content="website"><meta property="og:site_name" content="Tonight's Tarawih">${meta.description ? `<meta name="description" content="${esc(meta.description)}"><meta property="og:description" content="${esc(meta.description)}">` : ""}${meta.url ? `<meta property="og:url" content="${esc(meta.url)}">` : ""}${meta.image ? `<meta property="og:image" content="${esc(meta.image)}"><meta property="og:image:alt" content="Tonight's Tarawih: a summary of tonight's recitation"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">` : ""}<style>
 :root{color-scheme:light dark;--fg:#1b1b1b;--bg:#fbfaf7;--mut:#6b6b6b;--line:#e4e1da;--card:#f2efe8}
-@media (prefers-color-scheme:dark){:root{--fg:#ece9e2;--bg:#141414;--mut:#9a968e;--line:#2c2b29;--card:#1e1d1b}}
+@media (prefers-color-scheme:dark){:root{--fg:#ece9e2;--bg:#141414;--mut:#9a968e;--line:#2c2b29;--card:#1e1d1b;--err:#f2b8b5}}
 :root{--shadow-color:220 30% 10%;--shadow-md:0 1px 2px hsl(var(--shadow-color)/.06),0 2px 4px hsl(var(--shadow-color)/.06),0 4px 8px hsl(var(--shadow-color)/.05),0 8px 16px hsl(var(--shadow-color)/.05),0 16px 32px hsl(var(--shadow-color)/.04)}
 @media (prefers-color-scheme:dark){:root{--shadow-color:0 0% 0%}}
 .top{display:flex;align-items:center;justify-content:space-between;padding:.25rem 0 .75rem;margin-bottom:.5rem;border-bottom:1px solid var(--line)}.top .brand{font-weight:700;text-decoration:none;letter-spacing:-.01em}
@@ -68,7 +68,7 @@ h1{font-size:1.35rem;line-height:1.3;margin:.5rem 0}h2{font-size:1.2rem;line-hei
 .imam p{margin:.25rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 details summary{cursor:pointer;font-weight:600;padding:.25rem 0;color:var(--mut);font-size:.9rem}details[open] summary{margin-bottom:.25rem}details p{margin:.5rem 0}
 .intro{background:var(--card);border-radius:.5rem;padding:.75rem 1rem;margin:0 0 1.25rem}details.intro{padding:.4rem 1rem;margin:0 0 .5rem}details.intro:not([open]) summary{margin:0}.intro h3{margin:0 0 .25rem;font-size:1rem}.intro p{margin:.4rem 0}.src{font-size:.8rem;color:var(--mut)}
-h3.sec{font-size:1.1rem;margin:1.5rem 0 .5rem}h3.sec .mut{font-weight:400;font-size:.9rem}.th{margin:0 0 1rem;scroll-margin-top:1rem}.recited li{padding:.4rem 0;border-top:1px solid var(--line)}.recited li:first-child{border-top:0}.recited a{font-weight:600}.recited .mut{font-size:.85rem;white-space:nowrap}.th h4{margin:0;font-size:1rem;line-height:1.35}.th h4 .mut{font-weight:400;font-size:.85rem;white-space:nowrap}.th>p{margin:.3rem 0}
+h3.sec{font-size:1.1rem;margin:1.5rem 0 .5rem}h3.sec .mut{font-weight:400;font-size:.9rem}.th{margin:0 0 1rem;scroll-margin-top:1rem}.recited li{padding:.5rem 0;border-top:1px solid var(--line)}.recited li:first-child{border-top:0}.recited a{font-weight:600}.recited span{display:block}section:target>h3.sec{background:color-mix(in oklab,var(--fg) 8%,transparent);border-radius:.3rem}.th h4{margin:0;font-size:1rem;line-height:1.35}.th h4 .mut{font-weight:400;font-size:.85rem;white-space:nowrap}.th>p{margin:.3rem 0}
 .tr{margin:0}
 ol{list-style:none;padding:0;margin:0}li.g{border-top:1px solid var(--line);padding:.75rem 0}li.g:first-child{border-top:0;padding-top:0}li.g>b{font-size:1.05rem}li.g ul{padding-left:1.1rem;margin:.3rem 0}
 li.g li .mut{font-size:.85rem;white-space:nowrap}
@@ -77,11 +77,11 @@ li.g li .mut{font-size:.85rem;white-space:nowrap}
 .toast{position:fixed;left:50%;bottom:calc(1rem + env(safe-area-inset-bottom));z-index:20;max-width:calc(100vw - 2rem);padding:.6rem 1rem;border-radius:999px;background:var(--fg);color:var(--bg);font-size:.9rem;font-weight:600;box-shadow:var(--shadow-md);pointer-events:none;opacity:0;transform:translate(-50%,.5rem);transition:opacity 120ms cubic-bezier(0.7,0,0.84,0),transform 120ms cubic-bezier(0.7,0,0.84,0)}.toast.on{opacity:1;transform:translate(-50%,0);transition-duration:200ms;transition-timing-function:var(--ease-out)}body:has(.dock) .toast{bottom:calc(4.75rem + env(safe-area-inset-bottom))}
 form input,form select,form textarea{font:inherit;width:100%;box-sizing:border-box;padding:.5rem;border:1px solid var(--line);border-radius:.4rem;background:var(--bg);color:var(--fg)}
 form textarea{resize:none;field-sizing:content;min-height:4.5rem;max-height:16rem}form{display:grid;gap:1.1rem}form fieldset{border:0;padding:0;margin:0;display:grid;gap:.75rem}.ref{display:grid;grid-template-columns:minmax(0,1fr) 7rem;gap:.5rem}form select{appearance:none;-webkit-appearance:none;padding-right:2.25rem;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:right 1.05rem center,right .75rem center;background-size:.3rem .3rem;background-repeat:no-repeat;text-overflow:ellipsis}form label{display:grid;gap:.25rem}.ql,form legend{font-weight:600;font-size:1.05rem}form legend{padding:0;margin-bottom:.25rem}.opt-tag{font-weight:400;color:var(--mut)}form label.chk{cursor:pointer;display:flex;align-items:center;gap:.5rem;font-size:.95rem}.chk input{width:1.15rem;height:1.15rem;margin:0;accent-color:var(--fg)}.chk input:focus-visible{outline:2px solid var(--fg);outline-offset:2px}.hint{font-size:.85rem;color:var(--mut)}
-.err{color:#b3261e;--err:#b3261e}@media (prefers-color-scheme:dark){.err{color:#f2b8b5}form [aria-invalid]{border-color:#f2b8b5!important}}p.err{margin:0;font-weight:600}.errsum{border:3px solid #b3261e;border-radius:.4rem;padding:.75rem 1rem;margin:0 0 1rem}.errsum b{display:block;margin-bottom:.25rem}.errsum p+p{margin-top:.25rem}@media (prefers-color-scheme:dark){.errsum{border-color:#f2b8b5}}p.err a{color:inherit}.ref>.err{grid-column:1/-1}form [aria-invalid]{border-color:#b3261e;border-width:2px}.notice{margin:0 0 1rem;padding:.75rem 1rem;border-left:4px solid var(--fg);background:var(--card);border-radius:.4rem;font-weight:600}
+.err{color:var(--err)}p.err{margin:0;font-weight:600}.errsum{border:3px solid var(--err);border-radius:.4rem;padding:.75rem 1rem;margin:0 0 1rem}.errsum b{display:block;margin-bottom:.25rem}.errsum p+p{margin-top:.25rem}p.err a{color:inherit}.ref>.err{grid-column:1/-1}form [aria-invalid]{border-color:var(--err);box-shadow:inset 0 0 0 1px var(--err)}form :is(label,fieldset):has(>.err){border-left:4px solid var(--err);padding-left:.75rem}.notice{margin:0 0 1rem;padding:.75rem 1rem;border-left:4px solid var(--fg);background:var(--card);border-radius:.4rem;font-weight:600}
 .give{display:grid;gap:.6rem;background:var(--card);border-radius:.6rem;padding:1rem;box-shadow:var(--shadow-md)}.give .amt{margin:0}.give .bar{height:.6rem}.give .bar .now{background:#2e7d4f}
 /* Buttons: <button> and a.btn share one look. Primary by default, .btn-2 for secondary. */
 /* Colour fades use a symmetric curve so the change is visible; ease-out (front-loaded) is kept for movement. */
-:root{--ease-out:cubic-bezier(0.16,1,0.3,1);--ease-fade:cubic-bezier(0.4,0,0.2,1);--dur:200ms;--state-hover:10%;--state-press:16%}
+:root{--err:#b3261e;--ease-out:cubic-bezier(0.16,1,0.3,1);--ease-fade:cubic-bezier(0.4,0,0.2,1);--dur:200ms;--state-hover:10%;--state-press:16%}
 :is(button,.btn){display:inline-flex;align-items:center;justify-content:center;font:inherit;font-weight:600;line-height:1.25;padding:.65rem 1rem;border:1px solid transparent;border-radius:.4rem;--fill:var(--fg);--ink:var(--bg);background:var(--fill);color:var(--ink);text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color var(--dur) var(--ease-fade),border-color var(--dur) var(--ease-fade),transform 100ms var(--ease-out)}
 .btn{justify-self:start}[hidden]{display:none!important}:is(button,.btn):disabled{opacity:.5;cursor:not-allowed}
 /* State layers: the ink colour laid over the fill, 10% on hover and 16% on press. */
@@ -250,12 +250,12 @@ export function nightPage(r: Range, x: Extras = {}): string {
   const tl = buildTimeline(r), secId = (g: Group) => `s${idx(g.span.from)}`;
   const groups = tl
     .map((g) => `<section id="${secId(g)}"><h3 class="sec">${esc(spanText(g.span))} <span class="mut">· ruku' ${g.n}</span></h3>${g.items
-      .map((it) => `<div class="th"${it.theme ? ` id="t${idx(it.span.from)}"` : ""}><h4>${it.theme ? `${esc(it.theme)} <span class="mut">${sp(it.span)}</span>` : `<span class="mut">${sp(it.span)}</span>`}${sajdahsIn(idx(it.span.from), idx(it.span.to))
+      .map((it) => `<div class="th"><h4>${it.theme ? `${esc(it.theme)} <span class="mut">${sp(it.span)}</span>` : `<span class="mut">${sp(it.span)}</span>`}${sajdahsIn(idx(it.span.from), idx(it.span.to))
         .map((x) => ` <span class="badge">${x.some ? "Sajdah for some imams" : "Sajdah"} · ayah ${x.a}</span>`).join("")}</h4>${summaryBlock(it.span)}</div>`)
       .join("")}</section>`)
     .join("");
-  // One line per ruku': its first theme, linking to it in Tafsir (a plain anchor, so Back returns to Intro).
-  const recited = tl.flatMap((g) => { const t = g.items.find((i) => i.theme); return t ? [`<li><a href="#t${idx(t.span.from)}">${esc(t.theme!)}</a> <span class="mut">${esc(spanText(g.span))}</span></li>`] : []; });
+  // One line per ruku': its range and every theme in it, linking to that section in Tafsir (a plain anchor, so Back returns to Intro).
+  const recited = tl.flatMap((g) => { const ts = g.items.flatMap((i) => (i.theme ? [i.theme] : [])); return ts.length ? [`<li><a href="#${secId(g)}">${esc(spanText(g.span))}</a><span>${ts.map(esc).join(" · ")}</span></li>`] : []; });
   const chips = tl.map((g) => `<a href="#${secId(g)}">${esc(spanText(g.span))}</a>`).join("");
   const intros = x.intros ?? [], collapse = intros.length > 3;
   const pr = x.profile, card = pr && hasCard(pr);
@@ -353,10 +353,10 @@ const DEMOS: [string, string, string][] = [
 ];
 type Key = { mid: string; k: string };
 type Cont = { label: string };
-function home(q: URLSearchParams, error?: string, key?: Key, cont?: Cont): string {
+function home(q: URLSearchParams, error?: string, key?: Key, cont?: Cont, replacing = false): string {
   const val = (k: string) => esc(q.get(k) ?? "");
   const { sm, amt } = formModes(q);
-  const confirm = key && !q.get("replace") && error && /^Night \d+ is already posted.*Replace it/.test(error) ? q.get("confirm") : null; // a replace prompt, not an input error
+  const confirm = replacing ? q.get("confirm") : null; // a replace prompt, not an input error
   const e: FErrs = confirm || !error ? [] : errsFor(NIGHT_ERRS, [error]);
   const ref = (p: "f" | "t", cls: string, w = p === "f" ? "Start" : "Last") => `<div class="ref ${cls}">
 <label><span class="hint">Surah</span><select ${fa(e, p + "s")} name="${p}s" aria-label="${w} surah">${surahOptions(q.get(`${p}s`) ?? "1")}</select></label>
@@ -369,18 +369,18 @@ function home(q: URLSearchParams, error?: string, key?: Key, cont?: Cont): strin
   const back = key ? `/m/${esc(key.mid)}/edit/${esc(key.k)}#nights` : "";
   return `${key ? rep ? `<a class="back" href="${back}">Back to your masjid page</a><h1 id="post">Change Night ${esc(rep)}</h1><p class="mut">Same link as before: anyone who opens it sees the corrected night.</p>` : `<h2 id="post">Post tonight's page</h2><p class="mut">It gets its own short link and shows on your masjid page.</p>` : `<section class="hero"><h1>A short guide to tonight's Tarawih</h1><p>For imams and organisers: enter what you'll recite tonight and get a link and QR code to share with your congregation. They'll see what each surah is about and a simple explanation, to read before or after salah.</p><p class="start">Posting every night for a masjid? <a class="btn btn-2 btn-sm" href="/m">Make a masjid page</a></p></section>`}
 ${confirm ? `<p class="notice" role="alert">${esc(error!)}</p>` : topErr(e)}<form class="night" action="/go" method="post" novalidate>${key ? `<input type="hidden" name="mid" value="${esc(key.mid)}"><input type="hidden" name="k" value="${esc(key.k)}">` : ""}${nightField}
-<fieldset><legend>Where does ${rep ? "this night" : "tonight"} start?</legend>${fe(e, "sj")}${fe(e, "sp")}${fe(e, "fs")}${cont ? `<p class="hint cont">${esc(cont.label)}</p>` : ""}
+<fieldset><legend>Where does ${rep ? "this night" : "tonight"} start?</legend>${fe(e, "fs")}${cont ? `<p class="hint cont">${esc(cont.label)}</p>` : ""}
 <div class="seg">${mode("juz", "Juz")}${mode("page", "Page")}${mode("ayah", "Ayah")}</div>
-<label class="m-juz"><span class="hint">Juz</span><select ${fa(e, "sj")} name="sj">${juzSel}</select></label>
-<label class="m-page"><span class="hint">Page number (1–604, Madani mushaf)</span><input ${fa(e, "sp")} type="number" name="sp" inputmode="numeric" value="${esc(q.get("sp") ?? "1")}"></label>
+<label class="m-juz"><span class="hint">Juz</span>${fe(e, "sj")}<select ${fa(e, "sj")} name="sj">${juzSel}</select></label>
+<label class="m-page"><span class="hint">Page number (1–604, Madani mushaf)</span>${fe(e, "sp")}<input ${fa(e, "sp")} type="number" name="sp" inputmode="numeric" value="${esc(q.get("sp") ?? "1")}"></label>
 ${ref("f", "m-ayah")}</fieldset>
-<fieldset><legend>How much will be recited?</legend>${fe(e, "amt")}${fe(e, "ts")}
+<fieldset><legend>How much will be recited?</legend>${fe(e, "amt")}
 <select ${fa(e, "amt")} name="amt" aria-label="How much will be recited">${AMOUNTS.map(([v, , l]) => `<option value="${v}"${amt === v ? " selected" : ""}>${l}</option>`).join("")}</select>
-<div class="m-end"><span class="hint">Last ayah</span>${ref("t", "")}</div></fieldset>
+<div class="m-end"><span class="hint">Last ayah</span>${fe(e, "ts")}${ref("t", "")}</div></fieldset>
 ${key ? "" : `<label>${field("Masjid name", true)}${fe(e, "m")}<input ${fa(e, "m")} name="m" maxlength="${LIMITS.name}" placeholder="e.g. Masjid Al-Noor" value="${val("m")}"></label>`}
 <label>${field("Notes for attendees", true)}${fe(e, "note")}<textarea ${fa(e, "note")} name="note" rows="3" maxlength="${LIMITS.longNote}" placeholder="e.g. Parking is behind the school. Tonight we finish Al-Baqarah.">${val("note")}</textarea><span class="hint">Up to ${LIMITS.longNote} characters.</span></label>${
   key ? `<input type="hidden" name="keepf" value="${esc(q.get("keepf") ?? (q.get("keep") ? "1" : "0"))}"><label class="chk"><input type="checkbox" name="keep" value="1"${q.get("keep") ? " checked" : ""}>Use this note for future nights</label>` : ""}
-${rep ? `<div class="btns form-btns"><button type="submit">Save changes</button><a class="btn btn-2" href="${back}">Cancel</a></div>` : `${confirm ? `<div class="btns form-btns">` : ""}<button type="submit"${confirm ? ` class="btn-danger"` : ""}>${confirm ? `Replace Night ${esc(confirm)}` : key ? "Post tonight's page" : "Make tonight's page"}</button>${confirm ? `<script>(()=>{const f=document.currentScript.closest("form"),b=f.querySelector("button[type=submit]"),n=f.elements.night;n.addEventListener("input",()=>{const r=+n.value===${JSON.stringify(+confirm)};b.textContent=r?"Replace Night ${+confirm}":"Post tonight's page";b.classList.toggle("btn-danger",r)})})()</script><a class="btn btn-2" href="${back}">Cancel</a></div>` : ""}`}</form>${formScript}${key ? "" : `
+${rep ? `<div class="btns form-btns"><button type="submit">Save changes</button><a class="btn btn-2" href="${back}">Cancel</a></div>` : `${confirm ? `<div class="btns form-btns">` : ""}<button type="submit"${confirm ? ` class="btn-2 btn-danger"` : ""}>${confirm ? `Replace Night ${esc(confirm)}` : key ? "Post tonight's page" : "Make tonight's page"}</button>${confirm ? `<script>(()=>{const f=document.currentScript.closest("form"),b=f.querySelector("button[type=submit]"),n=f.elements.night;n.addEventListener("input",()=>{const r=+n.value===${JSON.stringify(+confirm)};b.textContent=r?"Replace Night ${+confirm}":"Post tonight's page";b.classList.toggle("btn-danger",r);b.classList.toggle("btn-2",r)})})()</script><a class="btn btn-2" href="${back}">Cancel</a></div>` : ""}`}</form>${formScript}${key ? "" : `
 <h2>See an example</h2><div class="demos">${DEMOS.map(([q, n, t]) => `<a class="demo" href="/n?${q}"><b>${n}</b><span>${t}</span></a>`).join("")}</div>`}`;
 }
 
@@ -456,16 +456,8 @@ async function checkKey(env: Env, mid: string, k: string): Promise<Profile | nul
 }
 
 type MasjidForm = Omit<Profile, "id" | "default_note">;
-/** Every problem with the masjid form, in field order (GOV.UK: list all errors at once). */
-export function masjidErrors(q: URLSearchParams): string[] {
-  const v = validateMasjidAll(q);
-  return Array.isArray(v) ? v : [];
-}
-export function validateMasjid(q: URLSearchParams): MasjidForm | string {
-  const v = validateMasjidAll(q);
-  return Array.isArray(v) ? v[0] : v;
-}
-function validateMasjidAll(q: URLSearchParams): MasjidForm | string[] {
+/** The masjid form, or every problem with it in field order (GOV.UK: list all errors at once). */
+export function validateMasjid(q: URLSearchParams): MasjidForm | string[] {
   const errs: string[] = [];
   const name = (q.get("name") ?? "").trim();
   if (!name) errs.push("Enter the masjid's name.");
@@ -503,11 +495,11 @@ async function saveDefaultNote(env: Env, prof: Profile, q: URLSearchParams, note
   await env.DB.prepare("UPDATE masjids SET default_note = ? WHERE id = ?").bind(dn, prof.id).run().catch((e) => console.error("default note save failed", e));
 }
 
-function profileForm(action: string, q: URLSearchParams, button: string, error?: string, cancelHref?: string): string {
+function profileForm(action: string, q: URLSearchParams, button: string, errors: string[] = [], cancelHref?: string): string {
   const val = (k: string) => esc(q.get(k) ?? "");
-  const cur = q.get("currency") ?? "USD", msgs = error ? masjidErrors(q) : [], e = errsFor(MASJID_ERRS, msgs.length ? msgs : error ? [error] : []);
+  const cur = q.get("currency") ?? "USD", e = errsFor(MASJID_ERRS, errors);
   return `${topErr(e)}<form${cancelHref ? ` class="details"` : ""} action="${esc(action)}" method="post" novalidate>
-<label>${field("Masjid name")}${fe(e, "name")}<input ${fa(e, "name")} name="name" maxlength="${LIMITS.name}" placeholder="e.g. Masjid Al-Noor" value="${val("name")}"></label>
+<label>${field("Masjid name")}${fe(e, "name")}<input ${fa(e, "name")} name="name" required maxlength="${LIMITS.name}" placeholder="e.g. Masjid Al-Noor" value="${val("name")}"></label>
 <label>${field("Donation link", true)}${fe(e, "donate")}<input ${fa(e, "donate")} name="donate" type="url" inputmode="url" placeholder="https://…" value="${val("donate")}"><span class="hint">Your masjid's own donation page; attendees see where it goes before they tap.</span></label>
 <fieldset class="ref"><legend>Ramadan goal <span class="opt-tag">(optional)</span></legend>${fe(e, "goal")}${fe(e, "currency")}
 <label><span class="hint">Goal</span><input ${fa(e, "goal")} name="goal" inputmode="numeric" autocomplete="off" data-money value="${val("goal")}"></label>
@@ -569,9 +561,9 @@ const postedDialog = (n: MNight, msg: string, masjid: string) =>
   `<dialog id="postdlg" aria-labelledby="pdt"><h3 id="pdt">${esc(msg.replace(/\.$/, ""))}</h3><p>${esc(rangeText(n.r))}. Share it with your congregation, or preview what they'll see.</p><div class="btns"><button type="button" class="btn-2 no">Done</button><a class="btn btn-2" href="/t/${n.id}" target="_blank" rel="noopener">Preview</a>${shareBtn(n, masjid, "")}</div></dialog>` +
   `<script>(()=>{const d=document.getElementById("postdlg");history.replaceState(null,"",location.pathname+"#nights");if(!d.showModal)return;d.querySelector(".no").onclick=()=>d.close();d.showModal()})()</script>`;
 /** Change masjid details: its own page (GOV.UK check answers: Change opens the question on its own page). On a failed save it's refilled with what was typed. */
-function detailsPage(p: Profile, k: string, failed?: { error: string; q: URLSearchParams }): Response {
+function detailsPage(p: Profile, k: string, failed?: { errors: string[]; q: URLSearchParams }): Response {
   const self = `/m/${p.id}/edit/${k}`;
-  const form = profileForm(self, failed?.q ?? profileQuery(p), "Save details", failed?.error, `${self}#profile`);
+  const form = profileForm(self, failed?.q ?? profileQuery(p), "Save details", failed?.errors, `${self}#profile`);
   return priv(page(`Change details · ${p.name}`, `<a class="back" href="${esc(self)}#profile">Back to your masjid page</a><h1>Change masjid details</h1>${form}`, failed ? 400 : 200));
 }
 const moneyOr = (n: number | null, cur: string) => (n === null ? "Not set" : money(n, cur));
@@ -589,11 +581,11 @@ async function editPage(env: Env, p: Profile, k: string, saved?: string, posted?
   const details = `<h2 id="profile">Masjid details</h2><dl class="summary"><div><dt>Name</dt><dd>${esc(p.name)}</dd></div><div><dt>Donation link</dt><dd>${p.donate_url ? esc(p.donate_url) : "Not set"}</dd></div><div><dt>Ramadan goal</dt><dd>${moneyOr(p.goal, p.currency)}</dd></div><div><dt>Raised so far</dt><dd>${moneyOr(p.raised, p.currency)}</dd></div></dl><a class="btn btn-2" href="${esc(self)}/details">Change details</a>`;
   // A status whose redirect lands at #nights shows under that heading (while there are nights to list); others under the h1.
   const status = saved ? `<p role="status"><b>${esc(saved)}</b></p>` : "", atNights = !!ns.length && (!!posted || removed);
-  const box = `<div class="priv"><b>This is your private link.</b> Bookmark it: it's how you post nights and update your goal. Anyone with it can edit your masjid page, so share the public link below instead.<p><code id="plink">${esc(env.PUBLIC_ORIGIN + self)}</code></p><button type="button" class="btn-2" id="pcopy" hidden>Copy private link</button></div><script>${copyJs("pcopy", "#plink")}</script>`;
+  const box = `<div class="priv"><b>This is your private link.</b> Bookmark it: it's how you post nights and update your goal. Anyone with it can edit your masjid page, so share the <a href="#share-pub">public link</a> instead.<p><code id="plink">${esc(env.PUBLIC_ORIGIN + self)}</code></p><button type="button" class="btn-2" id="pcopy" hidden>Copy private link</button></div><script>${copyJs("pcopy", "#plink")}</script>`;
   const body = `<h1>${esc(p.name)}</h1>${atNights ? "" : status}${isNew ? box : ""}
 ${done ? postedDialog(done, saved!, p.name) : ""}${home(c.q, undefined, { mid: p.id, k }, c.cont)}${yourNights(ns, self, p.name, atNights ? status : "")}${isNew ? "" : box}${details}
 ${hasCard(p) ? `<h2>How attendees see it</h2>${donateCard(p, { heading: false })}` : ""}
-${shareBlock(pub, "Share your masjid page", "Show this code at the masjid or share the link. Scanning it opens your public masjid page, with every night's guide.", `QR code for ${p.name}'s page`)}<script>${shareJs}</script>`;
+<div id="share-pub">${shareBlock(pub, "Share your masjid page", "Show this code at the masjid or share the link. Scanning it opens your public masjid page, with every night's guide.", `QR code for ${p.name}'s page`)}</div><script>${shareJs}</script>`;
   return priv(page(`Edit · ${p.name}`, body));
 }
 
@@ -604,7 +596,7 @@ async function masjidRoutes(req: Request, env: Env, u: URL): Promise<Response> {
     if (u.pathname === "/m") {
       if (!post) return page("Make a masjid page", `<h1>Make a masjid page</h1><p class="mut">One page for your masjid: what's recited each night and what it means, past nights, and your donation goal. No account needed: you get a private link to edit it.</p>${profileForm("/m", new URLSearchParams(), "Make masjid page")}`, 200, "no-store", { description: "One page for your masjid: what's recited each night and what it means, past nights and your donation goal.", url: `${env.PUBLIC_ORIGIN}/m`, image: ogImage(env) });
       const q = await form(), m = validateMasjid(q);
-      if (typeof m === "string") return page("Make a masjid page", `<h1>Make a masjid page</h1>${profileForm("/m", q, "Make masjid page", m)}`, 400);
+      if (Array.isArray(m)) return page("Make a masjid page", `<h1>Make a masjid page</h1>${profileForm("/m", q, "Make masjid page", m)}`, 400);
       const { id, k } = await newMasjid(env, m);
       return priv(new Response(null, { status: 303, headers: { location: `${env.PUBLIC_ORIGIN}/m/${id}/edit/${k}?new=1` } }));
     }
@@ -640,7 +632,7 @@ async function masjidRoutes(req: Request, env: Env, u: URL): Promise<Response> {
       if (!post) return editPage(env, p, e[2], sp.has("new") ? "Your masjid page is ready." : sp.has("saved") ? "Saved." : sp.has("removed") ? REMOVED(sp.get("removed")!) : undefined,
         sp.get("posted") ? { id: sp.get("posted")!, updated: sp.has("updated") } : undefined, { isNew: sp.has("new"), removed: sp.has("removed") });
       const q = await form(), m = validateMasjid(q);
-      if (typeof m === "string") return detailsPage(p, e[2], { error: m, q });
+      if (Array.isArray(m)) return detailsPage(p, e[2], { errors: m, q });
       await env.DB.prepare("UPDATE masjids SET name = ?, donate_url = ?, goal = ?, raised = ?, currency = ? WHERE id = ?")
         .bind(m.name, m.donate_url, m.goal, m.raised, m.currency, p.id).run();
       return priv(new Response(null, { status: 303, headers: { location: `${env.PUBLIC_ORIGIN}/m/${p.id}/edit/${e[2]}?saved=1#profile` } }));
@@ -654,7 +646,7 @@ async function masjidRoutes(req: Request, env: Env, u: URL): Promise<Response> {
     const pub = `${env.PUBLIC_ORIGIN}/m/${p.id}`;
     const body = `<h1>${esc(p.name)}</h1>${top ? `<h2>Nights</h2><a class="demo" href="/t/${top.id}"><b>${esc(nightLabel(top))}</b><span>${top.r.count} ayah${top.r.count === 1 ? "" : "s"} · what's recited and what it means</span></a>${
       rest.length ? `<div class="nights">${rest.map((n) => `<a href="/t/${n.id}">${esc(nightLabel(n))}</a>`).join("")}</div>` : ""}` : `<p class="mut">No nights posted yet.</p>`}
-${hasCard(p) ? donateCard(p) : ""}${shareBlock(pub, "Share this page", "Show this code at the masjid or share the link. Scanning it opens this page, with every night's guide.", `QR code for ${p.name}'s page`)}`;
+${hasCard(p) ? donateCard(p) : ""}${shareBlock(pub, "Share this page", "Send this page to family and friends: they can scan the code or open the link, with every night's guide.", `QR code for ${p.name}'s page`)}`;
     return page(p.name, body, 200, "no-cache", { description: `What's recited each night at ${p.name}, what it means, and past nights.`, url: pub, image: ogImage(env) });
   } catch (err) {
     console.error("D1 failed", err);
@@ -712,7 +704,7 @@ export default {
       const f = new URLSearchParams();
       for (const k of ["m", "note"]) f.set(k, q.get(k) ?? "");
       const mid = post ? q.get("mid") : null, key = mid !== null ? { mid, k: q.get("k") ?? "" } : undefined;
-      const form = (err: string, status: number) => (key ? priv(page(q.get("replace") ? `Change Night ${q.get("replace")}` : "Post tonight's page", home(q, err, key), status)) : page("Tonight's Tarawih", home(q, err), status));
+      const form = (err: string, status: number, replacing = false) => (key ? priv(page(q.get("replace") ? `Change Night ${q.get("replace")}` : "Post tonight's page", home(q, err, key, undefined, replacing), status)) : page("Tonight's Tarawih", home(q, err), status));
       let prof: Profile | null = null;
       if (key) {
         try {
@@ -770,7 +762,7 @@ export default {
           return await saveDefaultNote(env, prof, q, v.note), priv(new Response(null, { status: 303, headers: { location: postedUrl(env, prof.id, key!.k, ex.id, !!rep) } })); // a double tap: it's already posted
         if (ex && rep !== String(n) && q.get("confirm") !== String(n)) {
           q.set("confirm", String(n));
-          return form(`Night ${n} is already posted (${rangeText(ex.r)}). Replace it, or change the night number.`, 409);
+          return form(`Night ${n} is already posted (${rangeText(ex.r)}). Replace it (people with its link will see the new range), or change the night number.`, 409, true);
         }
         v.masjidId = prof.id;
         v.night = n;

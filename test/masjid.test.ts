@@ -126,18 +126,18 @@ describe("masjid profile", () => {
 describe("validateMasjid", () => {
   const v = (o: Record<string, string>) => validateMasjid(new URLSearchParams({ name: "N", ...o }));
   it("accepts https only and normalises", () => {
-    expect(v({ donate: "javascript:alert(1)" })).toMatch(/https/);
-    expect(v({ donate: "http://a.org" })).toMatch(/https/);
-    expect(v({ donate: "not a url" })).toMatch(/valid/);
+    expect(String(v({ donate: "javascript:alert(1)" }))).toMatch(/https/);
+    expect(String(v({ donate: "http://a.org" }))).toMatch(/https/);
+    expect(String(v({ donate: "not a url" }))).toMatch(/valid/);
     expect((v({ donate: "https://A.org" }) as { donate_url: string }).donate_url).toBe("https://a.org/");
   });
   it("goal is 1+ or empty, raised 0+ or empty, currency from the list", () => {
-    expect(v({ goal: "0" })).toMatch(/goal/i);
-    expect(v({ goal: "-5" })).toMatch(/goal/i);
-    expect(v({ raised: "1.5" })).toMatch(/raised/i);
+    expect(String(v({ goal: "0" }))).toMatch(/goal/i);
+    expect(String(v({ goal: "-5" }))).toMatch(/goal/i);
+    expect(String(v({ raised: "1.5" }))).toMatch(/raised/i);
     expect(v({ goal: "", raised: "" })).toMatchObject({ goal: null, raised: null, currency: "USD" });
-    expect(v({ currency: "XXX" })).toMatch(/currency/);
-    expect(validateMasjid(new URLSearchParams({ name: " " }))).toMatch(/name/);
+    expect(String(v({ currency: "XXX" }))).toMatch(/currency/);
+    expect(validateMasjid(new URLSearchParams({ name: " " }))).toEqual(["Enter the masjid's name."]);
   });
 });
 
@@ -665,15 +665,15 @@ describe("M13: field errors, Intro overview, QR caption, private page order", ()
     await req(e, "/go", body("1"));
     const w = await (await req(e, "/go", body("21"))).text();
     expect(w).toContain('<p class="notice" role="alert">Night 4 is already posted');
-    expect(w).toContain(">Replace Night 4</button>");
+    expect(w).toContain('class="btn-2 btn-danger">Replace Night 4</button>');
     expect(w).toContain(`<a class="btn btn-2" href="/m/${id}/edit/${k}#nights">Cancel</a>`);
     expect(w).not.toContain('aria-invalid="true"');
   });
-  it("the Intro lists every ruku' of the night, each linking to its theme in Tafsir", () => {
+  it("the Intro lists every ruku' of the night with all its themes, each linking to its section in Tafsir", () => {
     const r = makeRange(parseRef("2:142")!, parseRef("2:252")!) as Range;
     const h = nightPage(r);
     const intro = h.slice(h.indexOf('id="intro"'), h.indexOf('id="tafsir"'));
-    const links = [...intro.matchAll(/<li><a href="#(t\d+)">/g)].map((m) => m[1]);
+    const links = [...intro.matchAll(/<li><a href="#(s\d+)">/g)].map((m) => m[1]);
     expect(links.length).toBe(17);
     for (const t of links) expect(ids(h).has(t)).toBe(true);
     expect(+links.at(-1)!.slice(1)).toBeGreaterThan(idx(parseRef("2:142")!) + 0.75 * (r.count - 1));
@@ -683,7 +683,7 @@ describe("M13: field errors, Intro overview, QR caption, private page order", ()
     const e = mkEnv(sqliteDb());
     const { id, edit } = await create(e);
     const pub = await (await req(e, `/m/${id}`)).text();
-    expect(pub).toContain("Scanning it opens this page");
+    expect(pub).toContain("Send this page to family and friends");
     expect(pub).toContain('aria-label="QR code for Masjid Al-Noor&#39;s page"');
     expect(await (await req(e, edit)).text()).toContain("Scanning it opens your public masjid page");
   });

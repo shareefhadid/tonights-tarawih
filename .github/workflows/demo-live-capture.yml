@@ -1,0 +1,21 @@
+name: Demo live capture
+# Records a phone clip of a live night page (read-only GET pages) for the demo video and commits it back to this branch.
+on:
+  push:
+    branches: ["claude/project-thread-xeas0x"]
+    paths: ["demo/live-capture.mjs", ".github/workflows/demo-live-capture.yml"]
+permissions:
+  contents: write
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm i --no-save playwright@1 && npx playwright install --with-deps chromium
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+      - run: node demo/live-capture.mjs
+      - run: cd demo/live && ffmpeg -loglevel error -y -f concat -i frames.txt -vf "fps=30,scale=780:1688,format=yuv420p" -c:v libx264 -crf 18 ../live-intro.mp4
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add demo/live-intro.mp4 demo/live-marks.json && git commit -m "Live demo capture [skip ci]" && git push

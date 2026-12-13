@@ -1,0 +1,23 @@
+// Phone clip of a live night page (GET only, writes nothing): the summary, then the Quran Foundation surah introductions.
+import { chromium } from "playwright";
+import { mkdirSync, writeFileSync } from "node:fs";
+const U = "https://tonights-tarawih.shareefhadid.workers.dev/n?from=1:1&to=2:141&m=Masjid%20Al-Noor";
+mkdirSync("demo/live", { recursive: true });
+const b = await chromium.launch();
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: "light" });
+const p = await ctx.newPage(); const cdp = await ctx.newCDPSession(p);
+const list = []; let t0 = null;
+cdp.on("Page.screencastFrame", ({ data, metadata, sessionId }) => { cdp.send("Page.screencastFrameAck", { sessionId }).catch(() => {}); const t = metadata.timestamp; if (t0 === null) t0 = t; const f = `${String(list.length).padStart(5, "0")}.jpg`; writeFileSync(`demo/live/${f}`, Buffer.from(data, "base64")); list.push([f, t - t0]); });
+await p.goto(U, { waitUntil: "networkidle" });
+await cdp.send("Page.startScreencast", { format: "jpeg", quality: 92, maxWidth: 780, maxHeight: 1688, everyNthFrame: 1 });
+const start = Date.now(), marks = [], mark = (l) => marks.push([l, (Date.now() - start) / 1000]);
+const glide = (y, ms) => p.evaluate(([y, ms]) => new Promise((r) => { const s = scrollY, a = performance.now(); const f = (t) => { const k = Math.min(1, (t - a) / ms), e = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2; scrollTo(0, s + (y - s) * e); k < 1 ? requestAnimationFrame(f) : r(); }; requestAnimationFrame(f); }), [y, ms]);
+const has = await p.locator(".intro").count(); console.log("intro blocks", has);
+mark("top"); await p.waitForTimeout(2000);
+const y = await p.evaluate(() => { const h = [...document.querySelectorAll("h2")].find((e) => /About/i.test(e.textContent)); return h ? h.getBoundingClientRect().top + scrollY - 90 : 900; });
+await glide(y, 2500); mark("about"); await p.waitForTimeout(3000);
+await glide(y + 650, 3000); await p.waitForTimeout(2500); mark("end");
+await cdp.send("Page.stopScreencast"); await p.waitForTimeout(300);
+let txt = "ffconcat version 1.0\n"; list.forEach(([f, t], i) => { txt += `file ${f}\nduration ${((i + 1 < list.length ? list[i + 1][1] : t + 0.5) - t).toFixed(3)}\n`; }); txt += `file ${list.at(-1)[0]}\n`;
+writeFileSync("demo/live/frames.txt", txt); writeFileSync("demo/live-marks.json", JSON.stringify({ marks, intros: has }));
+await b.close();

@@ -40,6 +40,10 @@ const ayahsText = (sp: Span) => (sp.from.a === sp.to.a ? `ayah ${sp.from.a}` : `
 export type Meta = { description?: string; url?: string; image?: string };
 /** Keeps every page out of search results until a domain is settled. Also public/_headers; see README "Indexing". */
 const NOINDEX = true;
+/** Cloudflare Web Analytics site token (public by design). Empty turns the beacon off. */
+export const CF_BEACON_TOKEN = "";
+/** Cookieless page-view beacon. Skipped on private edit pages, whose path carries the edit token. */
+export const beacon = (token = CF_BEACON_TOKEN) => token ? `<script>if(!/\\/edit\\//i.test(location.pathname)){var s=document.createElement("script");s.defer=true;s.src="https://static.cloudflareinsights.com/beacon.min.js";s.setAttribute("data-cf-beacon",'{"token":"${token}"}');document.head.appendChild(s)}</script>` : "";
 const ogImage = (env: Env) => `${env.PUBLIC_ORIGIN}/og.jpg`;
 function page(t: string, body: string, status = 200, cache = "no-store", meta: Meta = {}) {
   const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -102,7 +106,7 @@ form.night:has([name=sm][value=juz]:checked) :is(.m-page,.m-ayah),form.night:has
 .give>span{color:var(--mut)}h2+.demos{margin-bottom:1.5rem}
 .skip{position:absolute;left:1rem;top:-3rem;padding:.5rem .75rem;border-radius:.4rem;background:var(--fg);color:var(--bg);z-index:30}.skip:focus{top:.5rem}.tab:focus,main:focus{outline:none}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 footer{margin-top:2rem;padding-top:1rem;border-top:1px solid var(--line);font-size:.85rem;color:var(--mut)}</style>
-<body><a class="skip" href="#main">Skip to content</a><header class="top"><a class="brand" href="/">Tonight's Tarawih</a></header><main id="main" tabindex="-1">${body}</main><footer>Surah introductions, names, revelation order and sajdah ayahs: <a href="https://quran.foundation">Quran Foundation</a>. Themes, ruku' divisions and explanations (Al-Mukhtasar): <a href="https://qul.tarteel.ai">Quranic Universal Library (QUL)</a> by Tarteel.</footer>${toastHtml}`;
+<body><a class="skip" href="#main">Skip to content</a><header class="top"><a class="brand" href="/">Tonight's Tarawih</a></header><main id="main" tabindex="-1">${body}</main><footer>Surah introductions, names, revelation order and sajdah ayahs: <a href="https://quran.foundation">Quran Foundation</a>. Themes, ruku' divisions and explanations (Al-Mukhtasar): <a href="https://qul.tarteel.ai">Quranic Universal Library (QUL)</a> by Tarteel.</footer>${toastHtml}${beacon()}`;
   return new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": cache, ...(NOINDEX ? { "x-robots-tag": "noindex" } : {}) } });
 }
 

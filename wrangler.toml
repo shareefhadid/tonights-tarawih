@@ -16,3 +16,10 @@ binding = "DB"
 database_name = "tonights-tarawih"
 database_id = "1ddb7b61-2414-441d-adc5-ce5910b34999"
 migrations_dir = "migrations"
+
+# Workers Logs: console output (errors) in the dashboard. Per-request logs stay off: private edit URLs carry a secret token.
+[observability]
+enabled = true
+
+[observability.logs]
+invocation_logs = false

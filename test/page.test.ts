@@ -99,7 +99,7 @@ describe("night page", () => {
     mockFetch(ok);
     const evil = `"><script>alert(1)</script>`;
     const html = await (await get(`from=1:1&m=${encodeURIComponent(evil)}&note=${encodeURIComponent(evil)}`)).text();
-    expect(html.match(/<script/g)?.length ?? 0).toBe(5); // share block (sheet and noscript) + sheets + tabs + toast
+    expect(html.match(/<script/g)?.length ?? 0).toBe(6); // beacon + share block (sheet and noscript) + sheets + tabs + toast
     expect(html).toContain("&lt;script&gt;");
     expect(html).toContain("<b>Notes</b>");
   });
@@ -433,5 +433,13 @@ describe("sajdah and revelation", () => {
     expect(nightPage(R("96:1", "96:5"), { intros: [i(96)] })).toContain("Meccan · 1st revealed");
     const amma = nightPage(R("78:1", "114:6"), { intros: Array.from({ length: 37 }, (_, k) => i(78 + k)) });
     expect(amma.match(/<summary>About [^<]+<span class="mut">· (Meccan|Medinan)<\/span>/g)).toHaveLength(37);
+  });
+});
+
+describe("analytics beacon on rendered pages", () => {
+  it("the home page carries the beacon with the site token", async () => {
+    const html = await (await worker.fetch(new Request("https://x.test/"), env)).text();
+    expect(html).toContain("static.cloudflareinsights.com/beacon.min.js");
+    expect(html).toContain('{"token":"c0206015288b441087dc971ae0c108a8"}');
   });
 });

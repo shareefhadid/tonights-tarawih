@@ -41,7 +41,7 @@ export type Meta = { description?: string; url?: string; image?: string };
 /** Keeps every page out of search results until a domain is settled. Also public/_headers; see README "Indexing". */
 const NOINDEX = true;
 /** Cloudflare Web Analytics site token (public by design). Empty turns the beacon off. */
-export const CF_BEACON_TOKEN = "";
+export const CF_BEACON_TOKEN = "c0206015288b441087dc971ae0c108a8";
 /** Cookieless page-view beacon. Skipped on private edit pages, whose path carries the edit token. */
 export const beacon = (token = CF_BEACON_TOKEN) => token ? `<script>if(!/\\/edit\\//i.test(location.pathname)){var s=document.createElement("script");s.defer=true;s.src="https://static.cloudflareinsights.com/beacon.min.js";s.setAttribute("data-cf-beacon",'{"token":"${token}"}');document.head.appendChild(s)}</script>` : "";
 const ogImage = (env: Env) => `${env.PUBLIC_ORIGIN}/og.jpg`;

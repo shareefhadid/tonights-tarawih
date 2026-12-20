@@ -4,6 +4,7 @@ on: workflow_dispatch
 jobs:
   probe:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - env:
           ID: ${{ secrets.QF_CLIENT_ID }}

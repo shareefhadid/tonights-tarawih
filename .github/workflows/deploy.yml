@@ -3,6 +3,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch: # run by hand on any branch, e.g. to demo a milestone before merge
+# Never cancel a deploy halfway; queue the next one instead.
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -10,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+        with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npx tsc && npm test
       - uses: cloudflare/wrangler-action@v4
